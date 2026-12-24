@@ -90,3 +90,20 @@ A company that uses a switched-off system is shown as "needs manual check".
 - Section 11.5 puts the employer's job ID in the fingerprint. The same job on a job board has
   no such ID. If a later batch finds only the board's copy, Dad could see that job again.
   Repeats inside one batch are merged first, which covers the usual case.
+
+## 2026-12-24: opening and checking pages
+
+- `robots.txt` is read with Python's own parser, which follows RFC 9309 from Python 3.15. A
+  missing file allows everything. A refused or broken one allows nothing.
+- **Expected effect, to check in live testing:** large job boards often forbid automatic
+  visitors in `robots.txt`. A job that is only on such a board then stays "unverified", and
+  Section 11.6 allows two of those in a batch. Jobs with a page on the employer's own website
+  are not affected.
+- The browser (Microsoft Edge) has no network access. The worker's own checked fetcher answers
+  its requests, so scripts and redirects cannot reach private addresses. Files that belong to
+  one page view are not two seconds apart, because the page would take minutes to open.
+- After status 429, a website is left alone for 30 minutes.
+- When copies of a job disagree, the employer's page decides. An old copy on a job board does
+  not close a job that the employer still shows.
+- A job that only the AI suggested is dropped unless its page opens and shows that job. The
+  page, not the AI, gives its title and company.

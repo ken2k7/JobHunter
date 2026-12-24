@@ -56,7 +56,7 @@ class GenericCareersPage:
         ]
         if len(found) < 2:
             found = await self._follow_links(page, query)
-        return to_candidates(choose(found, query), query)
+        return to_candidates(choose(found, query), query, listed=False)
 
     @staticmethod
     def _job(details: PostingDetails, url: str) -> FoundJob:

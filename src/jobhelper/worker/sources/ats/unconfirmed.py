@@ -180,4 +180,4 @@ class SuccessFactors:
                         description=details.description_text,
                     )
                 )
-        return to_candidates(choose(jobs, query), query)
+        return to_candidates(choose(jobs, query), query, listed=False)

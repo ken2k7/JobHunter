@@ -17,6 +17,7 @@ from jobhelper.worker.pipeline.locations import match_location
 from jobhelper.worker.pipeline.text import fold
 
 JOBS_PER_EMPLOYER = 30
+LISTED = "listed_by_employer"
 _TOKEN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 
 
@@ -98,7 +99,10 @@ def choose(jobs: Iterable[FoundJob], query: JobQuery) -> list[FoundJob]:
     return possible[: query.limit]
 
 
-def to_candidates(jobs: Iterable[FoundJob], query: JobQuery) -> list[CandidateJob]:
+def to_candidates(
+    jobs: Iterable[FoundJob], query: JobQuery, *, listed: bool = True
+) -> list[CandidateJob]:
+    """``listed`` means that the employer's own job feed shows these jobs as open now."""
     found = []
     for job in jobs:
         digest = hashlib.sha256(job.url.encode()).hexdigest()[:12]
@@ -119,6 +123,7 @@ def to_candidates(jobs: Iterable[FoundJob], query: JobQuery) -> list[CandidateJo
                     employment_type=job.employment_type,
                     description_text=job.description,
                     employer_job_id=job.job_id,
+                    flags=[LISTED] if listed else [],
                 )
             )
         except ValidationError:
