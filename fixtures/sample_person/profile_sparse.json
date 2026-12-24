@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "headline": "Warehouse worker",
+  "summary_facts": [],
+  "experience": [
+    {
+      "id": "E1",
+      "employer": "Sample Cargo LLC",
+      "title": "Warehouse Worker",
+      "location": null,
+      "start": null,
+      "end": "unknown",
+      "bullets": [
+        {
+          "id": "E1B1",
+          "text": "Loaded and unloaded trucks"
+        }
+      ]
+    }
+  ],
+  "education": [],
+  "skills": [
+    {
+      "id": "K1",
+      "name": "Forklift driving",
+      "aliases": []
+    }
+  ],
+  "certifications": [],
+  "languages": [
+    {
+      "id": "L1",
+      "name": "English",
+      "level": null
+    }
+  ]
+}

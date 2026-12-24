@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "headline": "Operations supervisor with warehouse and fleet experience",
+  "summary_facts": [
+    {
+      "id": "S1",
+      "text": "12 years in warehouse and fleet operations"
+    },
+    {
+      "id": "S2",
+      "text": "Experienced in leading shift teams and planning daily dispatches"
+    }
+  ],
+  "experience": [
+    {
+      "id": "E1",
+      "employer": "Example Freight Co",
+      "title": "Operations Supervisor",
+      "location": "Doha, Qatar",
+      "start": "2019-03",
+      "end": null,
+      "bullets": [
+        {
+          "id": "E1B1",
+          "text": "Supervised a team of 18 across two shifts"
+        },
+        {
+          "id": "E1B2",
+          "text": "Reduced late dispatches by 22% in one year"
+        },
+        {
+          "id": "E1B3",
+          "text": "Planned daily routes for 25 delivery vehicles"
+        },
+        {
+          "id": "E1B4",
+          "text": "Led monthly stock counts and followed up differences"
+        },
+        {
+          "id": "E1B5",
+          "text": "Gave safety introductions to new warehouse staff"
+        },
+        {
+          "id": "E1B6",
+          "text": "Prepared weekly performance reports in Microsoft Excel"
+        }
+      ]
+    },
+    {
+      "id": "E2",
+      "employer": "Sample Cargo LLC",
+      "title": "Warehouse Team Leader",
+      "location": "Doha, Qatar",
+      "start": "2016-05",
+      "end": "2019-02",
+      "bullets": [
+        {
+          "id": "E2B1",
+          "text": "Led a team of 9 receiving and storing goods"
+        },
+        {
+          "id": "E2B2",
+          "text": "Helped move 4,000 pallets to a new warehouse"
+        },
+        {
+          "id": "E2B3",
+          "text": "Trained 14 new starters in forklift safety"
+        }
+      ]
+    },
+    {
+      "id": "E3",
+      "employer": "Demo Haulage",
+      "title": "Dispatch Assistant",
+      "location": "Al Rayyan, Qatar",
+      "start": "2014-06",
+      "end": "2016-04",
+      "bullets": [
+        {
+          "id": "E3B1",
+          "text": "Prepared delivery papers for 30 drivers a day"
+        },
+        {
+          "id": "E3B2",
+          "text": "Updated customers when deliveries were late"
+        }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "D1",
+      "institution": "Example Technical College",
+      "qualification": "Diploma in Logistics",
+      "start": "2008",
+      "end": "2010"
+    }
+  ],
+  "skills": [
+    {
+      "id": "K1",
+      "name": "Inventory management",
+      "aliases": [
+        "stock control"
+      ]
+    },
+    {
+      "id": "K2",
+      "name": "Route planning",
+      "aliases": [
+        "dispatch planning"
+      ]
+    },
+    {
+      "id": "K3",
+      "name": "Team supervision",
+      "aliases": [
+        "shift supervision"
+      ]
+    },
+    {
+      "id": "K4",
+      "name": "Warehouse safety",
+      "aliases": []
+    },
+    {
+      "id": "K5",
+      "name": "Microsoft Excel",
+      "aliases": [
+        "Excel"
+      ]
+    }
+  ],
+  "certifications": [
+    {
+      "id": "C1",
+      "name": "Forklift Operator Licence",
+      "issuer": "Example Safety Board",
+      "year": "2021",
+      "expires": null
+    }
+  ],
+  "languages": [
+    {
+      "id": "L1",
+      "name": "English",
+      "level": "Fluent"
+    },
+    {
+      "id": "L2",
+      "name": "Spanish",
+      "level": "Native"
+    }
+  ]
+}
