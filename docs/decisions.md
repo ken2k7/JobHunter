@@ -24,3 +24,13 @@ CVE-2026-137940 affects every Pillow version up to 13.0.0 and has no fix yet. It
 `ImageMath` on a crafted TIFF. Job Helper accepts only PNG, JPEG and WebP and never uses
 `ImageMath`; the linter now rejects that import. The dependency check ignores this one
 entry. Remove the exception when a fixed Pillow is released.
+
+## 2026-12-24: additions to the data contracts
+
+| Addition | Reason |
+|---|---|
+| `canonical_url` on the final job | The database needs it (Section 10.2) but Section 9.7 leaves it out |
+| `error_code` in the status file | The `requests` table stores one, and the app chooses its message from it |
+| `"unknown"` as an end date | `end: null` means the present job, so a missing end date needs its own value |
+| `result: "repackage"` in an acknowledgement | Section 20 asks the worker to package an invalid ZIP again |
+| One `jobs/job_NN.json` file per job, listed in `batch.json` | Section 9.10 describes only the summary part of the ZIP |
