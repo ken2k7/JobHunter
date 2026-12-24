@@ -1,0 +1,26 @@
+# Defaults for Job Helper Worker. Change settings in the worker window or in
+# %LOCALAPPDATA%\JobHelperWorker\config.toml, not here.
+
+exchange_folder = ""
+automatic = true          # Start new requests without asking.
+
+[engine]
+name = "mock"             # "mock", "codex" or "gemini". The Helper changes this at the end.
+scenario = "success"      # Only for the mock engine.
+model = ""                # Empty means the provider's default.
+effort = ""
+
+[limits]
+batch_minutes = 90
+ai_calls = 60
+ai_call_minutes = 10
+batches_per_day = 2
+
+[boards]                  # Review each website's terms before leaving it on.
+linkedin = true
+indeed = true
+bayt = true
+
+[sources]
+employers = true
+web_research = true
