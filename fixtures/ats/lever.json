@@ -1,0 +1,53 @@
+[
+ {
+  "id": "5ac21346-8e0c-4494-8e7a-3eb92ff77902",
+  "text": "Operations Supervisor",
+  "categories": {
+   "location": "Doha",
+   "allLocations": [
+    "Doha"
+   ],
+   "commitment": "Fulltime",
+   "department": "Operations",
+   "team": "Night shift"
+  },
+  "country": "QA",
+  "descriptionPlain": "Lead a shift team in our Doha warehouse.",
+  "description": "<div>Lead a shift team in our Doha warehouse.</div>",
+  "lists": [
+   {
+    "text": "What you will do",
+    "content": "<li>Plan daily dispatches</li><li>Check stock records</li>"
+   }
+  ],
+  "additionalPlain": "We reply within two weeks.",
+  "hostedUrl": "https://jobs.lever.co/examplelogistics/5ac21346-8e0c-4494-8e7a-3eb92ff77902",
+  "applyUrl": "https://jobs.lever.co/examplelogistics/5ac21346-8e0c-4494-8e7a-3eb92ff77902/apply",
+  "workplaceType": "on-site"
+ },
+ {
+  "id": "b",
+  "text": "Operations Supervisor",
+  "categories": {
+   "location": "Berlin",
+   "commitment": "Fulltime"
+  },
+  "country": "DE",
+  "descriptionPlain": "",
+  "lists": [],
+  "hostedUrl": "https://jobs.lever.co/examplelogistics/b",
+  "applyUrl": "https://jobs.lever.co/examplelogistics/b/apply"
+ },
+ {
+  "id": "c",
+  "text": "Payroll Clerk",
+  "categories": {
+   "location": "Doha"
+  },
+  "country": "QA",
+  "descriptionPlain": "",
+  "lists": [],
+  "hostedUrl": "https://jobs.lever.co/examplelogistics/c",
+  "applyUrl": "https://jobs.lever.co/examplelogistics/c/apply"
+ }
+]

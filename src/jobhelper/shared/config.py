@@ -43,6 +43,7 @@ class WorkerConfig(Contract):
     engine: EngineConfig = EngineConfig()
     limits: LimitsConfig = LimitsConfig()
     boards: dict[str, bool] = Field(default_factory=dict)
+    adapters: dict[str, bool] = Field(default_factory=dict)
     sources: SourcesConfig = SourcesConfig()
 
 

@@ -1,0 +1,31 @@
+{
+ "id": "7001",
+ "uuid": "u-7001",
+ "jobId": "j-1",
+ "name": "Operations Supervisor",
+ "location": {
+  "city": "Doha",
+  "country": "qa"
+ },
+ "applyUrl": "https://jobs.smartrecruiters.com/ExampleLogistics/7001?oga=true",
+ "jobAd": {
+  "sections": {
+   "companyDescription": {
+    "title": "Company",
+    "text": "A made-up company."
+   },
+   "jobDescription": {
+    "title": "Job",
+    "text": "Lead a shift team in our Doha warehouse. Plan daily dispatches."
+   },
+   "qualifications": {
+    "title": "Needs",
+    "text": "Check stock records"
+   },
+   "additionalInformation": {
+    "title": "More",
+    "text": ""
+   }
+  }
+ }
+}

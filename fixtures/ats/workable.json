@@ -1,0 +1,57 @@
+{
+ "name": "Example Logistics",
+ "description": "",
+ "jobs": [
+  {
+   "title": "Operations Supervisor",
+   "shortcode": "OPS01",
+   "code": "",
+   "employment_type": "Full-time",
+   "telecommuting": false,
+   "department": "Operations",
+   "url": "https://examplelogistics.workable.com/jobs/OPS01",
+   "shortlink": "https://examplelogistics.workable.com/j/OPS01",
+   "application_url": "https://examplelogistics.workable.com/jobs/OPS01/candidates/new",
+   "published_on": "2026-12-20",
+   "created_at": "2026-12-19",
+   "country": "Qatar",
+   "city": "Doha",
+   "state": "",
+   "description": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>"
+  },
+  {
+   "title": "Operations Supervisor",
+   "shortcode": "OPS02",
+   "code": "",
+   "employment_type": "Full-time",
+   "telecommuting": false,
+   "department": "Operations",
+   "url": "https://examplelogistics.workable.com/jobs/OPS02",
+   "shortlink": "https://examplelogistics.workable.com/j/OPS02",
+   "application_url": "https://examplelogistics.workable.com/jobs/OPS02/candidates/new",
+   "published_on": "2026-12-20",
+   "created_at": "2026-12-19",
+   "country": "Germany",
+   "city": "Berlin",
+   "state": "",
+   "description": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>"
+  },
+  {
+   "title": "Payroll Clerk",
+   "shortcode": "PAY01",
+   "code": "",
+   "employment_type": "Full-time",
+   "telecommuting": false,
+   "department": "Operations",
+   "url": "https://examplelogistics.workable.com/jobs/PAY01",
+   "shortlink": "https://examplelogistics.workable.com/j/PAY01",
+   "application_url": "https://examplelogistics.workable.com/jobs/PAY01/candidates/new",
+   "published_on": "2026-12-20",
+   "created_at": "2026-12-19",
+   "country": "Qatar",
+   "city": "Doha",
+   "state": "",
+   "description": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>"
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "jobs": [
+  {
+   "id": 127817,
+   "internal_job_id": 1,
+   "title": "Operations Supervisor",
+   "updated_at": "2026-12-22T10:00:00-05:00",
+   "requisition_id": "EL-50",
+   "location": {
+    "name": "Doha, Qatar"
+   },
+   "absolute_url": "https://boards.greenhouse.io/examplelogistics/jobs/127817",
+   "language": "en",
+   "metadata": null,
+   "content": "&lt;p&gt;Lead a shift team in our Doha warehouse.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Plan daily dispatches&lt;/li&gt;&lt;li&gt;Check stock records&lt;/li&gt;&lt;/ul&gt;",
+   "departments": [
+    {
+     "id": 1,
+     "name": "Operations",
+     "parent_id": null,
+     "child_ids": []
+    }
+   ],
+   "offices": []
+  },
+  {
+   "id": 127818,
+   "internal_job_id": 2,
+   "title": "Operations Supervisor",
+   "updated_at": "2026-12-22T10:00:00-05:00",
+   "requisition_id": null,
+   "location": {
+    "name": "Berlin, Germany"
+   },
+   "absolute_url": "https://boards.greenhouse.io/examplelogistics/jobs/127818",
+   "language": "en",
+   "metadata": null,
+   "content": "",
+   "departments": [],
+   "offices": []
+  },
+  {
+   "id": 127819,
+   "internal_job_id": 3,
+   "title": "Payroll Clerk",
+   "updated_at": "2026-12-22T10:00:00-05:00",
+   "requisition_id": null,
+   "location": {
+    "name": "Doha, Qatar"
+   },
+   "absolute_url": "https://boards.greenhouse.io/examplelogistics/jobs/127819",
+   "language": "en",
+   "metadata": null,
+   "content": "",
+   "departments": [],
+   "offices": []
+  }
+ ],
+ "meta": {
+  "total": 3
+ }
+}

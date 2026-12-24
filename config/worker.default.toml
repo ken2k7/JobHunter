@@ -30,3 +30,17 @@ zip_recruiter = true      # United States and Canada only.
 employers = true
 web_research = true
 linkedin_descriptions = true  # One more request for each LinkedIn job, to read its text.
+
+# Career systems that companies use. An adapter stays off until it has been checked against
+# public documentation or a real page. See docs/decisions.md.
+[adapters]
+greenhouse = true
+lever = true
+ashby = true
+recruitee = true
+workable = true
+smartrecruiters = false   # The documentation does not say if a key is needed.
+workday = false           # No public documentation found.
+oracle = false            # No public documentation found.
+successfactors = false    # No public documentation found.
+generic = true

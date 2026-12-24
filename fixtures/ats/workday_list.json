@@ -1,0 +1,30 @@
+{
+ "total": 3,
+ "jobPostings": [
+  {
+   "title": "Operations Supervisor",
+   "externalPath": "/job/Doha-Qatar/Operations-Supervisor_R-100",
+   "locationsText": "Doha, Qatar",
+   "postedOn": "Posted 3 Days Ago",
+   "bulletFields": [
+    "R-100"
+   ]
+  },
+  {
+   "title": "Operations Supervisor",
+   "externalPath": "/job/Berlin/Operations-Supervisor_R-101",
+   "locationsText": "Berlin, Germany",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "R-101"
+   ]
+  },
+  {
+   "title": "Bad path",
+   "externalPath": "/../../admin",
+   "locationsText": "Doha, Qatar",
+   "postedOn": "Posted Today",
+   "bulletFields": []
+  }
+ ]
+}

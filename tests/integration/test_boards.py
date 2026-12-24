@@ -23,7 +23,7 @@ from jobhelper.worker.sources.boards import (
     boards_for_country,
 )
 from jobhelper.worker.sources.sample import SampleBoards, SampleData
-from tests.integration.pipeline_tools import NOW, candidate, load, make_context
+from tests.integration.pipeline_tools import NOW, FakeWeb, candidate, load, make_context
 
 ALL_ON = dict.fromkeys(
     ["linkedin", "indeed", "bayt", "naukri", "seek", "hellowork", "bdjobs", "zip_recruiter"], True
@@ -219,7 +219,9 @@ class ScriptedBoards:
 
 
 async def run_stage(folder: Path, boards: Any, **options: Any) -> tuple[Context, SourceResults]:
-    context = make_context(folder, services=Services(boards, board_pause=lambda: 4.0), **options)
+    context = make_context(
+        folder, services=Services(boards, FakeWeb(), board_pause=lambda: 4.0), **options
+    )
     await plan_searches(context)
     await search_boards(context)
     return context, context.checkpoint.load("search_boards", SourceResults)

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from jobhelper.worker.sources.boards import BoardSearcher
+from jobhelper.worker.sources.web import WebFetcher
 
 
 def _polite_pause() -> float:
@@ -16,4 +17,5 @@ def _polite_pause() -> float:
 @dataclass
 class Services:
     boards: BoardSearcher
+    web: WebFetcher
     board_pause: Callable[[], float] = _polite_pause
