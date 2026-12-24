@@ -105,3 +105,13 @@ class SentenceCheck(Contract):
 
 class VerifyAnswer(Contract):
     checks: list[SentenceCheck]
+
+
+class FixedLine(Contract):
+    sentence_id: Text
+    text: Text
+    source_ids: Annotated[list[Text], Field(min_length=1)]
+
+
+class FixLinesAnswer(Contract):
+    lines: list[FixedLine]

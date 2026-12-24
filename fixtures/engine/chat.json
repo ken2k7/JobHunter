@@ -1,0 +1,23 @@
+{
+ "saved": [
+  {
+   "match": [
+    "notice period"
+   ],
+   "answer": "It means how long you must keep working for your current employer after you resign. Your profile does not say this. Check your contract, then write the number of days or months."
+  },
+  {
+   "match": [
+    "requirements"
+   ],
+   "answer": "You meet most of them:\n\n- **Team leadership:** you supervised 18 staff.\n- **Dispatch planning:** you planned routes for 25 vehicles.\n\nCheck the points under \"Check before applying\" first."
+  },
+  {
+   "match": [
+    "what should i write"
+   ],
+   "answer": "You can copy this:\n\n> I supervised a team of 18 across two shifts and reduced late dispatches by 22% in one year.\n\nTell me the exact question if you need something different."
+  }
+ ],
+ "default": "This is a sample answer. When the chat is connected, I will use this job's posting, your tailored resume and your notes to help you."
+}

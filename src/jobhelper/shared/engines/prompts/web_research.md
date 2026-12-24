@@ -1,0 +1,13 @@
+---
+name: web_research
+version: 1
+---
+Search the live web for current openings that match this brief: {brief}
+Prefer official employer career pages, then local job boards.
+Open each result before returning it. Return the URL of the specific job,
+not a search page or general careers page.
+Do not return jobs that say they are closed or expired.
+Do not guess URLs, dates or companies. Returning few results is fine.
+Skip these known URLs: {known_urls}
+<profile>{profile_summary}</profile>
+<preferences>{preferences}</preferences>

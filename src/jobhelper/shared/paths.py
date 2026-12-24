@@ -137,6 +137,14 @@ def write_atomic(target: Path, data: bytes) -> None:
 
 # --- Folders ------------------------------------------------------------------------------
 
+
+def resource_folder(name: str) -> Path:
+    """Read-only files shipped with the program: ``config``, ``fixtures`` or ``templates``."""
+    packaged = getattr(sys, "_MEIPASS", None)  # Set by PyInstaller.
+    root = Path(packaged) if packaged else Path(__file__).resolve().parents[3]
+    return root / name
+
+
 _FOLDER_IDS = {
     "documents": uuid.UUID("{FDD39AD0-238F-46AF-ADB4-6C85480369C7}"),
     "local_app_data": uuid.UUID("{F1B32785-6FBA-4FCF-9D55-7B8E7F157091}"),

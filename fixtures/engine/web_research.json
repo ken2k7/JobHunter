@@ -1,0 +1,50 @@
+{
+ "saved": [
+  {
+   "match": [
+    "GulfTalent"
+   ],
+   "answer": {
+    "jobs": [
+     {
+      "url": "https://gulf-board.example.com/job/testcase-trading-inventory-control-supervisor-2828",
+      "company": "Testcase Trading",
+      "title": "Inventory Control Supervisor",
+      "location": "Doha, Qatar"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "local employers"
+   ],
+   "answer": {
+    "jobs": [
+     {
+      "url": "https://fictional-foods.example.com/careers/distribution-supervisor?utm_campaign=winter&fbclid=abc123",
+      "company": "Fictional Foods",
+      "title": "Distribution Supervisor",
+      "location": "Doha, Qatar"
+     },
+     {
+      "url": "https://brief-business.example.com/jobs/ws",
+      "company": "Brief Business",
+      "title": "Warehouse Supervisor",
+      "location": "Doha, Qatar"
+     }
+    ]
+   }
+  }
+ ],
+ "default": {
+  "jobs": [
+   {
+    "url": "https://invented-by-ai.example.com/jobs/1",
+    "company": "Invented by AI",
+    "title": "Operations Supervisor",
+    "location": "Doha, Qatar"
+   }
+  ]
+ }
+}

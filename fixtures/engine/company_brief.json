@@ -1,0 +1,114 @@
+{
+ "saved": [
+  {
+   "match": [
+    "Example Logistics"
+   ],
+   "answer": {
+    "company": "Example Logistics runs three warehouses and a delivery fleet in Doha.",
+    "position": "You would lead a shift team, plan daily dispatches and check stock counts.",
+    "sources": [
+     {
+      "title": "About Example Logistics",
+      "url": "https://example-logistics.example.com"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Sample Stores"
+   ],
+   "answer": {
+    "company": "Sample Stores supplies 40 supermarkets across Qatar from one central warehouse.",
+    "position": "You would manage supervisors, stock records and store deliveries.",
+    "sources": [
+     {
+      "title": "About Sample Stores",
+      "url": "https://sample-stores.example.com"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Demo Delivery Co"
+   ],
+   "answer": {
+    "company": "Demo Delivery Co runs 60 vans that deliver parcels for online shops.",
+    "position": "You would plan vehicles, drivers and routes, and follow late deliveries.",
+    "sources": [
+     {
+      "title": "About Demo Delivery Co",
+      "url": "https://demo-delivery.example.com"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Testcase Trading"
+   ],
+   "answer": {
+    "company": "Testcase Trading imports household goods and has two warehouses.",
+    "position": "You would plan stock counts and lead a team of six stock controllers.",
+    "sources": [
+     {
+      "title": "About Testcase Trading",
+      "url": "https://testcase-trading.example.com"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Fictional Foods"
+   ],
+   "answer": {
+    "company": "Fictional Foods delivers chilled and dry goods to restaurants.",
+    "position": "You would organize drivers, loaders and routes, and solve delivery problems.",
+    "sources": [
+     {
+      "title": "About Fictional Foods",
+      "url": "https://fictional-foods.example.com"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Mock Medical Supplies"
+   ],
+   "answer": {
+    "company": "Mock Medical Supplies stores and delivers equipment to clinics.",
+    "position": "You would lead the day shift, check incoming goods and train new staff.",
+    "sources": [
+     {
+      "title": "About Mock Medical Supplies",
+      "url": "https://mock-medical.example.com"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Unclear Freight"
+   ],
+   "answer": {
+    "company": "Unclear Freight handles air cargo for airlines.",
+    "position": "You would lead an evening shift and plan loading before each departure.",
+    "sources": [
+     {
+      "title": "About Unclear Freight",
+      "url": "https://unclear-freight.example.com"
+     }
+    ]
+   }
+  }
+ ],
+ "default": {
+  "company": "I could not find reliable information about this company.",
+  "position": "The posting describes the main duties. Read it before you apply.",
+  "sources": []
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "saved": [],
+ "default": {
+  "employers": [
+   {
+    "name": "Example Logistics",
+    "website": "https://example-logistics.example.com",
+    "careers_url": "https://example-logistics.example.com/careers",
+    "country": "Qatar",
+    "why": "Runs warehouses in Doha"
+   },
+   {
+    "name": "Sample Stores",
+    "website": "https://sample-stores.example.com",
+    "careers_url": "https://sample-stores.example.com/jobs",
+    "country": "Qatar",
+    "why": "Supplies supermarkets"
+   },
+   {
+    "name": "Demo Delivery Co",
+    "website": "https://demo-delivery.example.com",
+    "careers_url": "https://demo-delivery.example.com/openings",
+    "country": "Qatar",
+    "why": "Runs a delivery fleet"
+   },
+   {
+    "name": "Notional Power",
+    "website": "https://notional-power.example.com",
+    "careers_url": "https://notional-power.example.com/careers",
+    "country": "Qatar",
+    "why": "Runs equipment stores"
+   },
+   {
+    "name": "Sandbox Cold Storage",
+    "website": "https://sandbox-cold.example.com",
+    "careers_url": "https://sandbox-cold.example.com/careers",
+    "country": "Qatar",
+    "why": "Stores frozen food"
+   },
+   {
+    "name": "Closed Doors Group",
+    "website": "https://closed-doors.example.com",
+    "careers_url": "https://closed-doors.example.com/careers",
+    "country": "Qatar",
+    "why": "Large warehouse operator"
+   },
+   {
+    "name": "No Page Trading",
+    "website": "https://no-page.example.com",
+    "careers_url": null,
+    "country": "Qatar",
+    "why": "Imports building materials"
+   }
+  ]
+ }
+}

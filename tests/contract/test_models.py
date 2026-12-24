@@ -253,6 +253,7 @@ ANSWERS = [
     answers.CompanyBriefAnswer,
     answers.TailorAnswer,
     answers.VerifyAnswer,
+    answers.FixLinesAnswer,
 ]
 
 
