@@ -81,3 +81,12 @@ A company that uses a switched-off system is shown as "needs manual check".
   commit.
 - Searching may use half of the batch time and checking pages up to 65%. Without this, slow
   websites could use all 90 minutes and leave nothing finished.
+
+## 2026-12-24: repeats
+
+- Before titles are compared, the job's own city and words such as "urgent" are removed, so
+  "Supervisor - Doha" equals "Supervisor". Titles with different numbers or grades, and jobs
+  with different IDs on the same website, are never merged.
+- Section 11.5 puts the employer's job ID in the fingerprint. The same job on a job board has
+  no such ID. If a later batch finds only the board's copy, Dad could see that job again.
+  Repeats inside one batch are merged first, which covers the usual case.

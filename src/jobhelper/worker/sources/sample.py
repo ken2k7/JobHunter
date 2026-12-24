@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from jobhelper.shared.models import CandidateJob, utc_now
 from jobhelper.shared.paths import resource_folder
 from jobhelper.worker.pipeline.text import fold
+from jobhelper.worker.pipeline.urls import clean_url
 from jobhelper.worker.sources.boards import BoardPage, BoardQuery
 from jobhelper.worker.sources.web import FetchError, Page
 
@@ -67,7 +68,7 @@ class SampleWeb:
         if host == "closed-doors.example.com":
             raise FetchError("blocked", "Sample website that refuses automatic checks")
         for posting in self.data.postings:
-            if posting["url"] == url:
+            if clean_url(posting["url"]) == clean_url(url):
                 text = self.data.page(posting["page"])
                 return Page(url, posting["redirect_to"] or url, posting["status"], text)
         for employer in self.data.employers:
