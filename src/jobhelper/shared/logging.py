@@ -70,14 +70,15 @@ def configure_logging(folder: Path, file_name: str) -> logging.Logger:
 
 
 def log_event(
-    code: str,
+    event: str,
+    /,
     *,
     level: int = logging.INFO,
     error: BaseException | None = None,
     **fields: str | int | float | bool | None,
 ) -> None:
     """Write one event. Text values that are not short codes are replaced, not logged."""
-    parts = [code if _CODE.match(code) else "invalid_event_code"]
+    parts = [event if _CODE.match(event) else "invalid_event_code"]
     for name, value in fields.items():
         shown = value if not isinstance(value, str) or _CODE.match(value) else "(text not logged)"
         parts.append(f"{name}={shown}")
