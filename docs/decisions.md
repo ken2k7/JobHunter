@@ -17,3 +17,10 @@ Every other library in Section 5.2 resolved to the listed version.
 Section 3 expects Windows 11. This part of the build was done on macOS. Windows-only
 behaviour is kept behind small functions, and is untested until the Windows checks run in
 GitHub Actions or on a Windows laptop.
+
+## 2026-12-24: known problem in Pillow
+
+CVE-2026-137940 affects every Pillow version up to 13.0.0 and has no fix yet. It crashes
+`ImageMath` on a crafted TIFF. Job Helper accepts only PNG, JPEG and WebP and never uses
+`ImageMath`; the linter now rejects that import. The dependency check ignores this one
+entry. Remove the exception when a fixed Pillow is released.
