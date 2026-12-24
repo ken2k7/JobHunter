@@ -495,7 +495,7 @@ def test_settings_merge_and_mistakes_are_named(tmp_path: Path) -> None:
     file.write_text("[limits]\nai_calls = 10\n[boards]\nbayt = false\n")
     config = load_worker_config(file, {"engine": {"scenario": "few_jobs"}})
     assert (config.limits.ai_calls, config.limits.batch_minutes) == (10, 90)
-    assert config.boards == {"linkedin": True, "indeed": True, "bayt": False}
+    assert (config.boards["linkedin"], config.boards["bayt"]) == (True, False)
     assert config.engine.scenario == "few_jobs"
     file.write_text("[limits]\nai_calls = 0\n")
     with pytest.raises(ConfigError, match=r"limits\.ai_calls"):

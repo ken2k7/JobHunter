@@ -34,6 +34,7 @@ class LimitsConfig(Contract):
 class SourcesConfig(Contract):
     employers: bool = True
     web_research: bool = True
+    linkedin_descriptions: bool = True
 
 
 class WorkerConfig(Contract):
