@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 from urllib.parse import urljoin
@@ -63,6 +63,8 @@ class PostingDetails:
     description_text: str = ""
     apply_url: str | None = None
     has_apply_route: bool = False
+    headings: list[str] = field(default_factory=list)
+    visible_text: str = ""
     says_closed: bool = False
     is_wall: bool = False
     structured: bool = False
@@ -209,6 +211,9 @@ def read_posting(markup: str, url: str) -> PostingDetails:
     if details.posted_on is None and (match := _POSTED.search(visible)):
         details.posted_on = parse_date(match[1])
 
+    found = [*soup.find_all("title")[:1], *soup.find_all("h1")[:3]]
+    details.headings = [tag.get_text(" ", strip=True)[:300] for tag in found]
+    details.visible_text = visible
     whole = soup.get_text(" ", strip=True)
     details.says_closed = bool(_CLOSED.search(whole))
     details.is_wall = bool(_WALL.search(whole)) and len(visible) < 400

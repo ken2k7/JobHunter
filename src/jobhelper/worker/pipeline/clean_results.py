@@ -26,7 +26,7 @@ from jobhelper.worker.pipeline.plan_searches import batch_payload
 from jobhelper.worker.pipeline.search_boards import SourceResults
 from jobhelper.worker.pipeline.text import clean_text, contains_words, fold, fold_country
 from jobhelper.worker.pipeline.urls import clean_url, is_job_board, url_key
-from jobhelper.worker.sources.ats.base import title_score
+from jobhelper.worker.sources.ats.base import LISTED, title_score
 
 KEEP = 60
 SAME_TITLE = 92
@@ -41,6 +41,7 @@ class CleanJob(Contract):
     job: CandidateJob
     fingerprint: str
     other_urls: list[str] = Field(default_factory=list)
+    posting_url: str | None = None  # The page that stage 6 could open.
 
 
 class CleanResults(Contract):
@@ -139,6 +140,8 @@ def merge(jobs: Sequence[CandidateJob]) -> tuple[CandidateJob, list[str]]:
         best.employer_job_id = best.employer_job_id or other.employer_job_id
         if best.apply_url is None and other.apply_url and not is_job_board(other.apply_url):
             best.apply_url = other.apply_url
+    if any(LISTED in job.flags for job in jobs):
+        best.flags = [LISTED]
     addresses = dict.fromkeys(job.canonical_url for job in ranked)
     return best, [url for url in addresses if url != best.canonical_url]
 
@@ -209,6 +212,7 @@ def unknowns(job: CandidateJob, preferences: Preferences) -> list[str]:
     return [
         flag
         for flag, applies in (
+            (LISTED, LISTED in job.flags),
             ("location_unknown", place == "unknown"),
             ("other_city", place == "other_city"),
             ("posted_unknown", job.posted_on is None),
