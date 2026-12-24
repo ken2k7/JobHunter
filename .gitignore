@@ -1,0 +1,38 @@
+# Secrets
+.env*
+
+# User data and generated documents
+*.db
+*.db-*
+*.xlsx
+*.docx
+*.pdf
+*.zip
+logs/
+work/
+private/
+
+# Build output and environments
+dist/
+build/
+node_modules/
+.venv/
+
+# Tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+*.tsbuildinfo
+.DS_Store
+
+# Explicit exceptions (SPEC.md Section 6)
+!templates/resume_default.docx
+!fixtures/**
+fixtures/**/.DS_Store
+fixtures/**/.env*
+fixtures/**/__pycache__/
