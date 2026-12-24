@@ -66,13 +66,16 @@ src = ["src", "tests"]
 extend-exclude = ["*.md"] # The formatter would rewrite code blocks in SPEC.md.
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "SIM", "PTH", "DTZ", "RUF", "S", "C4", "PT", "RET", "T20"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "PTH", "DTZ", "RUF", "S", "C4", "PT", "RET", "T20", "TID251"]
 ignore = [
     "S603", # Subprocess calls always use an argument list, never a shell string.
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S311"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"PIL.ImageMath".msg = "Has an unfixed crash, CVE-2026-137940. See docs/decisions.md."
 
 [tool.mypy]
 python_version = "3.12"
