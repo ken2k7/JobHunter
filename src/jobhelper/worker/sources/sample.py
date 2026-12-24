@@ -50,6 +50,13 @@ class SampleData:
         loaded: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
         return loaded
 
+    @cached_property
+    def company_pages(self) -> set[str]:
+        """The pages that the sample company notes name as their sources."""
+        path = self.folder / "engine" / "company_brief.json"
+        saved = json.loads(path.read_text(encoding="utf-8"))["saved"]
+        return {source["url"] for item in saved for source in item["answer"]["sources"]}
+
     def page(self, name: str) -> str:
         path = self.folder / "postings" / name
         return fill_dates(path.read_text(encoding="utf-8"), self.today())
@@ -74,6 +81,8 @@ class SampleWeb:
         for employer in self.data.employers:
             if employer["careers_url"] == url:
                 return Page(url, url, 200, self._careers_page(employer["name"], host))
+        if url in self.data.company_pages:
+            return Page(url, url, 200, "<h1>About this made-up company</h1>")
         if any(urlsplit(posting["url"]).hostname == host for posting in self.data.postings):
             return Page(url, url, 404, "<h1>Page not found</h1>")
         raise FetchError("network", "There is no such sample website")

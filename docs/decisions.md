@@ -107,3 +107,18 @@ A company that uses a switched-off system is shown as "needs manual check".
   not close a job that the employer still shows.
 - A job that only the AI suggested is dropped unless its page opens and shows that job. The
   page, not the AI, gives its title and company.
+
+## 2026-12-24: scores and company notes
+
+- Three AI calls for each job in the batch are kept back while scoring, so that resumes can
+  still be written. With many results, the least likely jobs may not be scored. The summary
+  then says how many.
+- A requirement that the AI calls "met" without naming a real profile line is moved to
+  "check first".
+- The scam checks in code need a clear demand for money before they drop a job. "We never ask
+  for a fee" does not count. An email address that does not belong to the company gives only
+  a warning, because recruiters and small companies use other addresses.
+- The worker opens the source pages of the company notes. If none exists, the notes say that
+  no reliable information was found. This stops invented links from reaching Dad.
+- When a company is known from the last 30 days, the AI still writes the note about the
+  position, without searching the web.

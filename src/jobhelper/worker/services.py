@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from jobhelper.worker.sources.boards import BoardSearcher
 from jobhelper.worker.sources.web import WebFetcher
@@ -19,3 +20,4 @@ class Services:
     boards: BoardSearcher
     web: WebFetcher
     board_pause: Callable[[], float] = _polite_pause
+    company_folder: Path | None = None  # Company notes that are reused for 30 days.
