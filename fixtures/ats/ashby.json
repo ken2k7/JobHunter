@@ -1,0 +1,97 @@
+{
+ "apiVersion": "1",
+ "jobs": [
+  {
+   "title": "Operations Supervisor",
+   "location": "Doha",
+   "secondaryLocations": [],
+   "department": "Operations",
+   "team": "Night shift",
+   "isListed": true,
+   "isRemote": false,
+   "workplaceType": "OnSite",
+   "descriptionHtml": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>",
+   "descriptionPlain": "Lead a shift team in our Doha warehouse.\n- Plan daily dispatches\n- Check stock records",
+   "publishedAt": "2026-12-20T09:15:00.000+00:00",
+   "employmentType": "FullTime",
+   "address": {
+    "postalAddress": {
+     "addressLocality": "Doha",
+     "addressRegion": null,
+     "addressCountry": "Qatar"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/examplelogistics/a1",
+   "applyUrl": "https://jobs.ashbyhq.com/examplelogistics/a1/application"
+  },
+  {
+   "title": "Operations Supervisor",
+   "location": "Berlin",
+   "secondaryLocations": [],
+   "department": "Operations",
+   "team": "Night shift",
+   "isListed": true,
+   "isRemote": false,
+   "workplaceType": "OnSite",
+   "descriptionHtml": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>",
+   "descriptionPlain": "Lead a shift team in our Doha warehouse.\n- Plan daily dispatches\n- Check stock records",
+   "publishedAt": "2026-12-20T09:15:00.000+00:00",
+   "employmentType": "FullTime",
+   "address": {
+    "postalAddress": {
+     "addressLocality": "Berlin",
+     "addressRegion": null,
+     "addressCountry": "Germany"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/examplelogistics/a2",
+   "applyUrl": "https://jobs.ashbyhq.com/examplelogistics/a2/application"
+  },
+  {
+   "title": "Payroll Clerk",
+   "location": "Doha",
+   "secondaryLocations": [],
+   "department": "Operations",
+   "team": "Night shift",
+   "isListed": true,
+   "isRemote": false,
+   "workplaceType": "OnSite",
+   "descriptionHtml": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>",
+   "descriptionPlain": "Lead a shift team in our Doha warehouse.\n- Plan daily dispatches\n- Check stock records",
+   "publishedAt": "2026-12-20T09:15:00.000+00:00",
+   "employmentType": "FullTime",
+   "address": {
+    "postalAddress": {
+     "addressLocality": "Doha",
+     "addressRegion": null,
+     "addressCountry": "Qatar"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/examplelogistics/a3",
+   "applyUrl": "https://jobs.ashbyhq.com/examplelogistics/a3/application"
+  },
+  {
+   "title": "Operations Supervisor (hidden)",
+   "location": "Doha",
+   "secondaryLocations": [],
+   "department": "Operations",
+   "team": "Night shift",
+   "isListed": false,
+   "isRemote": false,
+   "workplaceType": "OnSite",
+   "descriptionHtml": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>",
+   "descriptionPlain": "Lead a shift team in our Doha warehouse.\n- Plan daily dispatches\n- Check stock records",
+   "publishedAt": "2026-12-20T09:15:00.000+00:00",
+   "employmentType": "FullTime",
+   "address": {
+    "postalAddress": {
+     "addressLocality": "Doha",
+     "addressRegion": null,
+     "addressCountry": "Qatar"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/examplelogistics/a4",
+   "applyUrl": "https://jobs.ashbyhq.com/examplelogistics/a4/application"
+  }
+ ]
+}

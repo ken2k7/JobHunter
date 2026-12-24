@@ -1,0 +1,76 @@
+{
+ "offers": [
+  {
+   "id": 1,
+   "guid": "g1",
+   "slug": "job-1",
+   "title": "Operations Supervisor",
+   "locations": [
+    {
+     "id": 1,
+     "name": "Doha",
+     "city": "Doha",
+     "state": null,
+     "country": "Qatar",
+     "country_code": "QA"
+    }
+   ],
+   "careers_url": "https://examplelogistics.recruitee.com/o/job-1",
+   "careers_apply_url": "https://examplelogistics.recruitee.com/o/job-1/c/new",
+   "description": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>",
+   "employment_type_code": "fulltime_permanent",
+   "published_at": "2026-12-20 10:46:21 UTC",
+   "created_at": "2026-12-19 10:46:21 UTC",
+   "updated_at": "2026-12-21 10:46:21 UTC",
+   "close_at": "2027-01-20 00:00:00 UTC"
+  },
+  {
+   "id": 2,
+   "guid": "g2",
+   "slug": "job-2",
+   "title": "Operations Supervisor",
+   "locations": [
+    {
+     "id": 1,
+     "name": "Berlin",
+     "city": "Berlin",
+     "state": null,
+     "country": "Germany",
+     "country_code": "DE"
+    }
+   ],
+   "careers_url": "https://examplelogistics.recruitee.com/o/job-2",
+   "careers_apply_url": "https://examplelogistics.recruitee.com/o/job-2/c/new",
+   "description": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>",
+   "employment_type_code": "fulltime_permanent",
+   "published_at": "2026-12-20 10:46:21 UTC",
+   "created_at": "2026-12-19 10:46:21 UTC",
+   "updated_at": "2026-12-21 10:46:21 UTC",
+   "close_at": null
+  },
+  {
+   "id": 3,
+   "guid": "g3",
+   "slug": "job-3",
+   "title": "Payroll Clerk",
+   "locations": [
+    {
+     "id": 1,
+     "name": "Doha",
+     "city": "Doha",
+     "state": null,
+     "country": "Qatar",
+     "country_code": "QA"
+    }
+   ],
+   "careers_url": "https://examplelogistics.recruitee.com/o/job-3",
+   "careers_apply_url": "https://examplelogistics.recruitee.com/o/job-3/c/new",
+   "description": "<p>Lead a shift team in our Doha warehouse.</p><ul><li>Plan daily dispatches</li><li>Check stock records</li></ul>",
+   "employment_type_code": "fulltime_permanent",
+   "published_at": "2026-12-20 10:46:21 UTC",
+   "created_at": "2026-12-19 10:46:21 UTC",
+   "updated_at": "2026-12-21 10:46:21 UTC",
+   "close_at": null
+  }
+ ]
+}

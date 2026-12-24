@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -27,6 +27,10 @@ from jobhelper.shared.schemas import strict_schema
 from jobhelper.worker.checkpoint import Checkpoint, LimitKind
 
 RATE_LIMIT_WAITS = (30.0, 60.0, 120.0)
+# Searching may use half of the time and checking pages a little more, so that there is always
+# time left to choose jobs and write resumes.
+SEARCH_SHARE = 0.5
+VERIFY_SHARE = 0.65
 
 
 class LimitReachedError(Exception):
@@ -66,6 +70,10 @@ class Context:
     @property
     def seconds_left(self) -> float:
         return self.config.limits.batch_minutes * 60 - self.elapsed_seconds
+
+    def seconds_until(self, share: float) -> float:
+        """Time left before this share of the whole batch is used."""
+        return self.config.limits.batch_minutes * 60 * share - self.elapsed_seconds
 
     @property
     def calls_left(self) -> int:
@@ -165,6 +173,41 @@ class Context:
         self.cancel.raise_if_cancelled()
         await self.sleep(min(seconds, max(self.seconds_left, 0)))
         self.cancel.raise_if_cancelled()
+
+
+async def run_all(
+    context: Context, jobs: Sequence[Awaitable[None]], *, at_once: int, share: float
+) -> bool:
+    """Run source checks together. ``False`` means that time ran out before all had finished.
+
+    Each job must store its own results as it goes, so finished work survives either way.
+    """
+    gate = asyncio.Semaphore(at_once)
+
+    async def guarded(job: Awaitable[None]) -> None:
+        async with gate:
+            await job
+
+    tasks = [asyncio.ensure_future(guarded(job)) for job in jobs]
+    watcher = asyncio.ensure_future(context.cancel.wait())
+    try:
+        waiting = set(tasks)
+        while waiting:
+            context.cancel.raise_if_cancelled()
+            left = context.seconds_until(share)
+            if left <= 0:
+                return False
+            done, _ = await asyncio.wait(
+                {*waiting, watcher}, timeout=left, return_when=asyncio.FIRST_COMPLETED
+            )
+            for task in done & waiting:
+                task.result()  # Raises an unexpected error instead of hiding it.
+            waiting -= done
+        return True
+    finally:
+        for task in (*tasks, watcher):
+            task.cancel()
+        await asyncio.gather(*tasks, watcher, return_exceptions=True)
 
 
 def raise_unless_recoverable(error: EngineError) -> None:

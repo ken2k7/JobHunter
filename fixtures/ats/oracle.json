@@ -1,0 +1,23 @@
+{
+ "items": [
+  {
+   "TotalJobsCount": 2,
+   "requisitionList": [
+    {
+     "Id": "300100",
+     "Title": "Operations Supervisor",
+     "PostedDate": "2026-12-20",
+     "PrimaryLocation": "Doha, Qatar",
+     "ShortDescriptionStr": "Lead a shift team in our Doha warehouse. Plan daily dispatches. Check stock records."
+    },
+    {
+     "Id": "300101",
+     "Title": "Operations Supervisor",
+     "PostedDate": "2026-12-20",
+     "PrimaryLocation": "Berlin, Germany",
+     "ShortDescriptionStr": ""
+    }
+   ]
+  }
+ ]
+}

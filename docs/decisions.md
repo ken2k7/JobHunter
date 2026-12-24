@@ -53,3 +53,31 @@ entry. Remove the exception when a fixed Pillow is released.
   text is needed for tailoring, so `linkedin_descriptions` is on by default. The Helper can
   turn it off in worker settings to send fewer requests.
 - To check in live testing: how many requests each board accepts, and each board's terms.
+
+## 2026-12-24: career-site adapters
+
+Section 11.3 asks for each address to be confirmed. These were compared with the providers'
+public documentation on 2026-12-24. No real company page was opened.
+
+| Adapter | Default | What was found |
+|---|---|---|
+| `greenhouse` | on | Documented. The list has no posting date; `updated_at` is not used as one |
+| `lever` | on | Documented, with a separate European address. It gives no dates |
+| `ashby` | on | Documented. It gives no job ID |
+| `recruitee` | on | Documented, but the page says "work in progress" |
+| `workable` | on | `www.workable.com/api/accounts/{account}` is documented. The widget feed named in the spec is not, so it is not used |
+| `smartrecruiters` | off | Documented, but it does not say whether a key is needed |
+| `workday` | off | No public documentation was looked for or found. Written from memory |
+| `oracle` | off | The same as Workday |
+| `successfactors` | off | The same as Workday |
+| `generic` | on | Uses schema.org data, the sitemap and links, so there is no address to confirm |
+
+Before switching one on, the Helper checks it against a real public page in live testing.
+A company that uses a switched-off system is shown as "needs manual check".
+
+## 2026-12-24: web research and time
+
+- Section 22 names no commit for Section 11.4 (web research). It is part of the career-site
+  commit.
+- Searching may use half of the batch time and checking pages up to 65%. Without this, slow
+  websites could use all 90 minutes and leave nothing finished.

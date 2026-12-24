@@ -15,6 +15,7 @@ from jobhelper.shared.exchange import build_request
 from jobhelper.shared.models import BatchPayload, CandidateJob
 from jobhelper.worker.checkpoint import Checkpoint
 from jobhelper.worker.context import Context
+from jobhelper.worker.sources.web import Page
 
 ROOT = Path(__file__).resolve().parents[2]
 PERSON = ROOT / "fixtures" / "sample_person"
@@ -95,3 +96,43 @@ def candidate(**changes: Any) -> CandidateJob:
             **changes,
         }
     )
+
+
+class FakeWeb:
+    """Answers from a table. A missing address is a 404, and errors can be put in the table."""
+
+    def __init__(self, pages: dict[str, Any] | None = None, rendered: Any = None) -> None:
+        self.pages = pages or {}
+        self.rendered = rendered or {}
+        self.asked: list[str] = []
+        self.sent: list[dict[str, Any]] = []
+
+    def _answer(self, table: dict[str, Any], url: str) -> Page:
+        answer = table.get(url, 404)
+        if isinstance(answer, Exception):
+            raise answer
+        if isinstance(answer, Page):
+            return answer
+        if isinstance(answer, int):
+            return Page(url, url, answer, "<h1>No page</h1>")
+        if isinstance(answer, str):
+            return Page(url, url, 200, answer)
+        return Page(url, url, 200, json.dumps(answer), "application/json")
+
+    async def get(self, url: str) -> Page:
+        self.asked.append(url)
+        return self._answer(self.pages, url)
+
+    async def post_json(self, url: str, body: dict[str, Any]) -> Page:
+        self.sent.append(body)
+        return await self.get(url)
+
+    async def render(self, url: str) -> Page:
+        self.asked.append(f"browser {url}")
+        return self._answer(self.rendered, url)
+
+
+def saved(name: str) -> Any:
+    """A saved answer from a career system."""
+    text = (ROOT / "fixtures" / "ats" / name).read_text(encoding="utf-8")
+    return json.loads(text) if name.endswith(".json") else text

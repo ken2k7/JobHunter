@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from collections.abc import Callable
@@ -9,11 +10,13 @@ from datetime import date, timedelta
 from functools import cached_property
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from jobhelper.shared.models import CandidateJob, utc_now
 from jobhelper.shared.paths import resource_folder
 from jobhelper.worker.pipeline.text import fold
 from jobhelper.worker.sources.boards import BoardPage, BoardQuery
+from jobhelper.worker.sources.web import FetchError, Page
 
 _DATE_TOKEN = re.compile(r"\{\{date:(-?\d+)\}\}")
 
@@ -39,6 +42,55 @@ class SampleData:
         text = (self.folder / "postings" / "index.json").read_text(encoding="utf-8")
         loaded: list[dict[str, Any]] = json.loads(fill_dates(text, self.today()))
         return loaded
+
+    @cached_property
+    def employers(self) -> list[dict[str, Any]]:
+        path = self.folder / "sample_person" / "employers.json"
+        loaded: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
+        return loaded
+
+    def page(self, name: str) -> str:
+        path = self.folder / "postings" / name
+        return fill_dates(path.read_text(encoding="utf-8"), self.today())
+
+
+class SampleWeb:
+    """The fictional websites. Any other address does not exist."""
+
+    def __init__(self, data: SampleData) -> None:
+        self.data = data
+        self.opened: list[str] = []
+
+    async def get(self, url: str) -> Page:
+        self.opened.append(url)
+        host = urlsplit(url).hostname or ""
+        if host == "closed-doors.example.com":
+            raise FetchError("blocked", "Sample website that refuses automatic checks")
+        for posting in self.data.postings:
+            if posting["url"] == url:
+                text = self.data.page(posting["page"])
+                return Page(url, posting["redirect_to"] or url, posting["status"], text)
+        for employer in self.data.employers:
+            if employer["careers_url"] == url:
+                return Page(url, url, 200, self._careers_page(employer["name"], host))
+        if any(urlsplit(posting["url"]).hostname == host for posting in self.data.postings):
+            return Page(url, url, 404, "<h1>Page not found</h1>")
+        raise FetchError("network", "There is no such sample website")
+
+    async def post_json(self, url: str, body: dict[str, Any]) -> Page:
+        return await self.get(url)
+
+    async def render(self, url: str) -> Page:
+        return await self.get(url)
+
+    def _careers_page(self, name: str, host: str) -> str:
+        openings = [
+            f'<li><a href="{html.escape(p["url"])}">{html.escape(p["title"])}</a></li>'
+            for p in self.data.postings
+            if p["source"] == "company_site" and urlsplit(p["url"]).hostname == host
+        ]
+        about = f"{html.escape(name)} is a made-up company, used only to test Job Helper. " * 4
+        return f"<main><h1>Careers</h1><p>{about}</p><ul>{''.join(openings)}</ul></main>"
 
 
 class SampleBoards:
