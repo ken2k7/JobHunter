@@ -122,3 +122,19 @@ A company that uses a switched-off system is shown as "needs manual check".
   no reliable information was found. This stops invented links from reaching Dad.
 - When a company is known from the last 30 days, the AI still writes the note about the
   position, without searching the web.
+
+## 2026-12-24: truth checks
+
+- `src/jobhelper/shared/truth.py` holds the checks, because both laptops run them. The AI
+  check can refuse more lines. It can never allow a line that the code refused.
+- Added to the spec's table: words that claim more than the facts ("led", "increased",
+  "senior", "certified"), "helped" that disappears, changed periods ("in one month" for "in
+  one year") and swapped numbers. Section 21.1 asks for "stronger duties" and "new titles".
+- The word lists are strict on purpose. A good rewording is sometimes refused, and then Dad's
+  own words are used.
+- Code cannot judge meaning. "A team of 18 pilots" for "a team of 18" passes the code and
+  depends on the separate AI check.
+- If the separate AI check cannot run, every changed line goes back to Dad's own words.
+- Limits that the spec leaves open: four summary sentences, 120 characters for the headline
+  and 240 for other lines.
+- A sentence that already matches the profile word for word is not sent to the AI check.
