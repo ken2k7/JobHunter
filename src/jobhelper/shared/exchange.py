@@ -16,7 +16,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
@@ -51,7 +51,6 @@ MANIFEST = "manifest.json"
 _FILE_NAME = re.compile(r"^([0-9a-f-]{36})\.(json|zip)$")
 _ZIP_MEMBER = re.compile(r"^(?:[a-z0-9_-]{1,40}/)?[a-z0-9_-]{1,60}\.(?:json|txt)$")
 
-ModelT = TypeVar("ModelT", bound=BaseModel)
 Folder = Literal["requests", "cancel", "acks", "status", "results"]
 
 
@@ -242,7 +241,9 @@ class _Exchange:
                 log_event("exchange_file_ignored", folder=folder, file=item.name)
         return sorted(found)
 
-    def _read(self, path: Path, model: type[ModelT], limit: int = 1_000_000) -> ModelT | None:
+    def _read[ModelT: BaseModel](
+        self, path: Path, model: type[ModelT], limit: int = 1_000_000
+    ) -> ModelT | None:
         """``None`` means missing, unfinished or invalid. The caller simply tries later."""
         try:
             with path.open("rb") as handle:

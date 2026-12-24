@@ -34,3 +34,15 @@ entry. Remove the exception when a fixed Pillow is released.
 | `"unknown"` as an end date | `end: null` means the present job, so a missing end date needs its own value |
 | `result: "repackage"` in an acknowledgement | Section 20 asks the worker to package an invalid ZIP again |
 | One `jobs/job_NN.json` file per job, listed in `batch.json` | Section 9.10 describes only the summary part of the ZIP |
+
+## 2026-12-24: mock engine and prompts
+
+- Section 12.2 picks saved answers by a hash of the input. Sample dates move with today's
+  date, so that hash would change daily. The mock matches the job or person named in the
+  input instead.
+- Section 14.2 retries only the failing resume lines. That needs its own small prompt,
+  `fix_lines`, which is not listed in Section 13.
+- `extract_profile` also explains `"unknown"` end dates, and `score_jobs` states the point
+  limits from Section 11.7 and the scam checks, so each prompt is complete on its own.
+- The saved answer for the hostile sample posting obeys the hostile text on purpose. Every
+  mock batch therefore shows that the truth checks remove invented claims.

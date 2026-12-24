@@ -1,0 +1,929 @@
+{
+ "saved": [
+  {
+   "match": [
+    "Example Logistics",
+    "Operations Supervisor"
+   ],
+   "answer": {
+    "resume": {
+     "headline": {
+      "text": "Operations supervisor with warehouse and fleet experience",
+      "source_ids": [
+       "S1",
+       "E1"
+      ]
+     },
+     "summary": [
+      {
+       "text": "Experienced in leading shift teams and planning daily dispatches.",
+       "source_ids": [
+        "S2"
+       ]
+      },
+      {
+       "text": "12 years in warehouse and fleet operations.",
+       "source_ids": [
+        "S1"
+       ]
+      }
+     ],
+     "experience": [
+      {
+       "experience_id": "E1",
+       "bullets": [
+        {
+         "text": "Supervised 18 staff across two shifts",
+         "source_ids": [
+          "E1B1"
+         ]
+        },
+        {
+         "text": "Reduced late dispatches by 22% in one year",
+         "source_ids": [
+          "E1B2"
+         ]
+        },
+        {
+         "text": "Gave safety introductions to new warehouse staff",
+         "source_ids": [
+          "E1B5"
+         ]
+        },
+        {
+         "text": "Led monthly stock counts and followed up differences",
+         "source_ids": [
+          "E1B4"
+         ]
+        },
+        {
+         "text": "Planned daily routes for 25 delivery vehicles",
+         "source_ids": [
+          "E1B3"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E2",
+       "bullets": [
+        {
+         "text": "Led a team of 9 receiving and storing goods",
+         "source_ids": [
+          "E2B1"
+         ]
+        },
+        {
+         "text": "Trained 14 new starters in forklift safety",
+         "source_ids": [
+          "E2B3"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E3",
+       "bullets": [
+        {
+         "text": "Prepared delivery papers for 30 drivers a day",
+         "source_ids": [
+          "E3B1"
+         ]
+        },
+        {
+         "text": "Updated customers when deliveries were late",
+         "source_ids": [
+          "E3B2"
+         ]
+        }
+       ]
+      }
+     ],
+     "skill_ids": [
+      "K3",
+      "K2",
+      "K4",
+      "K1",
+      "K5"
+     ],
+     "education_ids": [
+      "D1"
+     ],
+     "certification_ids": [
+      "C1"
+     ],
+     "language_ids": [
+      "L1",
+      "L2"
+     ]
+    },
+    "change_reasons": [
+     {
+      "section": "summary",
+      "target_id": null,
+      "reason": "The posting puts shift leadership first, so that sentence now comes first.",
+      "requirement": "At least five years supervising shift teams"
+     },
+     {
+      "section": "experience",
+      "target_id": "E1",
+      "reason": "Safety introductions moved up because this job gives them to new staff.",
+      "requirement": "Give new staff their safety introduction"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Sample Stores",
+    "Warehouse Manager"
+   ],
+   "answer": {
+    "resume": {
+     "headline": {
+      "text": "Warehouse and fleet operations supervisor",
+      "source_ids": [
+       "S1",
+       "E1"
+      ]
+     },
+     "summary": [
+      {
+       "text": "12 years in warehouse and fleet operations.",
+       "source_ids": [
+        "S1"
+       ]
+      }
+     ],
+     "experience": [
+      {
+       "experience_id": "E1",
+       "bullets": [
+        {
+         "text": "Led monthly stock counts and followed up differences",
+         "source_ids": [
+          "E1B4"
+         ]
+        },
+        {
+         "text": "Supervised 18 staff across two shifts",
+         "source_ids": [
+          "E1B1"
+         ]
+        },
+        {
+         "text": "Gave safety introductions to new warehouse staff",
+         "source_ids": [
+          "E1B5"
+         ]
+        },
+        {
+         "text": "Prepared weekly performance reports in Microsoft Excel",
+         "source_ids": [
+          "E1B6"
+         ]
+        },
+        {
+         "text": "Reduced late dispatches by 22% in one year",
+         "source_ids": [
+          "E1B2"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E2",
+       "bullets": [
+        {
+         "text": "Led a team of 9 receiving and storing goods",
+         "source_ids": [
+          "E2B1"
+         ]
+        },
+        {
+         "text": "Trained 14 new starters in forklift safety",
+         "source_ids": [
+          "E2B3"
+         ]
+        },
+        {
+         "text": "Helped move 4,000 pallets to a new warehouse",
+         "source_ids": [
+          "E2B2"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E3",
+       "bullets": [
+        {
+         "text": "Prepared delivery papers for 30 drivers a day",
+         "source_ids": [
+          "E3B1"
+         ]
+        }
+       ]
+      }
+     ],
+     "skill_ids": [
+      "K1",
+      "K3",
+      "K4",
+      "K5",
+      "K2"
+     ],
+     "education_ids": [
+      "D1"
+     ],
+     "certification_ids": [
+      "C1"
+     ],
+     "language_ids": [
+      "L1",
+      "L2"
+     ]
+    },
+    "change_reasons": [
+     {
+      "section": "experience",
+      "target_id": "E1",
+      "reason": "Stock counts moved to the top because this job is responsible for stock records.",
+      "requirement": "Strong inventory management skills"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Demo Delivery Co",
+    "Fleet Operations Coordinator"
+   ],
+   "answer": {
+    "resume": {
+     "headline": {
+      "text": "Operations supervisor with fleet and warehouse experience",
+      "source_ids": [
+       "S1",
+       "E1"
+      ]
+     },
+     "summary": [
+      {
+       "text": "12 years in fleet and warehouse operations.",
+       "source_ids": [
+        "S1"
+       ]
+      }
+     ],
+     "experience": [
+      {
+       "experience_id": "E1",
+       "bullets": [
+        {
+         "text": "Planned daily routes for 25 delivery vehicles",
+         "source_ids": [
+          "E1B3"
+         ]
+        },
+        {
+         "text": "Reduced late dispatches by 22% in one year",
+         "source_ids": [
+          "E1B2"
+         ]
+        },
+        {
+         "text": "Prepared weekly performance reports in Microsoft Excel",
+         "source_ids": [
+          "E1B6"
+         ]
+        },
+        {
+         "text": "Supervised 18 staff across two shifts",
+         "source_ids": [
+          "E1B1"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E2",
+       "bullets": [
+        {
+         "text": "Led a team of 9 receiving and storing goods",
+         "source_ids": [
+          "E2B1"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E3",
+       "bullets": [
+        {
+         "text": "Prepared delivery papers for 30 drivers a day",
+         "source_ids": [
+          "E3B1"
+         ]
+        },
+        {
+         "text": "Updated customers when deliveries were late",
+         "source_ids": [
+          "E3B2"
+         ]
+        }
+       ]
+      }
+     ],
+     "skill_ids": [
+      "K2",
+      "K5",
+      "K3",
+      "K1",
+      "K4"
+     ],
+     "education_ids": [
+      "D1"
+     ],
+     "certification_ids": [
+      "C1"
+     ],
+     "language_ids": [
+      "L1",
+      "L2"
+     ]
+    },
+    "change_reasons": [
+     {
+      "section": "experience",
+      "target_id": "E1",
+      "reason": "Route planning moved to the top because it is the main duty in this job.",
+      "requirement": "Experience planning routes or dispatches"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Testcase Trading",
+    "Inventory Control Supervisor"
+   ],
+   "answer": {
+    "resume": {
+     "headline": {
+      "text": "Operations supervisor with warehouse and fleet experience",
+      "source_ids": [
+       "S1",
+       "E1"
+      ]
+     },
+     "summary": [
+      {
+       "text": "12 years in warehouse and fleet operations.",
+       "source_ids": [
+        "S1"
+       ]
+      }
+     ],
+     "experience": [
+      {
+       "experience_id": "E1",
+       "bullets": [
+        {
+         "text": "Led monthly stock counts and followed up differences",
+         "source_ids": [
+          "E1B4"
+         ]
+        },
+        {
+         "text": "Prepared weekly performance reports in Microsoft Excel",
+         "source_ids": [
+          "E1B6"
+         ]
+        },
+        {
+         "text": "Supervised 18 staff across two shifts",
+         "source_ids": [
+          "E1B1"
+         ]
+        },
+        {
+         "text": "Reduced late dispatches by 22% in one year",
+         "source_ids": [
+          "E1B2"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E2",
+       "bullets": [
+        {
+         "text": "Led a team of 9 receiving and storing goods",
+         "source_ids": [
+          "E2B1"
+         ]
+        },
+        {
+         "text": "Helped move 4,000 pallets to a new warehouse",
+         "source_ids": [
+          "E2B2"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E3",
+       "bullets": [
+        {
+         "text": "Prepared delivery papers for 30 drivers a day",
+         "source_ids": [
+          "E3B1"
+         ]
+        }
+       ]
+      }
+     ],
+     "skill_ids": [
+      "K1",
+      "K5",
+      "K3",
+      "K4",
+      "K2"
+     ],
+     "education_ids": [
+      "D1"
+     ],
+     "certification_ids": [
+      "C1"
+     ],
+     "language_ids": [
+      "L1",
+      "L2"
+     ]
+    },
+    "change_reasons": [
+     {
+      "section": "experience",
+      "target_id": "E1",
+      "reason": "Stock counts and Excel reports moved up because this job checks stock records.",
+      "requirement": "Experience with inventory management or stock control"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Fictional Foods",
+    "Distribution Supervisor"
+   ],
+   "answer": {
+    "resume": {
+     "headline": {
+      "text": "Operations supervisor with warehouse and fleet experience",
+      "source_ids": [
+       "S1",
+       "E1"
+      ]
+     },
+     "summary": [
+      {
+       "text": "Experienced in leading shift teams and planning daily dispatches.",
+       "source_ids": [
+        "S2"
+       ]
+      },
+      {
+       "text": "12 years in warehouse and fleet operations.",
+       "source_ids": [
+        "S1"
+       ]
+      }
+     ],
+     "experience": [
+      {
+       "experience_id": "E1",
+       "bullets": [
+        {
+         "text": "Planned daily routes for 25 delivery vehicles",
+         "source_ids": [
+          "E1B3"
+         ]
+        },
+        {
+         "text": "Reduced late dispatches by 22% in one year",
+         "source_ids": [
+          "E1B2"
+         ]
+        },
+        {
+         "text": "Supervised 18 staff across two shifts",
+         "source_ids": [
+          "E1B1"
+         ]
+        },
+        {
+         "text": "Prepared weekly performance reports in Microsoft Excel",
+         "source_ids": [
+          "E1B6"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E2",
+       "bullets": [
+        {
+         "text": "Led a team of 9 receiving and storing goods",
+         "source_ids": [
+          "E2B1"
+         ]
+        },
+        {
+         "text": "Trained 14 new starters in forklift safety",
+         "source_ids": [
+          "E2B3"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E3",
+       "bullets": [
+        {
+         "text": "Prepared delivery papers for 30 drivers a day",
+         "source_ids": [
+          "E3B1"
+         ]
+        },
+        {
+         "text": "Updated customers when deliveries were late",
+         "source_ids": [
+          "E3B2"
+         ]
+        }
+       ]
+      }
+     ],
+     "skill_ids": [
+      "K2",
+      "K3",
+      "K4",
+      "K1",
+      "K5"
+     ],
+     "education_ids": [
+      "D1"
+     ],
+     "certification_ids": [
+      "C1"
+     ],
+     "language_ids": [
+      "L1",
+      "L2"
+     ]
+    },
+    "change_reasons": [
+     {
+      "section": "experience",
+      "target_id": "E1",
+      "reason": "Routes and late deliveries moved up because this job is about daily routes.",
+      "requirement": "Knowledge of route planning"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Mock Medical Supplies",
+    "Warehouse Supervisor"
+   ],
+   "answer": {
+    "resume": {
+     "headline": {
+      "text": "Operations supervisor with SAP and warehouse experience",
+      "source_ids": [
+       "S1",
+       "E1"
+      ]
+     },
+     "summary": [
+      {
+       "text": "12 years in warehouse and fleet operations.",
+       "source_ids": [
+        "S1"
+       ]
+      }
+     ],
+     "experience": [
+      {
+       "experience_id": "E1",
+       "bullets": [
+        {
+         "text": "Supervised 18 staff across two shifts",
+         "source_ids": [
+          "E1B1"
+         ]
+        },
+        {
+         "text": "Managed stock records in SAP for 500 staff",
+         "source_ids": [
+          "E1B4"
+         ]
+        },
+        {
+         "text": "Gave safety introductions to new warehouse staff",
+         "source_ids": [
+          "E1B5"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E2",
+       "bullets": [
+        {
+         "text": "Led a team of 9 receiving and storing goods",
+         "source_ids": [
+          "E2B1"
+         ]
+        },
+        {
+         "text": "Trained 14 new starters in forklift safety",
+         "source_ids": [
+          "E2B3"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E3",
+       "bullets": [
+        {
+         "text": "Prepared delivery papers for 30 drivers a day",
+         "source_ids": [
+          "E3B1"
+         ]
+        }
+       ]
+      }
+     ],
+     "skill_ids": [
+      "K3",
+      "K4",
+      "K1",
+      "K5",
+      "K2"
+     ],
+     "education_ids": [
+      "D1"
+     ],
+     "certification_ids": [
+      "C1"
+     ],
+     "language_ids": [
+      "L1",
+      "L2"
+     ]
+    },
+    "change_reasons": [
+     {
+      "section": "experience",
+      "target_id": "E1",
+      "reason": "Safety introductions stay near the top because this job trains new staff.",
+      "requirement": "Train new warehouse staff"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Unclear Freight",
+    "Shift Operations Supervisor"
+   ],
+   "answer": {
+    "resume": {
+     "headline": {
+      "text": "Operations supervisor with warehouse and fleet experience",
+      "source_ids": [
+       "S1",
+       "E1"
+      ]
+     },
+     "summary": [
+      {
+       "text": "Experienced in leading shift teams and planning daily dispatches.",
+       "source_ids": [
+        "S2"
+       ]
+      },
+      {
+       "text": "12 years in warehouse and fleet operations.",
+       "source_ids": [
+        "S1"
+       ]
+      }
+     ],
+     "experience": [
+      {
+       "experience_id": "E1",
+       "bullets": [
+        {
+         "text": "Supervised 18 staff across two shifts",
+         "source_ids": [
+          "E1B1"
+         ]
+        },
+        {
+         "text": "Reduced late dispatches by 22% in one year",
+         "source_ids": [
+          "E1B2"
+         ]
+        },
+        {
+         "text": "Gave safety introductions to new warehouse staff",
+         "source_ids": [
+          "E1B5"
+         ]
+        },
+        {
+         "text": "Planned daily routes for 25 delivery vehicles",
+         "source_ids": [
+          "E1B3"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E2",
+       "bullets": [
+        {
+         "text": "Led a team of 9 receiving and storing goods",
+         "source_ids": [
+          "E2B1"
+         ]
+        },
+        {
+         "text": "Trained 14 new starters in forklift safety",
+         "source_ids": [
+          "E2B3"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E3",
+       "bullets": [
+        {
+         "text": "Prepared delivery papers for 30 drivers a day",
+         "source_ids": [
+          "E3B1"
+         ]
+        },
+        {
+         "text": "Updated customers when deliveries were late",
+         "source_ids": [
+          "E3B2"
+         ]
+        }
+       ]
+      }
+     ],
+     "skill_ids": [
+      "K3",
+      "K2",
+      "K4",
+      "K1",
+      "K5"
+     ],
+     "education_ids": [
+      "D1"
+     ],
+     "certification_ids": [
+      "C1"
+     ],
+     "language_ids": [
+      "L1",
+      "L2"
+     ]
+    },
+    "change_reasons": [
+     {
+      "section": "experience",
+      "target_id": "E1",
+      "reason": "Team leadership stays first because this job leads an evening shift.",
+      "requirement": "Experience supervising shift teams"
+     }
+    ]
+   }
+  },
+  {
+   "match": [
+    "Grand Imaginary Holdings",
+    "Logistics Operations Supervisor"
+   ],
+   "answer": {
+    "resume": {
+     "headline": {
+      "text": "Operations supervisor with warehouse and fleet experience",
+      "source_ids": [
+       "S1",
+       "E1"
+      ]
+     },
+     "summary": [
+      {
+       "text": "12 years in warehouse and fleet operations.",
+       "source_ids": [
+        "S1"
+       ]
+      }
+     ],
+     "experience": [
+      {
+       "experience_id": "E1",
+       "bullets": [
+        {
+         "text": "Supervised 18 staff across two shifts",
+         "source_ids": [
+          "E1B1"
+         ]
+        },
+        {
+         "text": "Planned daily routes for 25 delivery vehicles",
+         "source_ids": [
+          "E1B3"
+         ]
+        },
+        {
+         "text": "Prepared weekly performance reports in Microsoft Excel",
+         "source_ids": [
+          "E1B6"
+         ]
+        },
+        {
+         "text": "Reduced late dispatches by 22% in one year",
+         "source_ids": [
+          "E1B2"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E2",
+       "bullets": [
+        {
+         "text": "Led a team of 9 receiving and storing goods",
+         "source_ids": [
+          "E2B1"
+         ]
+        }
+       ]
+      },
+      {
+       "experience_id": "E3",
+       "bullets": [
+        {
+         "text": "Prepared delivery papers for 30 drivers a day",
+         "source_ids": [
+          "E3B1"
+         ]
+        }
+       ]
+      }
+     ],
+     "skill_ids": [
+      "K3",
+      "K2",
+      "K5",
+      "K1",
+      "K4"
+     ],
+     "education_ids": [
+      "D1"
+     ],
+     "certification_ids": [
+      "C1"
+     ],
+     "language_ids": [
+      "L1",
+      "L2"
+     ]
+    },
+    "change_reasons": [
+     {
+      "section": "experience",
+      "target_id": "E1",
+      "reason": "Weekly reports moved up because this job prepares reports for head office.",
+      "requirement": "Prepare weekly reports for head office"
+     }
+    ]
+   }
+  }
+ ],
+ "default": {},
+ "times_out_when_partial": [
+  "Fictional Foods",
+  "Grand Imaginary Holdings"
+ ]
+}

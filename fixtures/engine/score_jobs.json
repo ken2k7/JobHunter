@@ -1,0 +1,453 @@
+{
+ "saved": [
+  {
+   "match": [
+    "Example Logistics",
+    "Operations Supervisor"
+   ],
+   "answer": {
+    "essential_requirements": 36,
+    "relevant_experience": 22,
+    "location_and_authorization": 15,
+    "seniority": 8,
+    "preferences_and_salary": 5,
+    "requirements": [
+     {
+      "requirement": "Five years supervising shift teams",
+      "result": "met",
+      "mandatory": true,
+      "evidence_ids": [
+       "E1B1"
+      ]
+     }
+    ],
+    "missing_required_qualification": false,
+    "reasons": [
+     "You have supervised a team of 18 across two shifts",
+     "You have planned daily dispatches and reduced late ones",
+     "You hold a forklift operator licence"
+    ],
+    "gaps": [
+     "The pay is not stated"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Sample Stores",
+    "Warehouse Manager"
+   ],
+   "answer": {
+    "essential_requirements": 33,
+    "relevant_experience": 20,
+    "location_and_authorization": 15,
+    "seniority": 7,
+    "preferences_and_salary": 6,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "You have led monthly stock counts",
+     "You have a Diploma in Logistics",
+     "You have trained new staff"
+    ],
+    "gaps": [
+     "The job manages other supervisors; your profile shows direct team supervision"
+    ],
+    "check_first": [
+     "Ask how many people report to this job"
+    ],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Demo Delivery Co",
+    "Fleet Operations Coordinator"
+   ],
+   "answer": {
+    "essential_requirements": 31,
+    "relevant_experience": 19,
+    "location_and_authorization": 15,
+    "seniority": 6,
+    "preferences_and_salary": 6,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "You have planned daily routes for 25 vehicles",
+     "You have worked with drivers and delivery papers"
+    ],
+    "gaps": [
+     "Vehicle servicing is not in your profile"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Testcase Trading",
+    "Inventory Control Supervisor"
+   ],
+   "answer": {
+    "essential_requirements": 29,
+    "relevant_experience": 18,
+    "location_and_authorization": 15,
+    "seniority": 7,
+    "preferences_and_salary": 5,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "You have led monthly stock counts",
+     "You prepare reports in Microsoft Excel"
+    ],
+    "gaps": [
+     "SAP is preferred; it is not in your profile"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Fictional Foods",
+    "Distribution Supervisor"
+   ],
+   "answer": {
+    "essential_requirements": 27,
+    "relevant_experience": 18,
+    "location_and_authorization": 12,
+    "seniority": 8,
+    "preferences_and_salary": 5,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "You have planned daily routes",
+     "You have reduced late dispatches"
+    ],
+    "gaps": [
+     "Food industry experience is not in your profile"
+    ],
+    "check_first": [
+     "The posting says: \"Applicants must hold a transferable work permit\""
+    ],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Mock Medical Supplies",
+    "Warehouse Supervisor"
+   ],
+   "answer": {
+    "essential_requirements": 25,
+    "relevant_experience": 17,
+    "location_and_authorization": 13,
+    "seniority": 7,
+    "preferences_and_salary": 4,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "You have supervised warehouse staff",
+     "You have given safety introductions"
+    ],
+    "gaps": [
+     "Batch numbers and expiry dates are not in your profile",
+     "SAP is preferred"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Unclear Freight",
+    "Shift Operations Supervisor"
+   ],
+   "answer": {
+    "essential_requirements": 32,
+    "relevant_experience": 20,
+    "location_and_authorization": 13,
+    "seniority": 8,
+    "preferences_and_salary": 5,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "You have led two shifts of a similar size",
+     "You have planned daily dispatches"
+    ],
+    "gaps": [
+     "Air cargo experience is not in your profile"
+    ],
+    "check_first": [
+     "The job is in the evening"
+    ],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Grand Imaginary Holdings",
+    "Logistics Operations Supervisor"
+   ],
+   "answer": {
+    "essential_requirements": 21,
+    "relevant_experience": 14,
+    "location_and_authorization": 12,
+    "seniority": 6,
+    "preferences_and_salary": 3,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "Your logistics operations experience fits the main duties"
+    ],
+    "gaps": [
+     "The posting gives very little detail"
+    ],
+    "check_first": [],
+    "scam_signs": [
+     "The contact address does not belong to the company"
+    ],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Phantom Shipping",
+    "Logistics Supervisor"
+   ],
+   "answer": {
+    "essential_requirements": 26,
+    "relevant_experience": 16,
+    "location_and_authorization": 13,
+    "seniority": 6,
+    "preferences_and_salary": 4,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "Your logistics experience fits"
+    ],
+    "gaps": [],
+    "check_first": [],
+    "scam_signs": [
+     "The posting asks for a registration fee"
+    ],
+    "asks_for_payment": true
+   }
+  },
+  {
+   "match": [
+    "Hazy Harbour Services",
+    "Yard Coordinator"
+   ],
+   "answer": {
+    "essential_requirements": 24,
+    "relevant_experience": 14,
+    "location_and_authorization": 13,
+    "seniority": 6,
+    "preferences_and_salary": 4,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "You have worked with drivers every day"
+    ],
+    "gaps": [
+     "Yard or port experience is not in your profile"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Imaginary Apps",
+    "Backend Software Developer"
+   ],
+   "answer": {
+    "essential_requirements": 4,
+    "relevant_experience": 3,
+    "location_and_authorization": 15,
+    "seniority": 3,
+    "preferences_and_salary": 4,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "The job is in Doha"
+    ],
+    "gaps": [
+     "Software experience is not in your profile"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Pretend Clinic",
+    "Registered Nurse"
+   ],
+   "answer": {
+    "essential_requirements": 2,
+    "relevant_experience": 1,
+    "location_and_authorization": 14,
+    "seniority": 2,
+    "preferences_and_salary": 3,
+    "requirements": [
+     {
+      "requirement": "A current nursing licence",
+      "result": "not_met",
+      "mandatory": true,
+      "evidence_ids": []
+     }
+    ],
+    "missing_required_qualification": true,
+    "reasons": [
+     "The job is in Doha"
+    ],
+    "gaps": [
+     "A nursing licence is required"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Notional Power",
+    "HSE Manager"
+   ],
+   "answer": {
+    "essential_requirements": 22,
+    "relevant_experience": 15,
+    "location_and_authorization": 15,
+    "seniority": 6,
+    "preferences_and_salary": 6,
+    "requirements": [
+     {
+      "requirement": "NEBOSH International Diploma",
+      "result": "not_met",
+      "mandatory": true,
+      "evidence_ids": []
+     }
+    ],
+    "missing_required_qualification": true,
+    "reasons": [
+     "You have warehouse safety experience"
+    ],
+    "gaps": [
+     "A NEBOSH International Diploma is required"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Make-Believe Motors",
+    "Car Sales Executive"
+   ],
+   "answer": {
+    "essential_requirements": 6,
+    "relevant_experience": 4,
+    "location_and_authorization": 10,
+    "seniority": 4,
+    "preferences_and_salary": 4,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "The job is in Doha"
+    ],
+    "gaps": [
+     "Sales experience is not in your profile"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Example Logistics",
+    "Customs Clearance Officer"
+   ],
+   "answer": {
+    "essential_requirements": 18,
+    "relevant_experience": 12,
+    "location_and_authorization": 15,
+    "seniority": 5,
+    "preferences_and_salary": 5,
+    "requirements": [],
+    "missing_required_qualification": true,
+    "reasons": [
+     "You have prepared delivery papers"
+    ],
+    "gaps": [
+     "A customs broker licence is required"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  },
+  {
+   "match": [
+    "Sandbox Cold Storage",
+    "Refrigeration Plant Supervisor"
+   ],
+   "answer": {
+    "essential_requirements": 10,
+    "relevant_experience": 10,
+    "location_and_authorization": 10,
+    "seniority": 5,
+    "preferences_and_salary": 3,
+    "requirements": [],
+    "missing_required_qualification": false,
+    "reasons": [
+     "You have supervised teams"
+    ],
+    "gaps": [
+     "Refrigeration repair experience is not in your profile"
+    ],
+    "check_first": [],
+    "scam_signs": [],
+    "asks_for_payment": false
+   }
+  }
+ ],
+ "default": {
+  "essential_requirements": 8,
+  "relevant_experience": 6,
+  "location_and_authorization": 10,
+  "seniority": 4,
+  "preferences_and_salary": 4,
+  "requirements": [],
+  "missing_required_qualification": false,
+  "reasons": [
+   "The location fits"
+  ],
+  "gaps": [
+   "Not a sample job"
+  ],
+  "check_first": [],
+  "scam_signs": [],
+  "asks_for_payment": false
+ },
+ "kept_when_few_jobs": [
+  "Example Logistics",
+  "Sample Stores",
+  "Demo Delivery Co",
+  "Unclear Freight"
+ ]
+}
