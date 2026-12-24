@@ -138,3 +138,15 @@ A company that uses a switched-off system is shown as "needs manual check".
 - Limits that the spec leaves open: four summary sentences, 120 characters for the headline
   and 240 for other lines.
 - A sentence that already matches the profile word for word is not sent to the AI check.
+
+## 2026-12-24: finishing a batch
+
+- A batch is `partial` when a source, a page check, a company note or a resume did not finish.
+  It is `failed` only when there is no job to show because a limit was reached, no website
+  answered, or no job could be scored.
+- A finished search where nothing fits is `ready` with no jobs. The summary says so, and the
+  results of the company checks still reach Dad's app.
+- `counts.removed` adds up the reasons from cleaning, page checks and scoring. "Found" minus
+  all of them equals "selected".
+- `jobhelper-worker --engine mock --sample-batch` is for development. It sends the fictional
+  person's search, answers it and prints the result. It refuses every real engine.

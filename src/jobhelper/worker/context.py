@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -176,7 +176,7 @@ class Context:
 
 
 async def run_all(
-    context: Context, jobs: Sequence[Awaitable[None]], *, at_once: int, share: float
+    context: Context, jobs: Sequence[Coroutine[Any, Any, None]], *, at_once: int, share: float
 ) -> bool:
     """Run source checks together. ``False`` means that time ran out before all had finished.
 
@@ -184,7 +184,7 @@ async def run_all(
     """
     gate = asyncio.Semaphore(at_once)
 
-    async def guarded(job: Awaitable[None]) -> None:
+    async def guarded(job: Coroutine[Any, Any, None]) -> None:
         async with gate:
             await job
 
@@ -208,6 +208,8 @@ async def run_all(
         for task in (*tasks, watcher):
             task.cancel()
         await asyncio.gather(*tasks, watcher, return_exceptions=True)
+        for job in jobs:
+            job.close()  # Does nothing for finished jobs. Python warns about unstarted ones.
 
 
 def raise_unless_recoverable(error: EngineError) -> None:
