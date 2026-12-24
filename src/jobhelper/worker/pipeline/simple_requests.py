@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import re
 from collections.abc import Mapping
 
 from jobhelper.shared.answers import EmployerListAnswer, ProfileAnswer
@@ -18,18 +17,15 @@ from jobhelper.shared.models import (
 )
 from jobhelper.shared.privacy import PrivacyError, assert_safe_to_send
 from jobhelper.worker.context import Context
+from jobhelper.worker.pipeline.text import fold
 from jobhelper.worker.runner import NothingFinishedError, Plan, Stage
 
 MAX_EMPLOYERS = 100
 
 
-def fold_name(name: str) -> str:
-    return re.sub(r"\W+", " ", name.casefold()).strip()
-
-
 def employer_id(name: str) -> str:
     """The same employer gets the same ID every time it is found."""
-    return f"emp_{hashlib.sha256(fold_name(name).encode()).hexdigest()[:12]}"
+    return f"emp_{hashlib.sha256(fold(name).encode()).hexdigest()[:12]}"
 
 
 def valid_url(url: str | None) -> str | None:
@@ -75,10 +71,10 @@ async def _find_employers(context: Context) -> None:
         preferences=payload.preferences,
         known_employers=payload.known_employers,
     )
-    seen = {fold_name(name) for name in payload.known_employers}
+    seen = {fold(name) for name in payload.known_employers}
     employers: list[Employer] = []
     for found in answer.employers:
-        name = fold_name(found.name)
+        name = fold(found.name)
         if not name or name in seen:
             continue
         seen.add(name)

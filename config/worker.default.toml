@@ -19,8 +19,14 @@ batches_per_day = 2
 [boards]                  # Review each website's terms before leaving it on.
 linkedin = true
 indeed = true
-bayt = true
+bayt = true               # Gulf countries, Egypt, Jordan and Lebanon only.
+naukri = true             # India only.
+seek = true               # Australia and New Zealand only.
+hellowork = true          # France only.
+bdjobs = true             # Bangladesh only.
+zip_recruiter = true      # United States and Canada only.
 
 [sources]
 employers = true
 web_research = true
+linkedin_descriptions = true  # One more request for each LinkedIn job, to read its text.

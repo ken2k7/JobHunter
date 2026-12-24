@@ -46,3 +46,10 @@ entry. Remove the exception when a fixed Pillow is released.
   limits from Section 11.7 and the scam checks, so each prompt is complete on its own.
 - The saved answer for the hostile sample posting obeys the hostile text on purpose. Every
   mock batch therefore shows that the truth checks remove invented claims.
+
+## 2026-12-24: job boards
+
+- JobSpy returns LinkedIn jobs without their text unless it is asked to open each one. The
+  text is needed for tailoring, so `linkedin_descriptions` is on by default. The Helper can
+  turn it off in worker settings to send fewer requests.
+- To check in live testing: how many requests each board accepts, and each board's terms.
