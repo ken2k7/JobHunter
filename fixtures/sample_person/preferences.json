@@ -1,0 +1,30 @@
+{
+  "target_roles": [
+    "Operations Supervisor",
+    "Warehouse Manager"
+  ],
+  "locations": [
+    {
+      "country": "Qatar",
+      "cities": [
+        "Doha"
+      ]
+    }
+  ],
+  "open_to_relocation": false,
+  "work_types": [
+    "full_time"
+  ],
+  "remote": "any",
+  "minimum_salary": {
+    "amount": null,
+    "currency": "QAR",
+    "period": "month"
+  },
+  "work_authorization": "Holds a transferable work permit for Qatar",
+  "avoid_companies": [],
+  "avoid_keywords": [],
+  "must_have": [],
+  "posted_within_days": 30,
+  "batch_size": 10
+}
