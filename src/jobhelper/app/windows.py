@@ -1,0 +1,168 @@
+"""The desktop window: size, position and Windows dialogs (SPEC.md Section 17.3)."""
+
+from __future__ import annotations
+
+import ctypes
+import sys
+import threading
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol
+
+from jobhelper.app.services.settings import WindowPlace
+from jobhelper.shared.logging import log_event
+
+TITLE = "Job Helper"
+DEFAULT_SIZE = (1280, 820)
+SMALLEST_SIZE = (960, 640)
+BACKGROUND = "#F4F7F6"  # --canvas, so the window does not flash white while it loads.
+# This much of the title bar must be on a screen, or Dad could not move the window.
+VISIBLE_WIDTH, VISIBLE_HEIGHT = 160, 40
+
+
+class WindowError(RuntimeError):
+    """The window cannot open. The message is safe to show."""
+
+
+class Desktop(Protocol):
+    """What the server may ask of the window."""
+
+    def show(self) -> None: ...
+
+    def choose_folder(self) -> Path | None: ...
+
+
+@dataclass(frozen=True)
+class ScreenArea:
+    x: int
+    y: int
+    width: int
+    height: int
+
+
+def _overlap(start: int, length: int, other_start: int, other_length: int) -> int:
+    return min(start + length, other_start + other_length) - max(start, other_start)
+
+
+def choose_place(saved: WindowPlace | None, screens: Sequence[ScreenArea]) -> WindowPlace | None:
+    """The last place, or ``None`` when it is on a monitor that is no longer there."""
+    if saved is None:
+        return None
+    for screen in screens:
+        width = min(max(saved.width, SMALLEST_SIZE[0]), max(screen.width, SMALLEST_SIZE[0]))
+        height = min(max(saved.height, SMALLEST_SIZE[1]), max(screen.height, SMALLEST_SIZE[1]))
+        title_is_visible = (
+            _overlap(saved.x, width, screen.x, screen.width) >= VISIBLE_WIDTH
+            and _overlap(saved.y, VISIBLE_HEIGHT, screen.y, screen.height) >= VISIBLE_HEIGHT // 2
+        )
+        if title_is_visible:
+            return WindowPlace(
+                x=saved.x, y=saved.y, width=width, height=height, maximized=saved.maximized
+            )
+    return None
+
+
+class PlaceKeeper:
+    """Remembers the normal size and position, also while the window is maximized."""
+
+    def __init__(self, place: WindowPlace | None) -> None:
+        self._lock = threading.Lock()
+        self.normal = place
+        self.maximized = bool(place and place.maximized)
+        self.minimized = False
+
+    def seen(self, x: int, y: int, width: int, height: int) -> None:
+        # Windows reports -32000 for a minimized window, sometimes before it says so.
+        if self.maximized or self.minimized or x <= -30_000 or y <= -30_000:
+            return
+        with self._lock:
+            self.normal = WindowPlace(x=x, y=y, width=width, height=height)
+
+    def changed_state(self, *, maximized: bool = False, minimized: bool = False) -> None:
+        with self._lock:
+            # A minimized window opens as it was before.
+            self.maximized = self.maximized if minimized else maximized
+            self.minimized = minimized
+
+    def result(self) -> WindowPlace | None:
+        if self.normal is None:
+            return None
+        return self.normal.model_copy(update={"maximized": self.maximized})
+
+
+class DesktopWindow:
+    """The main window. ``run`` returns when Dad closes it."""
+
+    def __init__(self, address: str, place: WindowPlace | None) -> None:
+        import webview
+
+        self._webview = webview
+        webview.settings["ALLOW_DOWNLOADS"] = False
+        webview.settings["ALLOW_FILE_URLS"] = False
+        webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+        try:
+            screens = [ScreenArea(s.x, s.y, s.width, s.height) for s in webview.screens]
+        except Exception as error:
+            raise WindowError("Job Helper could not open its window.") from error
+        if sys.platform == "win32" and webview.renderer != "edgechromium":
+            raise WindowError("Job Helper needs Microsoft Edge WebView2. Please install it first.")
+        place = choose_place(place, screens)
+        self._keeper = PlaceKeeper(place)
+        window = webview.create_window(
+            TITLE,
+            address,
+            width=place.width if place else DEFAULT_SIZE[0],
+            height=place.height if place else DEFAULT_SIZE[1],
+            x=place.x if place else None,
+            y=place.y if place else None,
+            min_size=SMALLEST_SIZE,
+            maximized=bool(place and place.maximized),
+            background_color=BACKGROUND,
+            text_select=True,
+            zoomable=True,
+        )
+        if window is None:
+            raise WindowError("Job Helper could not open its window.")
+        self._window: Any = window
+        self._connect_events()
+
+    def _connect_events(self) -> None:
+        events, keeper = self._window.events, self._keeper
+
+        def look(*_: int) -> None:
+            window = self._window
+            keeper.seen(window.x, window.y, window.width, window.height)
+
+        events.moved += look
+        events.resized += look
+        events.shown += lambda: look()
+        events.maximized += lambda: keeper.changed_state(maximized=True)
+        events.minimized += lambda: keeper.changed_state(minimized=True)
+        events.restored += lambda: keeper.changed_state()
+
+    def run(self) -> WindowPlace | None:
+        """Blocks on the main thread. Returns where the window was."""
+        self._webview.start(private_mode=True, debug=False)
+        return self._keeper.result()
+
+    def show(self) -> None:
+        if self._keeper.minimized:
+            self._window.restore()
+        self._window.show()
+
+    def close(self) -> None:
+        self._window.destroy()
+
+    def choose_folder(self) -> Path | None:
+        chosen = self._window.create_file_dialog(self._webview.FileDialog.FOLDER)
+        return Path(chosen[0]) if chosen else None
+
+
+def show_message(text: str) -> None:
+    """For problems before the window is open. An installed app has no terminal."""
+    log_event("start_message_shown")
+    if sys.platform == "win32":
+        ctypes.windll.user32.MessageBoxW(None, text, TITLE, 0x40)  # Information icon.
+    else:
+        sys.stderr.write(f"{text}\n")

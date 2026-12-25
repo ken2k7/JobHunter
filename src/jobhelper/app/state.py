@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Literal, cast
 
 from fastapi import Depends, Request
@@ -13,6 +14,7 @@ from jobhelper.app.db.store import Database
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.settings import Settings
+from jobhelper.app.windows import Desktop
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
 
@@ -25,14 +27,16 @@ class AppState:
     db: Database
     mode: Mode = "dad"
     sample_data: bool = False
+    own_exchange: Path | None = None  # Standalone mode uses its own folder.
     clock: Callable[[], datetime] = utc_now
     events: EventHub = field(default_factory=EventHub)
+    desktop: Desktop | None = None  # ``None`` when only a browser is used.
     settings: Settings = field(init=False)
     connection: Connection = field(init=False)
 
     def __post_init__(self) -> None:
         self.settings = Settings(self.db)
-        self.connection = Connection(self.settings, self.clock)
+        self.connection = Connection(self.settings, self.clock, self.own_exchange)
 
 
 def _state(request: Request) -> AppState:

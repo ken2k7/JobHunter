@@ -40,6 +40,10 @@
       },
       "ConnectionInfo": {
         "properties": {
+          "can_change": {
+            "title": "Can Change",
+            "type": "boolean"
+          },
           "folder": {
             "anyOf": [
               {
@@ -72,7 +76,8 @@
         "required": [
           "state",
           "folder",
-          "folder_works"
+          "folder_works",
+          "can_change"
         ],
         "title": "ConnectionInfo",
         "type": "object"

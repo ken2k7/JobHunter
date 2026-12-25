@@ -31,20 +31,34 @@ class ConnectionInfo(BaseModel):
     state: HelperState
     folder: str | None
     folder_works: bool
+    can_change: bool
 
 
 class Connection:
-    def __init__(self, settings: Settings, clock: Callable[[], datetime] = utc_now) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        clock: Callable[[], datetime] = utc_now,
+        own_folder: Path | None = None,
+    ) -> None:
         self._settings = settings
         self._clock = clock
+        self._own_folder = own_folder  # Never saved, so Dad's real choice stays as it was.
         self._exchange: AppExchange | None = None
 
+    @property
+    def folder(self) -> Path | None:
+        if self._own_folder is not None:
+            return self._own_folder
+        saved = self._settings.read().exchange_folder
+        return Path(saved) if saved else None
+
     def exchange(self) -> AppExchange | None:
-        folder = self._settings.read().exchange_folder
-        if not folder:
+        folder = self.folder
+        if folder is None:
             return None
-        if self._exchange is None or self._exchange.root != Path(folder):
-            self._exchange = AppExchange(Path(folder), clock=self._clock)
+        if self._exchange is None or self._exchange.root != folder:
+            self._exchange = AppExchange(folder, clock=self._clock)
         return self._exchange
 
     def require(self) -> AppExchange:
@@ -71,9 +85,13 @@ class Connection:
         return "working" if beat.state == "running" else "ready"
 
     def info(self) -> ConnectionInfo:
-        folder = self._settings.read().exchange_folder
-        works = bool(folder) and can_write(Path(folder))
-        return ConnectionInfo(state=self.state(), folder=folder or None, folder_works=works)
+        folder = self.folder
+        return ConnectionInfo(
+            state=self.state(),
+            folder=str(folder) if folder else None,
+            folder_works=folder is not None and can_write(folder),
+            can_change=self._own_folder is None,
+        )
 
     def choose(self, folder: Path) -> ConnectionInfo:
         """Only for a folder that a person picked in a Windows dialog on this laptop."""

@@ -262,7 +262,12 @@ def test_the_helper_laptop_state(app: AppUnderTest, heartbeat: Any, expected: st
 def test_a_missing_or_newer_shared_folder_is_explained(app: AppUnderTest) -> None:
     folder = app.connect_folder()
     test = app.client.post("/api/settings/test-connections").json()["exchange"]
-    assert test == {"state": "ready", "folder": str(folder), "folder_works": True}
+    assert test == {
+        "state": "ready",
+        "folder": str(folder),
+        "folder_works": True,
+        "can_change": True,
+    }
     assert not list(folder.glob(".*.tmp"))
     (folder / "protocol.json").write_text('{"protocol_version": 2}', encoding="utf-8")
     assert app.state.connection.state() == "update_needed"
@@ -334,7 +339,7 @@ def test_the_real_server_listens_only_on_this_computer(tmp_path: Path) -> None:
         server.start()
         try:
             assert server._socket.getsockname()[0] == "127.0.0.1"
-            assert server.address.startswith(f"http://127.0.0.1:{server.access.port}/#token=")
+            assert server.address().startswith(f"http://127.0.0.1:{server.access.port}/#token=")
             headers = {"Authorization": f"Bearer {server.access.token}"}
             with httpx.Client(base_url=server.access.origin, headers=headers, timeout=5) as client:
                 assert client.get("/api/health").json() == {"ok": True}

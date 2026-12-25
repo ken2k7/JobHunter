@@ -1,4 +1,4 @@
-"""Entry point for Dad's app."""
+"""Entry point for Dad's app: one copy, its server, its window and, if asked, a worker."""
 
 from __future__ import annotations
 
@@ -6,12 +6,17 @@ import argparse
 import sys
 import threading
 from collections.abc import Sequence
+from contextlib import suppress
 from pathlib import Path
 
 from jobhelper import __version__
+from jobhelper.app.db.connection import DatabaseDamagedError, DatabaseTooNewError
 from jobhelper.app.db.store import Database
+from jobhelper.app.instance import Instance, is_link, job_from_link
 from jobhelper.app.server import LocalServer
+from jobhelper.app.standalone import LocalWorker
 from jobhelper.app.state import AppState
+from jobhelper.app.windows import DesktopWindow, WindowError, show_message
 from jobhelper.shared.config import ConfigError, load_app_config
 from jobhelper.shared.logging import configure_logging, log_event
 from jobhelper.shared.models import utc_now
@@ -23,8 +28,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--mode", choices=["dad", "standalone"], default="dad")
     parser.add_argument("--engine", choices=["mock"], help="AI engine for standalone mode")
+    parser.add_argument("--scenario", help="what the mock engine pretends")
     parser.add_argument("--data", type=Path, help="folder for all files, for development")
+    parser.add_argument("--open-job", type=int, help="show this job")
+    parser.add_argument(
+        "--no-window", action="store_true", help="print the address for a browser instead"
+    )
     return parser
+
+
+def read_options(argv: Sequence[str]) -> argparse.Namespace:
+    """A link can come from any website, so nothing beside it is read."""
+    link = next((text for text in argv if is_link(text)), None)
+    if link is None:
+        return build_parser().parse_args(argv)
+    options = build_parser().parse_args([])
+    options.open_job = job_from_link(link)
+    return options
 
 
 def choose_folders(data: Path | None, *, sample: bool) -> AppFolders:
@@ -40,37 +60,85 @@ def choose_folders(data: Path | None, *, sample: bool) -> AppFolders:
     return folders
 
 
-def open_state(options: argparse.Namespace) -> AppState:
+def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance) -> None:
     sample = options.engine == "mock"
-    if sample and options.mode != "standalone":
-        raise ConfigError("Sample data needs --mode standalone.")
-    folders = choose_folders(options.data, sample=sample)
-    configure_logging(folders.logs, "app.log")
     db = Database(folders.database, folders.backups)
-    db.daily_backup(utc_now().astimezone().date())
-    return AppState(folders=folders, db=db, mode=options.mode, sample_data=sample)
+    worker: LocalWorker | None = None
+    server: LocalServer | None = None
+    try:
+        db.daily_backup(utc_now().astimezone().date())
+        standalone = options.mode == "standalone"
+        shared = folders.data_root / "exchange" if standalone else None
+        state = AppState(
+            folders=folders,
+            db=db,
+            mode=options.mode,
+            sample_data=sample,
+            own_exchange=shared,
+        )
+        if shared is not None:
+            worker = LocalWorker(
+                shared, folders.data_root / "worker", sample=sample, scenario=options.scenario
+            )
+            worker.start()
+        server = LocalServer(state)
+        server.start()
+        instance.announce(server.access.port, server.instance_token)
+        log_event("app_started", version=__version__, mode=options.mode)
+        path = "/" if options.open_job is None else f"/jobs/{options.open_job}"
+        show(state, server.address(path), window=not options.no_window)
+    finally:
+        if server is not None:
+            server.stop()
+        if worker is not None:
+            worker.stop()
+        db.close()
+        log_event("app_stopped")
+
+
+def show(state: AppState, address: str, *, window: bool) -> None:
+    """Returns when the app should stop."""
+    if not window:
+        sys.stdout.write(f"{address}\n")
+        sys.stdout.flush()
+        with suppress(KeyboardInterrupt):
+            threading.Event().wait()
+        return
+    desktop = DesktopWindow(address, state.settings.read().window)
+    state.desktop = desktop
+    place = desktop.run()
+    state.desktop = None
+    if place is not None:
+        state.settings.write(window=place.model_dump())
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    options = build_parser().parse_args(argv)
+    options = read_options(sys.argv[1:] if argv is None else argv)
     try:
-        state = open_state(options)
-    except ConfigError as error:
-        sys.stderr.write(f"{error}\n")
+        if options.engine and options.mode != "standalone":
+            raise ConfigError("Sample data needs --mode standalone.")
+        folders = choose_folders(options.data, sample=options.engine == "mock")
+        configure_logging(folders.logs, "app.log")
+        instance = Instance(folders.data_root)
+        if not instance.acquire():
+            if instance.hand_over(options.open_job):
+                return 0
+            show_message("Job Helper is already open, but it does not answer. Please restart it.")
+            return 1
+        try:
+            run_app(options, folders, instance)
+        finally:
+            instance.release()
+    except (ConfigError, WindowError) as error:
+        show_message(str(error))
         return 2
-    server = LocalServer(state)
-    server.start()
-    log_event("app_started", version=__version__, mode=state.mode)
-    # The desktop window comes with the next commit. Until then, a browser can open this.
-    sys.stdout.write(f"{server.address}\n")
-    sys.stdout.flush()
-    try:
-        threading.Event().wait()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.stop()
-        state.db.close()
+    except DatabaseTooNewError:
+        show_message("Your data was saved by a newer version of Job Helper. Please update it.")
+        return 2
+    except DatabaseDamagedError:
+        log_event("database_damaged")
+        show_message("Job Helper can't read its data. Nothing was deleted. Ask your Helper.")
+        return 2
     return 0
 
 

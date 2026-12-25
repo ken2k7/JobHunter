@@ -36,6 +36,7 @@ class EventHub:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._listeners: dict[asyncio.Queue[AppEvent | None], asyncio.AbstractEventLoop] = {}
+        self._open_later: AppEvent | None = None
 
     def publish(self, topic: Topic, path: str | None = None) -> None:
         self._send(AppEvent(topic=topic, path=path))
@@ -51,6 +52,8 @@ class EventHub:
     def _send(self, event: AppEvent | None) -> None:
         with self._lock:
             listeners = list(self._listeners.items())
+            if event and event.topic == "open" and not listeners:
+                self._open_later = event  # The window is still loading.
         for queue, loop in listeners:
             if not loop.is_closed():
                 loop.call_soon_threadsafe(self._put, queue, event)
@@ -68,8 +71,11 @@ class EventHub:
         queue: asyncio.Queue[AppEvent | None] = asyncio.Queue(WAITING_EVENTS)
         with self._lock:
             self._listeners[queue] = asyncio.get_running_loop()
+            open_now, self._open_later = self._open_later, None
         try:
             yield AppEvent(topic="everything")
+            if open_now is not None:
+                yield open_now
             while (event := await queue.get()) is not None:
                 yield event
         finally:
