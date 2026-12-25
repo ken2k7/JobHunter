@@ -27,6 +27,7 @@ class Access:
     port: int
     token: str = field(default_factory=new_token, repr=False)
     other_tokens: dict[str, str] = field(default_factory=dict, repr=False)
+    style_nonce: str = field(default_factory=new_token)  # For the styles that dialogs add.
 
     @property
     def host(self) -> str:
@@ -37,21 +38,23 @@ class Access:
         return f"http://{self.host}"
 
 
-CONTENT_SECURITY_POLICY = "; ".join(
-    [
-        "default-src 'none'",
-        "script-src 'self'",
-        "style-src 'self'",
-        "img-src 'self' data: blob:",
-        "font-src 'self'",
-        "connect-src 'self'",
-        "base-uri 'none'",
-        "form-action 'none'",
-        "frame-ancestors 'none'",
-    ]
-)
+def content_security_policy(style_nonce: str) -> str:
+    return "; ".join(
+        [
+            "default-src 'none'",
+            "script-src 'self'",
+            f"style-src 'self' 'nonce-{style_nonce}'",
+            "img-src 'self' data: blob:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "base-uri 'none'",
+            "form-action 'none'",
+            "frame-ancestors 'none'",
+        ]
+    )
+
+
 _HEADERS = {
-    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
@@ -67,6 +70,8 @@ class SecurityMiddleware:
     def __init__(self, app: ASGIApp, access: Access) -> None:
         self.app = app
         self.access = access
+        policy = content_security_policy(access.style_nonce)
+        self._headers = _HEADERS | {"Content-Security-Policy": policy}
 
     def _problem(self, path: str, headers: Headers) -> tuple[int, str, str] | None:
         # A website can point its own name at 127.0.0.1. The Host header shows that name.
@@ -95,7 +100,7 @@ class SecurityMiddleware:
         async def send_safely(message: Message) -> None:
             if message["type"] == "http.response.start":
                 answer = MutableHeaders(scope=message)
-                for name, value in _HEADERS.items():
+                for name, value in self._headers.items():
                     answer[name] = value
                 answer.setdefault("Cache-Control", "no-store")
             await send(message)

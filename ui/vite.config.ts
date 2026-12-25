@@ -6,6 +6,7 @@ export default defineConfig({
   build: { outDir: "dist", sourcemap: false },
   test: {
     environment: "jsdom",
+    css: true, // The token test reads the styles.
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test-setup.ts"],
   },

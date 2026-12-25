@@ -397,3 +397,18 @@ def test_the_app_never_loads_worker_libraries(tmp_path: Path) -> None:
 def test_state_starts_without_private_data(app: AppUnderTest) -> None:
     assert isinstance(app.state, AppState)
     assert app.client.get("/api/settings").json()["connection"]["folder"] is None
+
+
+def test_only_the_apps_own_styles_are_allowed(tmp_path: Path) -> None:
+    """Dialogs add one style themselves. It needs a value that changes with every start."""
+    with running_app(tmp_path) as app:
+        (app.interface / "index.html").write_text('content="__STYLE_NONCE__"', encoding="utf-8")
+        page = app.new_client().get("/jobs/4")
+        nonce = app.access.style_nonce
+        assert page.text == f'content="{nonce}"'
+        assert app.new_client().get("/index.html").text == page.text
+        policy = page.headers["content-security-policy"]
+        assert f"style-src 'self' 'nonce-{nonce}';" in policy
+        assert "script-src 'self';" in policy
+        assert "unsafe" not in policy
+        assert nonce not in (app.access.token, "")

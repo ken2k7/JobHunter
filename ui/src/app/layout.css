@@ -1,0 +1,152 @@
+/*
+ * One layout for every text size. The limits are in rem, so very large text changes the layout
+ * in the same way as a narrow window (Section 17.3).
+ */
+.app {
+  container: app / inline-size;
+}
+.app-frame {
+  min-height: 100dvh;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 10;
+  top: var(--space-2);
+  left: var(--space-2);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.nav-name {
+  flex: 1 1 auto;
+  font-family: var(--font-display);
+  font-size: var(--text-large);
+  font-weight: 600;
+}
+.nav-links {
+  width: 100%;
+  padding-block: var(--space-2);
+  list-style: none;
+}
+.nav-links[data-open="false"] {
+  display: none;
+}
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  line-height: 1.25;
+  text-decoration: none;
+}
+.nav-link:hover {
+  background: var(--canvas);
+  color: var(--ink);
+}
+.nav-link[aria-current="page"] {
+  border-left-color: var(--primary);
+  background: var(--surface-tint);
+  font-weight: 600;
+}
+.helper-state {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  padding-block: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+.helper-state > svg {
+  margin-top: 0.1em;
+}
+
+.main {
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+@container app (min-width: 48rem) {
+  .app-frame {
+    display: grid;
+    grid-template-columns: var(--nav-width) minmax(0, 1fr);
+  }
+  .nav {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    height: 100dvh;
+    padding: var(--space-5) var(--space-2) var(--space-4);
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  .nav-name {
+    flex: none;
+    padding: 0 var(--space-3) var(--space-4);
+  }
+  .nav-menu-button {
+    display: none;
+  }
+  .nav-links,
+  .nav-links[data-open="false"] {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    gap: var(--space-1);
+    padding-block: 0;
+  }
+  .nav > .helper-state {
+    padding: var(--space-3);
+  }
+  .main {
+    padding: var(--space-5) var(--space-6) var(--space-6);
+  }
+}
+
+.page {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 68rem;
+}
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.start-message {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  max-width: 40rem;
+  padding: var(--space-6);
+}
+
+@media (forced-colors: active) {
+  .nav-link[aria-current="page"] {
+    border-left-color: Highlight;
+  }
+}

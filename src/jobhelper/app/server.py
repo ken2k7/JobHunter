@@ -27,7 +27,9 @@ _NOT_BUILT = """<!doctype html><title>Job Helper</title>
 <p>The interface has not been built yet. Run: npm --prefix ui run build</p>"""
 
 
-def create_app(state: AppState | None = None, interface: Path | None = None) -> FastAPI:
+def create_app(
+    state: AppState | None = None, interface: Path | None = None, style_nonce: str = ""
+) -> FastAPI:
     """All routes, without the access checks. ``protect`` adds those."""
     app = FastAPI(
         title="Job Helper",
@@ -42,11 +44,11 @@ def create_app(state: AppState | None = None, interface: Path | None = None) -> 
     add_error_handlers(app)
     for routes in (session, settings, instance):
         app.include_router(routes.router, prefix="/api")
-    _add_interface(app, interface or resource_folder("ui") / "dist")
+    _add_interface(app, interface or resource_folder("ui") / "dist", style_nonce)
     return app
 
 
-def _add_interface(app: FastAPI, folder: Path) -> None:
+def _add_interface(app: FastAPI, folder: Path, style_nonce: str) -> None:
     # The list is made once. A path from a request is only ever looked up in it.
     files = {
         f"/{path.relative_to(folder).as_posix()}": path
@@ -59,13 +61,18 @@ def _add_interface(app: FastAPI, folder: Path) -> None:
         address = f"/{path}"
         if address == "/api" or address.startswith("/api/"):
             raise HTTPException(404)
+        if address == "/index.html":
+            address = "/"
         if found := files.get(address):
             return FileResponse(found)
         if "." in address.rsplit("/", 1)[-1]:
             raise HTTPException(404)
         # Every other address is a screen, so links to a job keep working.
         index = files.get("/index.html")
-        return FileResponse(index) if index else HTMLResponse(_NOT_BUILT, status_code=503)
+        if index is None:
+            return HTMLResponse(_NOT_BUILT, status_code=503)
+        page = index.read_text(encoding="utf-8")
+        return HTMLResponse(page.replace("__STYLE_NONCE__", style_nonce))
 
 
 def protect(app: ASGIApp, access: Access) -> ASGIApp:
@@ -86,7 +93,7 @@ class LocalServer:
         )
         self._server = uvicorn.Server(
             uvicorn.Config(
-                protect(create_app(state, interface), self.access),
+                protect(create_app(state, interface, self.access.style_nonce), self.access),
                 log_config=None,
                 access_log=False,
                 server_header=False,

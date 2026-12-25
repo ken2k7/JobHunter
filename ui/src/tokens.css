@@ -1,0 +1,61 @@
+/* Section 17.2 of SPEC.md. Every colour pair for text has a contrast of at least 4.5:1. */
+:root {
+  --canvas: #f4f7f6;
+  --surface: #ffffff;
+  --surface-tint: #e3f1ee;
+  --ink: #16211e;
+  --ink-muted: #52615c;
+  --line: #d5dedb;
+  --control-border: #7c8b86;
+  --primary: #0b6153;
+  --primary-hover: #084c41;
+  --on-primary: #ffffff;
+  --focus: #1d4ed8;
+  --danger: #a51d1d;
+  --warning-ink: #6b4e00;
+  --warning-bg: #fff3cc;
+  --added-ink: #14532d;
+  --added-bg: #e2f6e8;
+  --removed-ink: #8a1c1c;
+  --removed-bg: #fdecec;
+
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-large: 1.125rem;
+  --text-title: 1.5rem;
+  --text-page: 1.875rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --shadow-panel: 0 8px 28px rgb(22 33 30 / 14%);
+
+  --nav-width: 208px;
+  --target: 44px; /* The smallest height of anything to press. */
+  --reading: 70ch;
+  --motion: 150ms;
+
+  font-size: 19px;
+}
+
+/* Text size in Settings. Large is the default for Dad. */
+:root[data-text-size="normal"] {
+  font-size: 17px;
+}
+:root[data-text-size="extra_large"] {
+  font-size: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+  }
+}

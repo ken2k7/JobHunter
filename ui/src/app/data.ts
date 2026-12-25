@@ -1,0 +1,65 @@
+/** Loading, caching and refreshing data from the local server. */
+import { QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useNavigate } from "react-router";
+
+import { api, ApiError, type AppEvent } from "../api/client";
+import { listen } from "../api/events";
+
+export const keys = {
+  session: ["session"],
+  settings: ["settings"],
+} as const;
+
+export function newQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        // The server says when something changed, so data does not become old by itself.
+        staleTime: Infinity,
+        refetchOnWindowFocus: false,
+        networkMode: "always",
+        retry: (count, error) => count < 2 && error instanceof ApiError && error.retryable,
+        retryDelay: 500,
+      },
+      mutations: { networkMode: "always" },
+    },
+  });
+}
+
+export function useSession() {
+  return useQuery({ queryKey: keys.session, queryFn: () => api("get", "/api/session") });
+}
+
+export function useSettings() {
+  return useQuery({ queryKey: keys.settings, queryFn: () => api("get", "/api/settings") });
+}
+
+/** Only screens of this app. The path comes from our own server, but check it anyway. */
+export function isScreen(path: string | null | undefined): path is string {
+  return typeof path === "string" && /^\/jobs\/\d+$/.test(path);
+}
+
+/** Keeps every screen up to date, and opens a job when a link outside the app is clicked. */
+export function useLiveEvents(): void {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  useEffect(() => {
+    const stop = new AbortController();
+    const handle = (event: AppEvent) => {
+      if (event.topic === "open") {
+        if (isScreen(event.path)) {
+          void navigate(event.path);
+        }
+      } else if (event.topic === "everything") {
+        void client.invalidateQueries();
+      } else {
+        void client.invalidateQueries({ queryKey: [event.topic] });
+      }
+    };
+    void listen(handle, stop.signal);
+    return () => {
+      stop.abort();
+    };
+  }, [client, navigate]);
+}
