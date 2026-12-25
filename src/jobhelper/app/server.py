@@ -16,8 +16,9 @@ from starlette.types import ASGIApp
 
 from jobhelper import __version__
 from jobhelper.app.errors import ErrorBody, add_error_handlers
-from jobhelper.app.routes import session, settings
-from jobhelper.app.security import HOST, Access, SecurityMiddleware
+from jobhelper.app.instance import OPEN_PATH
+from jobhelper.app.routes import instance, session, settings
+from jobhelper.app.security import HOST, Access, SecurityMiddleware, new_token
 from jobhelper.app.state import AppState
 from jobhelper.shared.logging import log_event
 from jobhelper.shared.paths import resource_folder
@@ -39,7 +40,7 @@ def create_app(state: AppState | None = None, interface: Path | None = None) -> 
     )
     app.state.jobhelper = state
     add_error_handlers(app)
-    for routes in (session, settings):
+    for routes in (session, settings, instance):
         app.include_router(routes.router, prefix="/api")
     _add_interface(app, interface or resource_folder("ui") / "dist")
     return app
@@ -79,7 +80,10 @@ class LocalServer:
         # Bind first, so the port is known before the first request is checked.
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._socket.bind((HOST, 0))
-        self.access = Access(port=self._socket.getsockname()[1])
+        self.instance_token = new_token()
+        self.access = Access(
+            port=self._socket.getsockname()[1], other_tokens={OPEN_PATH: self.instance_token}
+        )
         self._server = uvicorn.Server(
             uvicorn.Config(
                 protect(create_app(state, interface), self.access),
@@ -96,10 +100,9 @@ class LocalServer:
     def _run(self) -> None:
         self._server.run(sockets=[self._socket])
 
-    @property
-    def address(self) -> str:
-        """The start page. The token is after "#", which browsers never send or log."""
-        return f"{self.access.origin}/#token={self.access.token}"
+    def address(self, path: str = "/") -> str:
+        """A screen of the app. The token is after "#", which browsers never send or log."""
+        return f"{self.access.origin}{path}#token={self.access.token}"
 
     def start(self, seconds: float = 15) -> None:
         self._thread.start()

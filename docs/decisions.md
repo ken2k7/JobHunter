@@ -165,3 +165,19 @@ A company that uses a switched-off system is shown as "needs manual check".
 - Sample data has its own folder, `JobHelperSample`, so it can never mix with real records.
 - The types for the interface come from `ui/src/api/openapi.json`. After changing a route,
   run `npm --prefix ui run api`.
+
+## 2026-12-25: desktop window
+
+- A second start of the app sends the job number to the first one with its own token. That
+  token is in a file on this laptop and can only show a job. It cannot read any data.
+- Any website can use a `jobhelper://` link. When a link is given, every other command-line
+  option is ignored, and only `jobhelper://job/<number>` is understood.
+- The app tells the interface to change screens through live events, not by running
+  JavaScript in the window. The Content Security Policy would stop pywebview's way of doing it.
+- WebView2 is required. pywebview would otherwise use Internet Explorer without a warning.
+- Standalone mode uses its own exchange folder and never saves it, so Dad's normal setting
+  stays as it was.
+- pywebview turns off the normal right-click menu, so Copy and Paste need the keyboard in
+  version 1. To check with Dad at STOP B.
+- Checked on macOS with the real window on 2026-12-25. Windows 11 is still untested,
+  including several monitors, 200% scaling and bringing the window to the front.

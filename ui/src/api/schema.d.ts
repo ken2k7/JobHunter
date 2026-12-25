@@ -112,6 +112,8 @@ export interface components {
         };
         /** ConnectionInfo */
         ConnectionInfo: {
+            /** Can Change */
+            can_change: boolean;
             /** Folder */
             folder: string | null;
             /** Folder Works */
