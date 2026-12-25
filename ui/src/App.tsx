@@ -1,26 +1,46 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { Navigate, RouterProvider, type RouteObject } from "react-router";
+import { RouterProvider, type RouteObject } from "react-router";
 import type { createBrowserRouter } from "react-router";
 
-import { Layout } from "./app/Layout";
+import { FirstScreen, Gate, Layout } from "./app/Layout";
 import { Batches } from "./screens/Batches";
 import { Jobs } from "./screens/Jobs";
 import { NotFound, Problem } from "./screens/Problem";
-import { Profile } from "./screens/Profile";
+import {
+  ContactDetails,
+  NewResume,
+  ProfileLayout,
+  ResumeDetails,
+} from "./screens/profile/ProfileScreens";
 import { Settings } from "./screens/Settings";
+import { Setup } from "./screens/setup/Setup";
 
 export const routes: RouteObject[] = [
   {
-    element: <Layout />,
+    element: <Gate />,
     errorElement: <Problem />,
     children: [
-      { index: true, element: <Navigate to="/jobs" replace /> },
-      { path: "jobs", element: <Jobs /> },
-      { path: "jobs/:jobId", element: <Jobs /> },
-      { path: "batches", element: <Batches /> },
-      { path: "profile", element: <Profile /> },
-      { path: "settings", element: <Settings /> },
-      { path: "*", element: <NotFound /> },
+      { index: true, element: <FirstScreen /> },
+      { path: "setup", element: <Setup /> },
+      {
+        element: <Layout />,
+        children: [
+          { path: "jobs", element: <Jobs /> },
+          { path: "jobs/:jobId", element: <Jobs /> },
+          { path: "batches", element: <Batches /> },
+          { path: "profile/resume", element: <NewResume /> },
+          {
+            path: "profile",
+            element: <ProfileLayout />,
+            children: [
+              { index: true, element: <ResumeDetails /> },
+              { path: "contact", element: <ContactDetails /> },
+            ],
+          },
+          { path: "settings", element: <Settings /> },
+          { path: "*", element: <NotFound /> },
+        ],
+      },
     ],
   },
 ];

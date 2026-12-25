@@ -193,3 +193,28 @@ A company that uses a switched-off system is shown as "needs manual check".
 - New development packages: `@testing-library/user-event` for real keyboard tests and
   `axe-core` for accessibility checks. `get-nonce` was already installed through Radix.
 - Checked at 480 x 320 with Extra large text, which equals the smallest window at 200%.
+
+## 2026-12-25: profile and first setup
+
+- The resume text is saved in Dad's database after it is read, so the preview does not depend
+  on the original file. It never leaves the laptop in that form.
+- `POST /profile/extract` needs the hash of the text that Dad read. If his contact details or
+  resume changed since then, nothing is sent and he reads the new text first.
+- Contact details have a save button instead of saving by themselves, because the privacy
+  guard searches for exactly these values. An email or phone number that is not complete is
+  refused, because it would protect nothing.
+- Added `DELETE /profile/draft` ("Undo all changes"). Without it, a wrong edit of an approved
+  profile could not be taken back. It works only while an approved profile exists.
+- Added `POST /settings/exchange-folder`. It opens the Windows folder dialog. The interface
+  can never send a path.
+- Cancelling takes effect on Dad's laptop at once, also when the other laptop is off. A result
+  that arrives later is ignored.
+- After a request fails or is cancelled, the app also writes an acknowledgement, so both sides
+  can delete the files after 14 days.
+- A result that cannot be opened must stay that way for 2 minutes before the app asks for it
+  again, because a sync program may still be writing it. After 20 minutes the request fails.
+- Neither laptop creates the shared folder itself. An empty new folder would hide that the
+  real one has moved.
+- Old `.doc` files and scans are refused with a sentence that says what to do.
+- Until later commits, setup has no key field for AI chat, and the last step opens the job
+  list. "Find new jobs" and "Look around with sample jobs" need batches (commit 24).

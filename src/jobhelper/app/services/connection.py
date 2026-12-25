@@ -31,6 +31,7 @@ class ConnectionInfo(BaseModel):
     state: HelperState
     folder: str | None
     folder_works: bool
+    folder_known: bool  # ``False`` until the Helper's laptop has used this folder.
     can_change: bool
 
 
@@ -90,11 +91,14 @@ class Connection:
             state=self.state(),
             folder=str(folder) if folder else None,
             folder_works=folder is not None and can_write(folder),
+            folder_known=folder is not None and (folder / "protocol.json").is_file(),
             can_change=self._own_folder is None,
         )
 
     def choose(self, folder: Path) -> ConnectionInfo:
         """Only for a folder that a person picked in a Windows dialog on this laptop."""
+        if self._own_folder is not None:
+            raise ApiError("not_available", "This laptop also does the searching.", status=409)
         if not can_write(folder):
             raise ApiError("folder_not_writable", "Job Helper can't save files in this folder.")
         self._settings.write(exchange_folder=str(folder))

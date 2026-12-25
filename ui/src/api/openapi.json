@@ -38,6 +38,65 @@
         "title": "AppEvent",
         "type": "object"
       },
+      "Certification": {
+        "additionalProperties": false,
+        "properties": {
+          "expires": {
+            "anyOf": [
+              {
+                "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|unknown)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|unknown)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "issuer",
+          "year",
+          "expires"
+        ],
+        "title": "Certification",
+        "type": "object"
+      },
       "ConnectionInfo": {
         "properties": {
           "can_change": {
@@ -54,6 +113,10 @@
               }
             ],
             "title": "Folder"
+          },
+          "folder_known": {
+            "title": "Folder Known",
+            "type": "boolean"
           },
           "folder_works": {
             "title": "Folder Works",
@@ -77,6 +140,7 @@
           "state",
           "folder",
           "folder_works",
+          "folder_known",
           "can_change"
         ],
         "title": "ConnectionInfo",
@@ -92,6 +156,166 @@
           "exchange"
         ],
         "title": "ConnectionTest",
+        "type": "object"
+      },
+      "ContactDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "city_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City Country"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "linkedin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedin Url"
+          },
+          "other_links": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Links",
+            "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "full_name"
+        ],
+        "title": "ContactDetails",
+        "type": "object"
+      },
+      "ContactInfo": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContactDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name_found": {
+            "title": "Name Found",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "details",
+          "confirmed",
+          "name_found"
+        ],
+        "title": "ContactInfo",
+        "type": "object"
+      },
+      "Education": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|unknown)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "institution": {
+            "minLength": 1,
+            "title": "Institution",
+            "type": "string"
+          },
+          "qualification": {
+            "minLength": 1,
+            "title": "Qualification",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|unknown)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "required": [
+          "id",
+          "institution",
+          "qualification",
+          "start",
+          "end"
+        ],
+        "title": "Education",
         "type": "object"
       },
       "ErrorBody": {
@@ -137,6 +361,117 @@
         "title": "ErrorDetail",
         "type": "object"
       },
+      "Experience": {
+        "additionalProperties": false,
+        "description": "``start: null`` means unknown. ``end: null`` means the present job.",
+        "properties": {
+          "bullets": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "title": "Bullets",
+            "type": "array"
+          },
+          "employer": {
+            "minLength": 1,
+            "title": "Employer",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|unknown)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "pattern": "^(\\d{4}(-(0[1-9]|1[0-2]))?|unknown)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "employer",
+          "title",
+          "location",
+          "start",
+          "end",
+          "bullets"
+        ],
+        "title": "Experience",
+        "type": "object"
+      },
+      "ExtractRequest": {
+        "additionalProperties": false,
+        "description": "The hash of the text that Dad read and agreed to send.",
+        "properties": {
+          "confirmed_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Confirmed Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirmed_sha256"
+        ],
+        "title": "ExtractRequest",
+        "type": "object"
+      },
+      "Fact": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "Fact",
+        "type": "object"
+      },
       "FieldProblem": {
         "description": "Which field to correct. The value itself is never repeated.",
         "properties": {
@@ -165,6 +500,390 @@
           }
         },
         "title": "Health",
+        "type": "object"
+      },
+      "Language": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "level"
+        ],
+        "title": "Language",
+        "type": "object"
+      },
+      "Preview": {
+        "description": "Exactly what will be sent. ``sha256`` proves that Dad saw this text.",
+        "properties": {
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "sha256"
+        ],
+        "title": "Preview",
+        "type": "object"
+      },
+      "Profile": {
+        "additionalProperties": false,
+        "properties": {
+          "certifications": {
+            "items": {
+              "$ref": "#/components/schemas/Certification"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
+          "education": {
+            "items": {
+              "$ref": "#/components/schemas/Education"
+            },
+            "title": "Education",
+            "type": "array"
+          },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/Experience"
+            },
+            "title": "Experience",
+            "type": "array"
+          },
+          "headline": {
+            "minLength": 1,
+            "title": "Headline",
+            "type": "string"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "schema_version": {
+            "const": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/Skill"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "summary_facts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "title": "Summary Facts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_version",
+          "headline",
+          "summary_facts",
+          "experience",
+          "education",
+          "skills",
+          "certifications",
+          "languages"
+        ],
+        "title": "Profile",
+        "type": "object"
+      },
+      "ProfileInfo": {
+        "properties": {
+          "approved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileVersion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileVersion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resume": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumeInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "resume",
+          "draft",
+          "approved",
+          "questions",
+          "request"
+        ],
+        "title": "ProfileInfo",
+        "type": "object"
+      },
+      "ProfileVersion": {
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "data",
+          "approved_at"
+        ],
+        "title": "ProfileVersion",
+        "type": "object"
+      },
+      "ProgressCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "found": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Found",
+            "type": "integer"
+          },
+          "open": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Open",
+            "type": "integer"
+          },
+          "selected": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Selected",
+            "type": "integer"
+          },
+          "unique": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Unique",
+            "type": "integer"
+          }
+        },
+        "title": "ProgressCounts",
+        "type": "object"
+      },
+      "RequestInfo": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ProgressCounts"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "stage_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Count"
+          },
+          "stage_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Number"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "accepted",
+              "running",
+              "ready",
+              "partial",
+              "imported",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "profile",
+              "employer_list",
+              "batch"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "state",
+          "active",
+          "message",
+          "stage_number",
+          "stage_count",
+          "counts",
+          "warnings",
+          "error_code",
+          "error_message",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "RequestInfo",
+        "type": "object"
+      },
+      "ResumeInfo": {
+        "properties": {
+          "added_at": {
+            "title": "Added At",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_name",
+          "added_at"
+        ],
+        "title": "ResumeInfo",
         "type": "object"
       },
       "SessionInfo": {
@@ -322,6 +1041,36 @@
         ],
         "title": "SettingsInfo",
         "type": "object"
+      },
+      "Skill": {
+        "additionalProperties": false,
+        "properties": {
+          "aliases": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "aliases"
+        ],
+        "title": "Skill",
+        "type": "object"
       }
     }
   },
@@ -331,6 +1080,70 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/contact": {
+      "get": {
+        "operationId": "read_contact",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Contact"
+      },
+      "put": {
+        "operationId": "save_contact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Save Contact"
+      }
+    },
     "/api/events": {
       "get": {
         "operationId": "events",
@@ -407,6 +1220,273 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "operationId": "read_profile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Profile"
+      }
+    },
+    "/api/profile/approve": {
+      "post": {
+        "operationId": "approve_profile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Approve Profile"
+      }
+    },
+    "/api/profile/draft": {
+      "delete": {
+        "operationId": "discard_draft",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Discard Draft"
+      },
+      "put": {
+        "operationId": "save_draft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Profile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Save Draft"
+      }
+    },
+    "/api/profile/extract": {
+      "post": {
+        "operationId": "extract_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Extract Profile"
+      }
+    },
+    "/api/profile/preview": {
+      "post": {
+        "operationId": "preview_profile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Preview Profile"
+      }
+    },
+    "/api/profile/upload": {
+      "post": {
+        "description": "The body is the file itself. Its name is percent-encoded, because headers are ASCII.",
+        "operationId": "upload_resume",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-file-name",
+            "required": true,
+            "schema": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "X-File-Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Upload Resume"
+      }
+    },
+    "/api/requests/{request_id}/cancel": {
+      "post": {
+        "operationId": "cancel_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Cancel Request"
       }
     },
     "/api/session": {
@@ -499,6 +1579,35 @@
           }
         },
         "summary": "Change Settings"
+      }
+    },
+    "/api/settings/exchange-folder": {
+      "post": {
+        "description": "Opens the Windows folder dialog. The interface can never send a path itself.",
+        "operationId": "choose_exchange_folder",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Choose Exchange Folder"
       }
     },
     "/api/settings/test-connections": {

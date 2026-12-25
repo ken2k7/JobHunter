@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from jobhelper.app.errors import ApiError
 from jobhelper.app.services.connection import ConnectionInfo
 from jobhelper.app.services.settings import SettingsChange, TextSize
 from jobhelper.app.state import State
@@ -43,6 +44,19 @@ def change_settings(change: SettingsChange, state: State) -> SettingsInfo:
     state.settings.write(**change.model_dump(exclude_unset=True))
     state.events.publish("settings")
     state.events.publish("session")
+    return _info(state)
+
+
+@router.post("/exchange-folder")
+def choose_exchange_folder(state: State) -> SettingsInfo:
+    """Opens the Windows folder dialog. The interface can never send a path itself."""
+    if state.desktop is None:
+        raise ApiError("no_window", "Open Job Helper in its own window first.", status=409)
+    folder = state.desktop.choose_folder()
+    if folder is not None:
+        state.connection.choose(folder)
+        state.events.publish("settings")
+        state.events.publish("session")
     return _info(state)
 
 

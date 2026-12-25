@@ -13,12 +13,13 @@ from jobhelper import __version__
 from jobhelper.app.db.connection import DatabaseDamagedError, DatabaseTooNewError
 from jobhelper.app.db.store import Database
 from jobhelper.app.instance import Instance, is_link, job_from_link
+from jobhelper.app.poller import Poller
 from jobhelper.app.server import LocalServer
 from jobhelper.app.standalone import LocalWorker
 from jobhelper.app.state import AppState
 from jobhelper.app.windows import DesktopWindow, WindowError, show_message
 from jobhelper.shared.config import ConfigError, load_app_config
-from jobhelper.shared.logging import configure_logging, log_event
+from jobhelper.shared.logging import configure_logging, log_event, set_private_details
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
 
@@ -65,6 +66,7 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
     db = Database(folders.database, folders.backups)
     worker: LocalWorker | None = None
     server: LocalServer | None = None
+    poller: Poller | None = None
     try:
         db.daily_backup(utc_now().astimezone().date())
         standalone = options.mode == "standalone"
@@ -81,6 +83,9 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
                 shared, folders.data_root / "worker", sample=sample, scenario=options.scenario
             )
             worker.start()
+        set_private_details(state.contacts.read())
+        poller = Poller(state)
+        poller.start()
         server = LocalServer(state)
         server.start()
         instance.announce(server.access.port, server.instance_token)
@@ -90,6 +95,8 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
     finally:
         if server is not None:
             server.stop()
+        if poller is not None:
+            poller.stop()
         if worker is not None:
             worker.stop()
         db.close()

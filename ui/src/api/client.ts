@@ -109,3 +109,16 @@ export async function api<P extends Path, M extends MethodOf<P>>(
   const response = await send(address, init);
   return (await response.json()) as Answer<Operation<P, M>>;
 }
+
+/** The file is the body itself. Headers only allow plain letters, so the name is encoded. */
+export async function uploadResume(file: File): Promise<Schema["ProfileInfo"]> {
+  const response = await send("/api/profile/upload", {
+    method: "POST",
+    body: file,
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-File-Name": encodeURIComponent(file.name),
+    },
+  });
+  return (await response.json()) as Schema["ProfileInfo"];
+}

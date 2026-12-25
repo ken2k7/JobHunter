@@ -259,7 +259,7 @@ class _Exchange:
             return None
 
     def _write(self, path: Path, model: BaseModel) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(exist_ok=True)  # Never make a new root when the real one has moved.
         write_atomic(path, model.model_dump_json(indent=2).encode("utf-8"))
 
     def check_protocol(self) -> bool:
@@ -295,7 +295,7 @@ class AppExchange(_Exchange):
         if len(data) > MAX_REQUEST_BYTES:
             raise ExchangeError("request_too_large", "The request is larger than the limit")
         path = self._path("requests", request.request_id)
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(exist_ok=True)
         write_atomic(path, data)
 
     def cancel(self, request_id: str) -> None:
@@ -410,7 +410,7 @@ class WorkerExchange(_Exchange):
     def write_result(self, request_id: str, data: bytes) -> None:
         open_result_zip(data, request_id)  # Never publish something the app would refuse.
         path = self._path("results", request_id, "zip")
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(exist_ok=True)
         write_atomic(path, data)
 
     def write_heartbeat(self, heartbeat: Heartbeat) -> None:
