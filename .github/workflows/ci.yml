@@ -49,6 +49,9 @@ jobs:
         run: npm ci
       - name: Lint and formatting
         run: npm run lint
+      # The Python tests check openapi.json. This checks the types made from it.
+      - name: API types are up to date
+        run: npm run api:check
       - name: Types
         run: npm run typecheck
       - name: Tests

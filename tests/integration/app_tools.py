@@ -1,0 +1,75 @@
+"""Dad's app without a window, for tests."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from jobhelper.app.db.store import Database
+from jobhelper.app.security import Access
+from jobhelper.app.server import create_app, protect
+from jobhelper.app.state import AppState
+from jobhelper.shared.models import utc_now, utc_text
+from jobhelper.shared.paths import AppFolders
+
+PORT = 54321
+ADDRESS = f"http://127.0.0.1:{PORT}"
+
+
+class AppUnderTest:
+    def __init__(self, root: Path, **options: Any) -> None:
+        self.root = root
+        self.folders = AppFolders(root / "app", root / "files")
+        self.state = AppState(
+            folders=self.folders,
+            db=Database(self.folders.database, self.folders.backups),
+            **options,
+        )
+        self.access = Access(port=PORT)
+        self.interface = root / "interface"
+        self.interface.mkdir(exist_ok=True)
+        (self.interface / "index.html").write_text("<title>Job Helper</title>", encoding="utf-8")
+        (self.interface / "assets").mkdir(exist_ok=True)
+        (self.interface / "assets" / "app.js").write_text("1", encoding="utf-8")
+        self.api = create_app(self.state, self.interface)
+        self.client = self.new_client(Authorization=f"Bearer {self.access.token}")
+
+    def new_client(self, **headers: str) -> TestClient:
+        return TestClient(
+            protect(self.api, self.access),
+            base_url=ADDRESS,
+            headers=headers,
+            raise_server_exceptions=False,
+        )
+
+    def connect_folder(self, *, online: bool = True, **heartbeat: Any) -> Path:
+        """A shared folder that the Helper's laptop has set up."""
+        folder = self.root / "exchange"
+        (folder / "worker").mkdir(parents=True, exist_ok=True)
+        (folder / "protocol.json").write_text('{"protocol_version": 1}', encoding="utf-8")
+        if online:
+            beat = {
+                "worker_version": "1",
+                "at": utc_text(utc_now()),
+                "state": "idle",
+                "engine": "mock",
+                "engine_ready": True,
+                **heartbeat,
+            }
+            (folder / "worker" / "heartbeat.json").write_text(json.dumps(beat), encoding="utf-8")
+        self.state.settings.write(exchange_folder=str(folder))
+        return folder
+
+
+@contextmanager
+def running_app(root: Path, **options: Any) -> Iterator[AppUnderTest]:
+    app = AppUnderTest(root, **options)
+    try:
+        yield app
+    finally:
+        app.state.db.close()

@@ -47,6 +47,12 @@ class WorkerConfig(Contract):
     sources: SourcesConfig = SourcesConfig()
 
 
+class AppConfig(Contract):
+    """Only what is needed before the database opens. The rest is changed inside the app."""
+
+    files_folder: str = ""
+
+
 def merge(base: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
     result = dict(base)
     for key, value in changes.items():
@@ -65,11 +71,21 @@ def _read(path: Path) -> dict[str, Any]:
         raise ConfigError(f"{path.name} cannot be read. Check it for typing mistakes.") from error
 
 
-def load_worker_config(user_file: Path, changes: dict[str, Any] | None = None) -> WorkerConfig:
-    data = _read(resource_folder("config") / "worker.default.toml")
+def _load[ModelT: Contract](
+    kind: type[ModelT], defaults: str, user_file: Path, changes: dict[str, Any] | None
+) -> ModelT:
+    data = _read(resource_folder("config") / defaults)
     data = merge(merge(data, _read(user_file)), changes or {})
     try:
-        return WorkerConfig.model_validate(data)
+        return kind.model_validate(data)
     except ValidationError as error:
         names = sorted({".".join(map(str, e["loc"])) for e in error.errors()})
         raise ConfigError(f"Check these settings: {', '.join(names)}") from None
+
+
+def load_worker_config(user_file: Path, changes: dict[str, Any] | None = None) -> WorkerConfig:
+    return _load(WorkerConfig, "worker.default.toml", user_file, changes)
+
+
+def load_app_config(user_file: Path, changes: dict[str, Any] | None = None) -> AppConfig:
+    return _load(AppConfig, "app.default.toml", user_file, changes)

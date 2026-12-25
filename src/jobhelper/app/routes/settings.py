@@ -1,0 +1,51 @@
+"""Settings and connection checks."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from jobhelper.app.services.connection import ConnectionInfo
+from jobhelper.app.services.settings import SettingsChange, TextSize
+from jobhelper.app.state import State
+
+router = APIRouter(prefix="/settings")
+
+
+class SettingsInfo(BaseModel):
+    text_size: TextSize
+    helper_name: str
+    files_folder: str
+    connection: ConnectionInfo
+
+
+class ConnectionTest(BaseModel):
+    exchange: ConnectionInfo
+
+
+def _info(state: State) -> SettingsInfo:
+    saved = state.settings.read()
+    return SettingsInfo(
+        text_size=saved.text_size,
+        helper_name=saved.helper_name,
+        files_folder=str(state.folders.files_root),
+        connection=state.connection.info(),
+    )
+
+
+@router.get("")
+def read_settings(state: State) -> SettingsInfo:
+    return _info(state)
+
+
+@router.put("")
+def change_settings(change: SettingsChange, state: State) -> SettingsInfo:
+    state.settings.write(**change.model_dump(exclude_unset=True))
+    state.events.publish("settings")
+    state.events.publish("session")
+    return _info(state)
+
+
+@router.post("/test-connections")
+def test_connections(state: State) -> ConnectionTest:
+    return ConnectionTest(exchange=state.connection.info())
