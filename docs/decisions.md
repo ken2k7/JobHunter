@@ -181,3 +181,15 @@ A company that uses a switched-off system is shown as "needs manual check".
   version 1. To check with Dad at STOP B.
 - Checked on macOS with the real window on 2026-12-25. Windows 11 is still untested,
   including several monitors, 200% scaling and bringing the window to the front.
+
+## 2026-12-25: design system and layout
+
+- The menu moves to the top when less than 48 rem is available. Rem units follow the text
+  size, so very large text and a narrow window use the same rule.
+- Dialogs from Radix add one small style to stop the page behind them from scrolling. The
+  security policy allows it with a value that changes at every start, not with
+  `unsafe-inline`.
+- Contrast of the text and background pairs in use is calculated in `ui/src/tokens.test.ts`.
+- New development packages: `@testing-library/user-event` for real keyboard tests and
+  `axe-core` for accessibility checks. `get-nonce` was already installed through Radix.
+- Checked at 480 x 320 with Extra large text, which equals the smallest window at 200%.

@@ -57,6 +57,11 @@ function takeToken(): string {
 
 let token: string | null = null;
 
+/** Call this before anything reads the address. */
+export function startSession(): void {
+  token = takeToken();
+}
+
 export function authorization(): Record<string, string> {
   token ??= takeToken();
   return { Authorization: `Bearer ${token}` };

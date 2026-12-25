@@ -1,0 +1,100 @@
+/** Renders the real app against a pretend server. */
+import { render } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { createMemoryRouter } from "react-router";
+import { expect, vi } from "vitest";
+
+import type { AppEvent, Schema } from "./api/client";
+import { App, routes } from "./App";
+import { newQueryClient } from "./app/data";
+
+export const session: Schema["SessionInfo"] = {
+  version: "0.1.0",
+  mode: "dad",
+  sample_data: false,
+  text_size: "large",
+  helper_name: "",
+  helper_state: "ready",
+  setup_step: "welcome",
+  setup_complete: true,
+};
+
+export const settings: Schema["SettingsInfo"] = {
+  text_size: "large",
+  helper_name: "",
+  files_folder: "C:\\Users\\Sam\\Documents\\Job Helper",
+  connection: { state: "ready", folder: "D:\\Shared", folder_works: true, can_change: true },
+};
+
+export const problem = (
+  code: string,
+  message: string,
+  fields: Schema["FieldProblem"][] = [],
+  retryable = false,
+) => ({ error: { code, message, retryable, fields } });
+
+type Call = { method: string; path: string; body: unknown };
+/** An answer, or a function that makes one. ``[status, body]`` gives a failure. */
+type Reply = object | [number, object] | ((call: Call) => object | [number, object]);
+
+export class PretendServer {
+  readonly calls: Call[] = [];
+  private stream: ReadableStreamDefaultController<Uint8Array> | null = null;
+
+  constructor(readonly replies: Record<string, Reply>) {
+    vi.stubGlobal("fetch", (path: string, init: RequestInit) => this.answer(path, init));
+  }
+
+  sent(address: string): unknown[] {
+    return this.calls.filter((c) => `${c.method} ${c.path}` === address).map((c) => c.body);
+  }
+
+  publish(event: AppEvent): void {
+    this.stream?.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
+  }
+
+  private answer(path: string, init: RequestInit): Promise<Response> {
+    if (path === "/api/events") {
+      const body = new ReadableStream<Uint8Array>({
+        start: (controller) => {
+          this.stream = controller;
+        },
+      });
+      return Promise.resolve(new Response(body));
+    }
+    const text = typeof init.body === "string" ? init.body : null;
+    const call = {
+      method: init.method ?? "GET",
+      path,
+      body: text && (JSON.parse(text) as unknown),
+    };
+    this.calls.push(call);
+    const reply = this.replies[`${call.method} ${path}`];
+    if (!reply) {
+      throw new Error(`The test has no answer for ${call.method} ${path}`);
+    }
+    const made = typeof reply === "function" ? (reply as (c: Call) => object)(call) : reply;
+    const [status, body] = Array.isArray(made) ? (made as [number, object]) : [200, made];
+    return Promise.resolve(new Response(JSON.stringify(body), { status }));
+  }
+}
+
+export function openApp(path: string, replies: Record<string, Reply> = {}) {
+  const server = new PretendServer({
+    "GET /api/session": session,
+    "GET /api/settings": settings,
+    ...replies,
+  });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<App router={router} client={newQueryClient()} />);
+  return { server, router, user: userEvent.setup() };
+}
+
+/** Labels, roles and headings. Colours are checked in tokens.test.ts. */
+export async function expectAccessible(): Promise<void> {
+  const result = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`)).toEqual(
+    [],
+  );
+}

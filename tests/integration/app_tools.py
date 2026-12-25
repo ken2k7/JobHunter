@@ -36,7 +36,7 @@ class AppUnderTest:
         (self.interface / "index.html").write_text("<title>Job Helper</title>", encoding="utf-8")
         (self.interface / "assets").mkdir(exist_ok=True)
         (self.interface / "assets" / "app.js").write_text("1", encoding="utf-8")
-        self.api = create_app(self.state, self.interface)
+        self.api = create_app(self.state, self.interface, self.access.style_nonce)
         self.client = self.new_client(Authorization=f"Bearer {self.access.token}")
 
     def new_client(self, **headers: str) -> TestClient:
