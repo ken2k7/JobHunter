@@ -14,6 +14,8 @@ from jobhelper.app.db.store import Database
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
+from jobhelper.app.services.employers import Employers
+from jobhelper.app.services.preferences import PreferenceStore
 from jobhelper.app.services.profile import Profiles
 from jobhelper.app.services.requests import Requests
 from jobhelper.app.services.settings import Settings
@@ -39,6 +41,8 @@ class AppState:
     contacts: Contacts = field(init=False)
     requests: Requests = field(init=False)
     profiles: Profiles = field(init=False)
+    preferences: PreferenceStore = field(init=False)
+    employers: Employers = field(init=False)
 
     def __post_init__(self) -> None:
         self.settings = Settings(self.db)
@@ -52,6 +56,10 @@ class AppState:
             self.events,
             self.folders.original_resume,
             self.clock,
+        )
+        self.preferences = PreferenceStore(self.db, self.contacts)
+        self.employers = Employers(
+            self.db, self.contacts, self.profiles, self.preferences, self.requests, self.events
         )
 
 

@@ -22,6 +22,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/employers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Employers */
+        get: operations["read_employers"];
+        put?: never;
+        /** Add Employer */
+        post: operations["add_employer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/employers/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find Employers */
+        post: operations["find_employers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/employers/{employer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Employer */
+        delete: operations["remove_employer"];
+        options?: never;
+        head?: never;
+        /** Change Employer */
+        patch: operations["change_employer"];
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -49,6 +102,24 @@ export interface paths {
         /** Health */
         get: operations["health"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Preferences */
+        get: operations["read_preferences"];
+        /** Save Preferences */
+        put: operations["save_preferences"];
         post?: never;
         delete?: never;
         options?: never;
@@ -345,6 +416,71 @@ export interface components {
             /** Start */
             start: string | null;
         };
+        /** Employer */
+        Employer: {
+            /** Adapter */
+            adapter?: string | null;
+            /**
+             * Adapter Config
+             * @default {}
+             */
+            adapter_config?: {
+                [key: string]: string;
+            };
+            /** Careers Url */
+            careers_url?: string | null;
+            /** Country */
+            country?: string | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled?: boolean;
+            /** Id */
+            id: string;
+            /** Last Checked At */
+            last_checked_at?: string | null;
+            /** Last Result */
+            last_result?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "ai" | "dad" | "helper";
+            /** Website */
+            website?: string | null;
+            /** Why */
+            why?: string | null;
+        };
+        /**
+         * EmployerChange
+         * @description Fields that are left out stay as they are.
+         */
+        EmployerChange: {
+            /**
+             * Careers Url
+             * @default
+             */
+            careers_url?: string;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled?: boolean;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+        };
+        /** EmployersInfo */
+        EmployersInfo: {
+            /** Employers */
+            employers: components["schemas"]["Employer"][];
+            request: components["schemas"]["RequestInfo"] | null;
+        };
         /** ErrorBody */
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -424,6 +560,109 @@ export interface components {
             level: string | null;
             /** Name */
             name: string;
+        };
+        /** MinimumSalary */
+        MinimumSalary: {
+            /** Amount */
+            amount?: number | null;
+            /**
+             * Currency
+             * @default QAR
+             */
+            currency?: string;
+            /**
+             * Period
+             * @default month
+             * @enum {string}
+             */
+            period?: "hour" | "day" | "week" | "month" | "year";
+        };
+        /** NewEmployer */
+        NewEmployer: {
+            /**
+             * Careers Url
+             * @default
+             */
+            careers_url?: string;
+            /** Name */
+            name: string;
+        };
+        /** Preferences */
+        Preferences: {
+            /**
+             * Avoid Companies
+             * @default []
+             */
+            avoid_companies?: string[];
+            /**
+             * Avoid Keywords
+             * @default []
+             */
+            avoid_keywords?: string[];
+            /**
+             * Batch Size
+             * @default 10
+             * @enum {integer}
+             */
+            batch_size?: 5 | 10 | 15;
+            /** Locations */
+            locations: components["schemas"]["PreferredLocation"][];
+            /**
+             * @default {
+             *       "currency": "QAR",
+             *       "period": "month"
+             *     }
+             */
+            minimum_salary?: components["schemas"]["MinimumSalary"];
+            /**
+             * Must Have
+             * @default []
+             */
+            must_have?: string[];
+            /**
+             * Open To Relocation
+             * @default false
+             */
+            open_to_relocation?: boolean;
+            /**
+             * Posted Within Days
+             * @default 30
+             */
+            posted_within_days?: number;
+            /**
+             * Remote
+             * @default any
+             * @enum {string}
+             */
+            remote?: "any" | "remote" | "hybrid" | "on_site";
+            /** Target Roles */
+            target_roles: string[];
+            /**
+             * Work Authorization
+             * @default
+             */
+            work_authorization?: string;
+            /**
+             * Work Types
+             * @default [
+             *       "full_time"
+             *     ]
+             */
+            work_types?: ("full_time" | "part_time" | "contract" | "temporary" | "internship")[];
+        };
+        /** PreferencesInfo */
+        PreferencesInfo: {
+            preferences: components["schemas"]["Preferences"] | null;
+        };
+        /** PreferredLocation */
+        PreferredLocation: {
+            /**
+             * Cities
+             * @default []
+             */
+            cities?: string[];
+            /** Country */
+            country: string;
         };
         /**
          * Preview
@@ -690,6 +929,163 @@ export interface operations {
             };
         };
     };
+    read_employers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployersInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    add_employer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEmployer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployersInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    find_employers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployersInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    remove_employer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployersInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_employer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployerChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployersInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     events: {
         parameters: {
             query?: never;
@@ -735,6 +1131,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    save_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preferences"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesInfo"];
                 };
             };
             /** @description Default Response */

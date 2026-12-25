@@ -9,6 +9,7 @@ import { FolderChoice } from "../../components/FolderChoice";
 import { Banner, ErrorBanner } from "../../components/Messages";
 import { copy } from "../../copy";
 import { resumeSteps } from "./resumeSteps";
+import { searchSteps } from "./searchSteps";
 import { StepActions, Wizard, type WizardStep } from "./Wizard";
 
 type StepId = Schema["SessionInfo"]["setup_step"];
@@ -121,6 +122,7 @@ export function Setup() {
     { id: "welcome", title: copy.setup.welcome.title, content: <WelcomeStep /> },
     { id: "folder", title: copy.setup.folder.title, content: <FolderStep /> },
     ...resumeSteps,
+    ...searchSteps,
     { id: "chat", title: copy.setup.chat.title, content: <ChatStep /> },
     { id: "ready", title: copy.setup.ready.title, content: <ReadyStep goTo={goTo} /> },
   ];

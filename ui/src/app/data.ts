@@ -12,6 +12,8 @@ export const keys = {
   profile: ["profile"],
   preview: ["profile", "preview"],
   contact: ["contact"],
+  preferences: ["preferences"],
+  employers: ["employers"],
 } as const;
 
 export function newQueryClient(): QueryClient {
@@ -44,6 +46,14 @@ export function useProfile() {
 
 export function useContact() {
   return useQuery({ queryKey: keys.contact, queryFn: () => api("get", "/api/contact") });
+}
+
+export function usePreferences() {
+  return useQuery({ queryKey: keys.preferences, queryFn: () => api("get", "/api/preferences") });
+}
+
+export function useEmployers() {
+  return useQuery({ queryKey: keys.employers, queryFn: () => api("get", "/api/employers") });
 }
 
 /** The exact text that would be sent. It changes with the resume and the contact details. */

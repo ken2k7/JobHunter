@@ -218,3 +218,20 @@ A company that uses a switched-off system is shown as "needs manual check".
 - Old `.doc` files and scans are refused with a sentence that says what to do.
 - Until later commits, setup has no key field for AI chat, and the last step opens the job
   list. "Find new jobs" and "Look around with sample jobs" need batches (commit 24).
+
+## 2026-12-26: preferences and companies
+
+- Preferences save by themselves, but only when there is at least one job title and one
+  country. An incomplete form keeps the last complete one.
+- Contact details in preferences or in a company name are refused when Dad saves them, not
+  later in the middle of a search.
+- Two spellings of a company name ("SAMPLE  Stores.") count as the same company.
+- A list from the AI only adds new companies. It never changes or turns on a company that is
+  already in the list. A removed company can be found again, so the app suggests turning it
+  off instead.
+- When the careers address of a company changes, the saved career system and the last check
+  result are cleared, because they belong to the old page.
+- "The job must mention", "Leave out jobs that mention", the age of postings and the number of
+  jobs are under "More choices", so the form stays short.
+- Autosave keeps a change that could not be saved. "Try again", "Approve" and leaving the
+  screen send it again. Before this, the change was lost after a failed save.

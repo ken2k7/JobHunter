@@ -17,6 +17,13 @@ export function problemsOf(error: unknown): Problems {
   return found;
 }
 
+/** The first problem of a list or of any item in it. */
+export function problemIn(problems: Problems, list: string): string | undefined {
+  return Object.entries(problems).find(
+    ([path]) => path === list || path.startsWith(`${list}.`),
+  )?.[1];
+}
+
 /**
  * Rows can move while a save is on its way, so problems belong to an item's ID and not to
  * its place: ``experience.0.title`` becomes ``E1.title``.
