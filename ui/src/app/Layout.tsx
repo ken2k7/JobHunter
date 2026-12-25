@@ -1,6 +1,6 @@
 import { BriefcaseBusiness, FolderOpen, Menu, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { ApiError, type Schema } from "../api/client";
 import { Button } from "../components/Button";
@@ -72,7 +72,7 @@ function StartMessage({ title, text }: { title: string; text: string }) {
 }
 
 /** Waits for the session, because the text size and the first screen depend on it. */
-export function Layout() {
+export function Gate() {
   const session = useSession();
   useLiveEvents();
   const textSize = session.data?.text_size;
@@ -107,15 +107,48 @@ export function Layout() {
       <a className="button button-primary skip-link" href="#content">
         {copy.skipToContent}
       </a>
-      <div className="app-frame">
-        <Navigation session={session.data} />
-        <main className="main" id="content" tabIndex={-1}>
-          <div className="stack">
-            {session.data.sample_data && <Banner>{copy.sampleData}</Banner>}
-            <Outlet />
-          </div>
-        </main>
-      </div>
+      <Outlet />
+    </div>
+  );
+}
+
+/** Where the app opens: the jobs, or the setup until it is finished. */
+export function FirstScreen() {
+  const session = useSession();
+  return <Navigate to={session.data?.setup_complete ? "/jobs" : "/setup"} replace />;
+}
+
+/** The menu beside every screen except the setup. */
+export function Layout() {
+  const { data: session } = useSession();
+  const navigate = useNavigate();
+  if (!session) {
+    return null;
+  }
+  return (
+    <div className="app-frame">
+      <Navigation session={session} />
+      <main className="main" id="content" tabIndex={-1}>
+        <div className="stack">
+          {session.sample_data && <Banner>{copy.sampleData}</Banner>}
+          {!session.setup_complete && (
+            <Banner
+              action={
+                <Button
+                  onClick={() => {
+                    void navigate("/setup");
+                  }}
+                >
+                  {copy.setup.continue}
+                </Button>
+              }
+            >
+              {copy.setup.notFinished}
+            </Banner>
+          )}
+          <Outlet />
+        </div>
+      </main>
     </div>
   );
 }

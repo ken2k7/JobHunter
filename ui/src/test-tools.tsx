@@ -24,7 +24,13 @@ export const settings: Schema["SettingsInfo"] = {
   text_size: "large",
   helper_name: "",
   files_folder: "C:\\Users\\Sam\\Documents\\Job Helper",
-  connection: { state: "ready", folder: "D:\\Shared", folder_works: true, can_change: true },
+  connection: {
+    state: "ready",
+    folder: "D:\\Shared",
+    folder_works: true,
+    folder_known: true,
+    can_change: true,
+  },
 };
 
 export const problem = (

@@ -3,11 +3,10 @@ import { useState } from "react";
 
 import { api, type Schema } from "../api/client";
 import { keys, useSession, useSettings } from "../app/data";
-import { HelperState } from "../app/HelperState";
-import { Button } from "../components/Button";
 import { OneChoice } from "../components/Choices";
 import { Field } from "../components/Field";
-import { Banner, ErrorBanner, SaveNote, type SaveState } from "../components/Messages";
+import { FolderChoice } from "../components/FolderChoice";
+import { ErrorBanner, SaveNote, type SaveState } from "../components/Messages";
 import { Page } from "../components/Page";
 import { copy } from "../copy";
 
@@ -84,42 +83,10 @@ function HelperName({ settings }: { settings: Info }) {
 }
 
 function Connection({ settings, session }: { settings: Info; session: Session }) {
-  const client = useQueryClient();
-  const { connection } = settings;
-  const test = useMutation({
-    mutationFn: () => api("post", "/api/settings/test-connections"),
-    onSuccess: () => client.invalidateQueries(),
-  });
   return (
     <section className="section stack">
       <h2>{copy.settings.connection(session.helper_name)}</h2>
-      <HelperState state={connection.state} name={session.helper_name} />
-      {connection.state === "off" && <p>{copy.settings.offline(session.helper_name)}</p>}
-      {connection.can_change ? (
-        <div>
-          <p className="field-label">{copy.settings.sharedFolder}</p>
-          <p>{connection.folder ?? copy.settings.noFolder}</p>
-        </div>
-      ) : (
-        <p>{copy.settings.ownFolder}</p>
-      )}
-      {connection.folder && !connection.folder_works && (
-        <Banner kind="warning">{copy.settings.folderFails(session.helper_name)}</Banner>
-      )}
-      <div className="row">
-        <Button
-          busy={test.isPending}
-          onClick={() => {
-            test.mutate();
-          }}
-        >
-          {copy.settings.testConnection}
-        </Button>
-        <span role="status">
-          {test.data?.exchange.folder_works ? copy.settings.folderWorks : ""}
-        </span>
-      </div>
-      {test.error && <ErrorBanner error={test.error} />}
+      <FolderChoice connection={settings.connection} helperName={session.helper_name} />
       <HelperName settings={settings} />
     </section>
   );

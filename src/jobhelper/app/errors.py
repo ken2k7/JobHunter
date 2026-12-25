@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
 from fastapi import FastAPI, Request
@@ -71,7 +72,10 @@ def add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(PrivacyError)
     async def privacy(_: Request, error: PrivacyError) -> JSONResponse:
         log_event("privacy_guard_stopped", problems=len(error.problems))
-        fields = [FieldProblem(path=p.field, problem=p.kind) for p in error.problems]
+        fields = [
+            FieldProblem(path=re.sub(r"\[(\d+)\]", r".\1", p.field), problem=p.kind)
+            for p in error.problems
+        ]
         detail = ErrorDetail(
             code="contact_details_found", message=_NOT_SAFE, retryable=False, fields=fields
         )

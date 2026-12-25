@@ -13,6 +13,13 @@ html {
   scroll-padding: var(--space-5) 0;
 }
 
+/* Room for the save bar, so it never covers the field with the focus. */
+@media (min-height: 30rem) {
+  html {
+    scroll-padding-bottom: 6rem;
+  }
+}
+
 body {
   margin: 0;
   min-width: 0;

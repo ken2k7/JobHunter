@@ -4,6 +4,24 @@
  */
 
 export interface paths {
+    "/api/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Contact */
+        get: operations["read_contact"];
+        /** Save Contact */
+        put: operations["save_contact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -32,6 +50,129 @@ export interface paths {
         get: operations["health"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Profile */
+        get: operations["read_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Profile */
+        post: operations["approve_profile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Draft */
+        put: operations["save_draft"];
+        post?: never;
+        /** Discard Draft */
+        delete: operations["discard_draft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extract Profile */
+        post: operations["extract_profile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Profile */
+        post: operations["preview_profile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Resume
+         * @description The body is the file itself. Its name is percent-encoded, because headers are ASCII.
+         */
+        post: operations["upload_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Request */
+        post: operations["cancel_request"];
         delete?: never;
         options?: never;
         head?: never;
@@ -67,6 +208,26 @@ export interface paths {
         /** Change Settings */
         put: operations["change_settings"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/exchange-folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose Exchange Folder
+         * @description Opens the Windows folder dialog. The interface can never send a path itself.
+         */
+        post: operations["choose_exchange_folder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -110,12 +271,27 @@ export interface components {
              */
             topic: "everything" | "session" | "settings" | "profile" | "contact" | "preferences" | "employers" | "requests" | "open";
         };
+        /** Certification */
+        Certification: {
+            /** Expires */
+            expires: string | null;
+            /** Id */
+            id: string;
+            /** Issuer */
+            issuer: string | null;
+            /** Name */
+            name: string;
+            /** Year */
+            year: string | null;
+        };
         /** ConnectionInfo */
         ConnectionInfo: {
             /** Can Change */
             can_change: boolean;
             /** Folder */
             folder: string | null;
+            /** Folder Known */
+            folder_known: boolean;
             /** Folder Works */
             folder_works: boolean;
             /**
@@ -127,6 +303,47 @@ export interface components {
         /** ConnectionTest */
         ConnectionTest: {
             exchange: components["schemas"]["ConnectionInfo"];
+        };
+        /** ContactDetails */
+        ContactDetails: {
+            /** Address */
+            address?: string | null;
+            /** City Country */
+            city_country?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Full Name */
+            full_name: string;
+            /** Linkedin Url */
+            linkedin_url?: string | null;
+            /**
+             * Other Links
+             * @default []
+             */
+            other_links?: string[];
+            /** Phone */
+            phone?: string | null;
+        };
+        /** ContactInfo */
+        ContactInfo: {
+            /** Confirmed */
+            confirmed: boolean;
+            details: components["schemas"]["ContactDetails"] | null;
+            /** Name Found */
+            name_found: boolean;
+        };
+        /** Education */
+        Education: {
+            /** End */
+            end: string | null;
+            /** Id */
+            id: string;
+            /** Institution */
+            institution: string;
+            /** Qualification */
+            qualification: string;
+            /** Start */
+            start: string | null;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -147,6 +364,41 @@ export interface components {
             retryable: boolean;
         };
         /**
+         * Experience
+         * @description ``start: null`` means unknown. ``end: null`` means the present job.
+         */
+        Experience: {
+            /** Bullets */
+            bullets: components["schemas"]["Fact"][];
+            /** Employer */
+            employer: string;
+            /** End */
+            end: string | null;
+            /** Id */
+            id: string;
+            /** Location */
+            location: string | null;
+            /** Start */
+            start: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ExtractRequest
+         * @description The hash of the text that Dad read and agreed to send.
+         */
+        ExtractRequest: {
+            /** Confirmed Sha256 */
+            confirmed_sha256: string;
+        };
+        /** Fact */
+        Fact: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
+        /**
          * FieldProblem
          * @description Which field to correct. The value itself is never repeated.
          */
@@ -163,6 +415,128 @@ export interface components {
              * @default true
              */
             ok?: boolean;
+        };
+        /** Language */
+        Language: {
+            /** Id */
+            id: string;
+            /** Level */
+            level: string | null;
+            /** Name */
+            name: string;
+        };
+        /**
+         * Preview
+         * @description Exactly what will be sent. ``sha256`` proves that Dad saw this text.
+         */
+        Preview: {
+            /** Sha256 */
+            sha256: string;
+            /** Text */
+            text: string;
+        };
+        /** Profile */
+        Profile: {
+            /** Certifications */
+            certifications: components["schemas"]["Certification"][];
+            /** Education */
+            education: components["schemas"]["Education"][];
+            /** Experience */
+            experience: components["schemas"]["Experience"][];
+            /** Headline */
+            headline: string;
+            /** Languages */
+            languages: components["schemas"]["Language"][];
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /** Skills */
+            skills: components["schemas"]["Skill"][];
+            /** Summary Facts */
+            summary_facts: components["schemas"]["Fact"][];
+        };
+        /** ProfileInfo */
+        ProfileInfo: {
+            approved: components["schemas"]["ProfileVersion"] | null;
+            draft: components["schemas"]["ProfileVersion"] | null;
+            /** Questions */
+            questions: string[];
+            request: components["schemas"]["RequestInfo"] | null;
+            resume: components["schemas"]["ResumeInfo"] | null;
+        };
+        /** ProfileVersion */
+        ProfileVersion: {
+            /** Approved At */
+            approved_at: string | null;
+            data: components["schemas"]["Profile"];
+            /** Version */
+            version: number;
+        };
+        /** ProgressCounts */
+        ProgressCounts: {
+            /**
+             * Found
+             * @default 0
+             */
+            found?: number;
+            /**
+             * Open
+             * @default 0
+             */
+            open?: number;
+            /**
+             * Selected
+             * @default 0
+             */
+            selected?: number;
+            /**
+             * Unique
+             * @default 0
+             */
+            unique?: number;
+        };
+        /** RequestInfo */
+        RequestInfo: {
+            /** Active */
+            active: boolean;
+            counts: components["schemas"]["ProgressCounts"];
+            /** Created At */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /** Message */
+            message: string;
+            /** Stage Count */
+            stage_count: number | null;
+            /** Stage Number */
+            stage_number: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "accepted" | "running" | "ready" | "partial" | "imported" | "failed" | "cancelled";
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "profile" | "employer_list" | "batch";
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ResumeInfo */
+        ResumeInfo: {
+            /** Added At */
+            added_at: string;
+            /** File Name */
+            file_name: string;
         };
         /** SessionInfo */
         SessionInfo: {
@@ -236,6 +610,15 @@ export interface components {
              */
             text_size: "normal" | "large" | "extra_large";
         };
+        /** Skill */
+        Skill: {
+            /** Aliases */
+            aliases: string[];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -245,6 +628,68 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    read_contact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    save_contact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactDetails"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     events: {
         parameters: {
             query?: never;
@@ -290,6 +735,250 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    approve_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    save_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Profile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    discard_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    extract_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    preview_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    upload_resume: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-file-name": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    cancel_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestInfo"];
                 };
             };
             /** @description Default Response */
@@ -373,6 +1062,35 @@ export interface operations {
                 "application/json": components["schemas"]["SettingsChange"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    choose_exchange_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

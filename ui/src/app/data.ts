@@ -9,6 +9,9 @@ import { listen } from "../api/events";
 export const keys = {
   session: ["session"],
   settings: ["settings"],
+  profile: ["profile"],
+  preview: ["profile", "preview"],
+  contact: ["contact"],
 } as const;
 
 export function newQueryClient(): QueryClient {
@@ -33,6 +36,19 @@ export function useSession() {
 
 export function useSettings() {
   return useQuery({ queryKey: keys.settings, queryFn: () => api("get", "/api/settings") });
+}
+
+export function useProfile() {
+  return useQuery({ queryKey: keys.profile, queryFn: () => api("get", "/api/profile") });
+}
+
+export function useContact() {
+  return useQuery({ queryKey: keys.contact, queryFn: () => api("get", "/api/contact") });
+}
+
+/** The exact text that would be sent. It changes with the resume and the contact details. */
+export function usePreview() {
+  return useQuery({ queryKey: keys.preview, queryFn: () => api("post", "/api/profile/preview") });
 }
 
 /** Only screens of this app. The path comes from our own server, but check it anyway. */

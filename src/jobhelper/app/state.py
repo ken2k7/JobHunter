@@ -13,6 +13,9 @@ from fastapi import Depends, Request
 from jobhelper.app.db.store import Database
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.connection import Connection
+from jobhelper.app.services.contact import Contacts
+from jobhelper.app.services.profile import Profiles
+from jobhelper.app.services.requests import Requests
 from jobhelper.app.services.settings import Settings
 from jobhelper.app.windows import Desktop
 from jobhelper.shared.models import utc_now
@@ -33,10 +36,23 @@ class AppState:
     desktop: Desktop | None = None  # ``None`` when only a browser is used.
     settings: Settings = field(init=False)
     connection: Connection = field(init=False)
+    contacts: Contacts = field(init=False)
+    requests: Requests = field(init=False)
+    profiles: Profiles = field(init=False)
 
     def __post_init__(self) -> None:
         self.settings = Settings(self.db)
         self.connection = Connection(self.settings, self.clock, self.own_exchange)
+        self.contacts = Contacts(self.db)
+        self.requests = Requests(self.db, self.connection, self.contacts, self.events, self.clock)
+        self.profiles = Profiles(
+            self.db,
+            self.contacts,
+            self.requests,
+            self.events,
+            self.folders.original_resume,
+            self.clock,
+        )
 
 
 def _state(request: Request) -> AppState:

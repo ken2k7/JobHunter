@@ -266,6 +266,7 @@ def test_a_missing_or_newer_shared_folder_is_explained(app: AppUnderTest) -> Non
         "state": "ready",
         "folder": str(folder),
         "folder_works": True,
+        "folder_known": True,
         "can_change": True,
     }
     assert not list(folder.glob(".*.tmp"))
