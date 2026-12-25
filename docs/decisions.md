@@ -150,3 +150,18 @@ A company that uses a switched-off system is shown as "needs manual check".
   all of them equals "selected".
 - `jobhelper-worker --engine mock --sample-batch` is for development. It sends the fictional
   person's search, answers it and prints the result. It refuses every real engine.
+
+## 2026-12-25: local API
+
+- Each route is added with the feature that needs it, so the list in Section 16 grows with
+  the plan. Tests read the list of routes, so a new route without the token check fails.
+- The window receives the token after "#" in its first address. Browsers never send that part
+  to a server. The interface removes it from the address and sends it as a header.
+- `GET /events` is read with `fetch`, because `EventSource` cannot send a header. Events only
+  name what changed. They never hold private data.
+- `config.toml` holds only the files folder, which is needed before the database opens. All
+  settings that can be changed inside the app are in the database.
+- `PUT /settings` changes only the fields that it receives.
+- Sample data has its own folder, `JobHelperSample`, so it can never mix with real records.
+- The types for the interface come from `ui/src/api/openapi.json`. After changing a route,
+  run `npm --prefix ui run api`.

@@ -1,0 +1,528 @@
+{
+  "components": {
+    "schemas": {
+      "AppEvent": {
+        "description": "Events hold no private data. The interface asks for the details with its token.",
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Path"
+          },
+          "topic": {
+            "enum": [
+              "everything",
+              "session",
+              "settings",
+              "profile",
+              "contact",
+              "preferences",
+              "employers",
+              "requests",
+              "open"
+            ],
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "title": "AppEvent",
+        "type": "object"
+      },
+      "ConnectionInfo": {
+        "properties": {
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "folder_works": {
+            "title": "Folder Works",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "not_connected",
+              "folder_missing",
+              "update_needed",
+              "off",
+              "needs_help",
+              "working",
+              "ready"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "folder",
+          "folder_works"
+        ],
+        "title": "ConnectionInfo",
+        "type": "object"
+      },
+      "ConnectionTest": {
+        "properties": {
+          "exchange": {
+            "$ref": "#/components/schemas/ConnectionInfo"
+          }
+        },
+        "required": [
+          "exchange"
+        ],
+        "title": "ConnectionTest",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "fields": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FieldProblem"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "FieldProblem": {
+        "description": "Which field to correct. The value itself is never repeated.",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "problem"
+        ],
+        "title": "FieldProblem",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "title": "Health",
+        "type": "object"
+      },
+      "SessionInfo": {
+        "properties": {
+          "helper_name": {
+            "title": "Helper Name",
+            "type": "string"
+          },
+          "helper_state": {
+            "enum": [
+              "not_connected",
+              "folder_missing",
+              "update_needed",
+              "off",
+              "needs_help",
+              "working",
+              "ready"
+            ],
+            "title": "Helper State",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "dad",
+              "standalone"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "sample_data": {
+            "title": "Sample Data",
+            "type": "boolean"
+          },
+          "setup_complete": {
+            "title": "Setup Complete",
+            "type": "boolean"
+          },
+          "setup_step": {
+            "enum": [
+              "welcome",
+              "folder",
+              "resume",
+              "contact",
+              "preview",
+              "profile",
+              "looking_for",
+              "companies",
+              "chat",
+              "ready"
+            ],
+            "title": "Setup Step",
+            "type": "string"
+          },
+          "text_size": {
+            "enum": [
+              "normal",
+              "large",
+              "extra_large"
+            ],
+            "title": "Text Size",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "mode",
+          "sample_data",
+          "setup_step",
+          "setup_complete",
+          "text_size",
+          "helper_name",
+          "helper_state"
+        ],
+        "title": "SessionInfo",
+        "type": "object"
+      },
+      "SettingsChange": {
+        "additionalProperties": false,
+        "description": "What the interface may change. Fields that are left out stay as they are.",
+        "properties": {
+          "helper_name": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Helper Name",
+            "type": "string"
+          },
+          "setup_complete": {
+            "default": false,
+            "title": "Setup Complete",
+            "type": "boolean"
+          },
+          "setup_step": {
+            "default": "welcome",
+            "enum": [
+              "welcome",
+              "folder",
+              "resume",
+              "contact",
+              "preview",
+              "profile",
+              "looking_for",
+              "companies",
+              "chat",
+              "ready"
+            ],
+            "title": "Setup Step",
+            "type": "string"
+          },
+          "text_size": {
+            "default": "large",
+            "enum": [
+              "normal",
+              "large",
+              "extra_large"
+            ],
+            "title": "Text Size",
+            "type": "string"
+          }
+        },
+        "title": "SettingsChange",
+        "type": "object"
+      },
+      "SettingsInfo": {
+        "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/ConnectionInfo"
+          },
+          "files_folder": {
+            "title": "Files Folder",
+            "type": "string"
+          },
+          "helper_name": {
+            "title": "Helper Name",
+            "type": "string"
+          },
+          "text_size": {
+            "enum": [
+              "normal",
+              "large",
+              "extra_large"
+            ],
+            "title": "Text Size",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text_size",
+          "helper_name",
+          "files_folder",
+          "connection"
+        ],
+        "title": "SettingsInfo",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Job Helper",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/events": {
+      "get": {
+        "operationId": "events",
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "$ref": "#/components/schemas/AppEvent"
+                      },
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Events"
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/session": {
+      "get": {
+        "operationId": "session",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Session"
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "operationId": "read_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Settings"
+      },
+      "put": {
+        "operationId": "change_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Change Settings"
+      }
+    },
+    "/api/settings/test-connections": {
+      "post": {
+        "operationId": "test_connections",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionTest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Test Connections"
+      }
+    }
+  }
+}

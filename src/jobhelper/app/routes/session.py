@@ -1,0 +1,61 @@
+"""Start-up information and live events."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import aclosing
+
+from fastapi import APIRouter
+from fastapi.sse import EventSourceResponse
+from pydantic import BaseModel
+
+from jobhelper import __version__
+from jobhelper.app.events import AppEvent
+from jobhelper.app.services.connection import HelperState
+from jobhelper.app.services.settings import SetupStep, TextSize
+from jobhelper.app.state import Mode, State
+
+router = APIRouter()
+
+
+class Health(BaseModel):
+    ok: bool = True
+
+
+class SessionInfo(BaseModel):
+    version: str
+    mode: Mode
+    sample_data: bool
+    setup_step: SetupStep
+    setup_complete: bool
+    text_size: TextSize
+    helper_name: str
+    helper_state: HelperState
+
+
+@router.get("/health")
+def health() -> Health:
+    return Health()
+
+
+@router.get("/session")
+def session(state: State) -> SessionInfo:
+    settings = state.settings.read()
+    return SessionInfo(
+        version=__version__,
+        mode=state.mode,
+        sample_data=state.sample_data,
+        setup_step=settings.setup_step,
+        setup_complete=settings.setup_complete,
+        text_size=settings.text_size,
+        helper_name=settings.helper_name,
+        helper_state=state.connection.state(),
+    )
+
+
+@router.get("/events", response_class=EventSourceResponse)
+async def events(state: State) -> AsyncIterator[AppEvent]:
+    # Closing it here forgets the window at once when it goes away.
+    async with aclosing(state.events.listen()) as stream:
+        async for event in stream:
+            yield event

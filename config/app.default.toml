@@ -1,0 +1,5 @@
+# Settings for Dad's app. Copy a line to %LOCALAPPDATA%\JobHelper\config.toml to change it.
+# Everything that can be changed inside the app is stored in the database instead.
+
+# Where Dad's files go. Empty means "Job Helper" in the Documents folder.
+files_folder = ""
