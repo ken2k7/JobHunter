@@ -6,6 +6,8 @@ import { FirstScreen, Gate, Layout } from "./app/Layout";
 import { Batches } from "./screens/Batches";
 import { Jobs } from "./screens/Jobs";
 import { NotFound, Problem } from "./screens/Problem";
+import { Companies } from "./screens/profile/Companies";
+import { LookingFor } from "./screens/profile/LookingFor";
 import {
   ContactDetails,
   NewResume,
@@ -34,6 +36,8 @@ export const routes: RouteObject[] = [
             element: <ProfileLayout />,
             children: [
               { index: true, element: <ResumeDetails /> },
+              { path: "looking-for", element: <LookingFor /> },
+              { path: "companies", element: <Companies /> },
               { path: "contact", element: <ContactDetails /> },
             ],
           },

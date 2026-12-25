@@ -14,6 +14,8 @@ import { ProfileReview } from "./ProfileReview";
 
 const TABS = [
   { to: "/profile", label: copy.profile.details },
+  { to: "/profile/looking-for", label: copy.profile.lookingFor },
+  { to: "/profile/companies", label: copy.profile.companies },
   { to: "/profile/contact", label: copy.profile.contact },
 ];
 

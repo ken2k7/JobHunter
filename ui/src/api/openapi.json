@@ -318,6 +318,181 @@
         "title": "Education",
         "type": "object"
       },
+      "Employer": {
+        "additionalProperties": false,
+        "properties": {
+          "adapter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adapter"
+          },
+          "adapter_config": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Adapter Config",
+            "type": "object"
+          },
+          "careers_url": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Careers Url"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Result"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "ai",
+              "dad",
+              "helper"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "source"
+        ],
+        "title": "Employer",
+        "type": "object"
+      },
+      "EmployerChange": {
+        "additionalProperties": false,
+        "description": "Fields that are left out stay as they are.",
+        "properties": {
+          "careers_url": {
+            "default": "",
+            "title": "Careers Url",
+            "type": "string"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "EmployerChange",
+        "type": "object"
+      },
+      "EmployersInfo": {
+        "properties": {
+          "employers": {
+            "items": {
+              "$ref": "#/components/schemas/Employer"
+            },
+            "title": "Employers",
+            "type": "array"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "employers",
+          "request"
+        ],
+        "title": "EmployersInfo",
+        "type": "object"
+      },
       "ErrorBody": {
         "properties": {
           "error": {
@@ -533,6 +708,226 @@
           "level"
         ],
         "title": "Language",
+        "type": "object"
+      },
+      "MinimumSalary": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "default": "QAR",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "period": {
+            "default": "month",
+            "enum": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "title": "MinimumSalary",
+        "type": "object"
+      },
+      "NewEmployer": {
+        "additionalProperties": false,
+        "properties": {
+          "careers_url": {
+            "default": "",
+            "title": "Careers Url",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NewEmployer",
+        "type": "object"
+      },
+      "Preferences": {
+        "additionalProperties": false,
+        "properties": {
+          "avoid_companies": {
+            "default": [],
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Avoid Companies",
+            "type": "array"
+          },
+          "avoid_keywords": {
+            "default": [],
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Avoid Keywords",
+            "type": "array"
+          },
+          "batch_size": {
+            "default": 10,
+            "enum": [
+              5,
+              10,
+              15
+            ],
+            "title": "Batch Size",
+            "type": "integer"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/PreferredLocation"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Locations",
+            "type": "array"
+          },
+          "minimum_salary": {
+            "$ref": "#/components/schemas/MinimumSalary",
+            "default": {
+              "currency": "QAR",
+              "period": "month"
+            }
+          },
+          "must_have": {
+            "default": [],
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Must Have",
+            "type": "array"
+          },
+          "open_to_relocation": {
+            "default": false,
+            "title": "Open To Relocation",
+            "type": "boolean"
+          },
+          "posted_within_days": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Posted Within Days",
+            "type": "integer"
+          },
+          "remote": {
+            "default": "any",
+            "enum": [
+              "any",
+              "remote",
+              "hybrid",
+              "on_site"
+            ],
+            "title": "Remote",
+            "type": "string"
+          },
+          "target_roles": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Target Roles",
+            "type": "array"
+          },
+          "work_authorization": {
+            "default": "",
+            "title": "Work Authorization",
+            "type": "string"
+          },
+          "work_types": {
+            "default": [
+              "full_time"
+            ],
+            "items": {
+              "enum": [
+                "full_time",
+                "part_time",
+                "contract",
+                "temporary",
+                "internship"
+              ],
+              "type": "string"
+            },
+            "title": "Work Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "target_roles",
+          "locations"
+        ],
+        "title": "Preferences",
+        "type": "object"
+      },
+      "PreferencesInfo": {
+        "properties": {
+          "preferences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Preferences"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "preferences"
+        ],
+        "title": "PreferencesInfo",
+        "type": "object"
+      },
+      "PreferredLocation": {
+        "additionalProperties": false,
+        "properties": {
+          "cities": {
+            "default": [],
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "country": {
+            "minLength": 1,
+            "title": "Country",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country"
+        ],
+        "title": "PreferredLocation",
         "type": "object"
       },
       "Preview": {
@@ -1144,6 +1539,184 @@
         "summary": "Save Contact"
       }
     },
+    "/api/employers": {
+      "get": {
+        "operationId": "read_employers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployersInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Employers"
+      },
+      "post": {
+        "operationId": "add_employer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewEmployer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployersInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Add Employer"
+      }
+    },
+    "/api/employers/find": {
+      "post": {
+        "operationId": "find_employers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployersInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Find Employers"
+      }
+    },
+    "/api/employers/{employer_id}": {
+      "delete": {
+        "operationId": "remove_employer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "employer_id",
+            "required": true,
+            "schema": {
+              "title": "Employer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployersInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Remove Employer"
+      },
+      "patch": {
+        "operationId": "change_employer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "employer_id",
+            "required": true,
+            "schema": {
+              "title": "Employer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployerChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployersInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Change Employer"
+      }
+    },
     "/api/events": {
       "get": {
         "operationId": "events",
@@ -1220,6 +1793,70 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/preferences": {
+      "get": {
+        "operationId": "read_preferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Preferences"
+      },
+      "put": {
+        "operationId": "save_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Save Preferences"
       }
     },
     "/api/profile": {

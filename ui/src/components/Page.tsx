@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import { copy } from "../copy";
@@ -7,10 +7,11 @@ import { copy } from "../copy";
 export function Page(props: { title: string; actions?: ReactNode; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const isFirstScreen = useLocation().key === "default";
-  useEffect(() => {
+  // Together with the screen, not a moment later: a key press must never land in between.
+  useLayoutEffect(() => {
     document.title = `${props.title} - ${copy.appName}`;
   }, [props.title]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isFirstScreen) {
       heading.current?.focus();
     }

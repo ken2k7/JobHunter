@@ -4,55 +4,10 @@ import { expect, test } from "vitest";
 import type { Schema } from "../../api/client";
 import { copy } from "../../copy";
 import { expectAccessible, openApp, problem, session, settings } from "../../test-tools";
+import { noProfile, profile, request } from "../sample-answers";
 
-export const profile: Schema["Profile"] = {
-  schema_version: 1,
-  headline: "Operations supervisor",
-  summary_facts: [{ id: "S1", text: "12 years in warehouse operations" }],
-  experience: [
-    {
-      id: "E1",
-      employer: "Example Freight Co",
-      title: "Operations Supervisor",
-      location: "Doha, Qatar",
-      start: "2019-03",
-      end: null,
-      bullets: [
-        { id: "E1B1", text: "Supervised a team of 18" },
-        { id: "E1B2", text: "Reduced late dispatches by 22%" },
-      ],
-    },
-  ],
-  education: [],
-  skills: [{ id: "K1", name: "Inventory management", aliases: ["stock control", "stores"] }],
-  certifications: [],
-  languages: [{ id: "L1", name: "English", level: "Fluent" }],
-};
-
-export const request: Schema["RequestInfo"] = {
-  id: "11111111-1111-4111-8111-111111111111",
-  type: "profile",
-  state: "queued",
-  active: true,
-  message: "",
-  stage_number: null,
-  stage_count: null,
-  counts: { found: 0, unique: 0, open: 0, selected: 0 },
-  warnings: [],
-  error_code: null,
-  error_message: null,
-  created_at: "2026-12-25T10:00:00Z",
-  finished_at: null,
-};
 const imported = { ...request, state: "imported", active: false } as const;
 
-export const noProfile: Schema["ProfileInfo"] = {
-  resume: null,
-  draft: null,
-  approved: null,
-  questions: [],
-  request: null,
-};
 const version = (number: number, data = profile) => ({
   version: number,
   data,
@@ -84,6 +39,7 @@ test("Dad can go from the first start to an approved profile", async () => {
       return request;
     },
     "POST /api/profile/approve": () => (info = approvedInfo),
+    "GET /api/preferences": { preferences: null },
   });
   await heading(copy.setup.welcome.title);
   expect(router.state.location.pathname).toBe("/setup");
@@ -124,7 +80,7 @@ test("Dad can go from the first start to an approved profile", async () => {
   await expectAccessible();
   await user.click(screen.getByRole("button", { name: copy.profile.approve }));
 
-  await heading(copy.setup.chat.title);
+  await heading(copy.setup.lookingFor.title);
   const steps = server.sent("PUT /api/settings").map((body) => body as { setup_step: string });
   expect(steps.map((step) => step.setup_step)).toEqual([
     "folder",
@@ -132,7 +88,7 @@ test("Dad can go from the first start to an approved profile", async () => {
     "contact",
     "preview",
     "profile",
-    "chat",
+    "looking_for",
   ]);
 });
 

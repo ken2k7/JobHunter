@@ -119,7 +119,9 @@ def test_a_second_start_opens_the_job_in_the_first(tmp_path: Path, fake_desktop:
             command = [sys.executable, "-m", "jobhelper.app.main", *arguments, "--open-job", "7"]
             second = subprocess.run(command, capture_output=True, text=True, timeout=30)
             assert (second.returncode, second.stderr) == (0, "")
-            assert next(events) == 'data: {"topic":"open","path":"/jobs/7"}'
+            # Other news, such as "the worker is ready", can arrive before it.
+            opened = next(line for line in events if '"open"' in line)
+            assert opened == 'data: {"topic":"open","path":"/jobs/7"}'
         assert desktop.shown == 1
     finally:
         desktop.closed.set()

@@ -34,6 +34,8 @@ export function OneChoice<T extends string | number>(props: OneProps<T>) {
 
 export function Checkbox(props: {
   label: string;
+  /** Read aloud instead of the label, when many rows have the same one. */
+  name?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
@@ -41,6 +43,7 @@ export function Checkbox(props: {
     <label className="choice">
       <input
         type="checkbox"
+        aria-label={props.name}
         checked={props.checked}
         onChange={(event) => {
           props.onChange(event.target.checked);
