@@ -29,8 +29,29 @@ jobs:
         run: uv run --no-sync ruff format --check .
       - name: Types
         run: uv run --no-sync mypy src
+
+  # The parts run at the same time. Together, the letters are the whole alphabet.
+  backend-tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - tests/unit tests/contract
+          - tests/integration/test_[a-d]*.py
+          - tests/integration/test_[e-i]*.py
+          - tests/integration/test_[j-r]*.py
+          - tests/integration/test_[s-z]*.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install
+        run: uv sync --locked --all-extras
+      # A test that hangs shows where it is after 90 seconds.
       - name: Tests
-        run: uv run --no-sync pytest --ignore tests/e2e
+        shell: bash
+        run: uv run --no-sync pytest --durations 5 -o faulthandler_timeout=90 ${{ matrix.part }}
 
   frontend:
     runs-on: windows-latest
@@ -114,5 +135,5 @@ jobs:
           Invoke-WebRequest -Uri $url -OutFile $zip
           if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:GITLEAKS_SHA256) { throw 'The gitleaks download does not match its checksum' }
           Expand-Archive $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'gitleaks')
-          & (Join-Path $env:RUNNER_TEMP 'gitleaks\gitleaks.exe') git --redact --no-banner .
+          & (Join-Path $env:RUNNER_TEMP 'gitleaks\gitleaks.exe') git --redact --verbose --no-color --no-banner .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

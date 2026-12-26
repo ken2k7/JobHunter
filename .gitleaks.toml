@@ -1,0 +1,7 @@
+# All default rules stay on. Only the one made-up key of the tests is allowed.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The pretend Gemini key in the tests"
+regexes = ['''^pretend-key-0123456789$''']

@@ -4,10 +4,10 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 
-function Invoke-Step([string] $Name, [scriptblock] $Command) {
-    Write-Host "== $Name"
+function Invoke-Step([string] $Title, [scriptblock] $Command) {
+    Write-Host "== $Title"
     & $Command
-    if ($LASTEXITCODE -ne 0) { throw "$Name did not work." }
+    if ($LASTEXITCODE -ne 0) { throw "$Title did not work." }
 }
 
 $inno = @(
@@ -36,19 +36,19 @@ Invoke-Step 'Build the interface' { npm --prefix ui run build }
 
 # Each program is built from its own environment, so Dad's cannot contain the worker's libraries.
 $before = $env:UV_PROJECT_ENVIRONMENT
-foreach ($name in 'app', 'worker') {
-    $env:UV_PROJECT_ENVIRONMENT = "build\env-$name"
-    Invoke-Step "Install the parts of the $name" { uv sync --locked --extra $name }
-    Invoke-Step "Package the $name" {
-        uv run --no-sync pyinstaller --noconfirm --log-level WARN --workpath "build\work-$name" "packaging\$name.spec"
+foreach ($part in 'app', 'worker') {
+    $env:UV_PROJECT_ENVIRONMENT = "build\env-$part"
+    Invoke-Step "Install the parts of the $part" { uv sync --locked --extra $part }
+    Invoke-Step "Package the $part" {
+        uv run --no-sync pyinstaller --noconfirm --log-level WARN --workpath "build\work-$part" "packaging\$part.spec"
     }
 }
 $env:UV_PROJECT_ENVIRONMENT = 'build\env-app'
 $version = uv run --no-sync python -c 'import jobhelper; print(jobhelper.__version__)'
 $env:UV_PROJECT_ENVIRONMENT = $before
 
-foreach ($name in 'app', 'worker') {
-    Invoke-Step "Make the installer of the $name" { & $inno /Qp "/DVersion=$version" "packaging\installer\$name.iss" }
+foreach ($part in 'app', 'worker') {
+    Invoke-Step "Make the installer of the $part" { & $inno /Qp "/DVersion=$version" "packaging\installer\$part.iss" }
 }
 
 Get-ChildItem dist\installers\*.exe | ForEach-Object {
