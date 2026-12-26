@@ -19,6 +19,7 @@ from jobhelper.app.errors import ErrorBody, add_error_handlers
 from jobhelper.app.instance import OPEN_PATH
 from jobhelper.app.routes import (
     batches,
+    chats,
     excel,
     files,
     instance,
@@ -63,6 +64,7 @@ def create_app(
         jobs,
         files,
         excel,
+        chats,
         instance,
     ):
         app.include_router(routes.router, prefix="/api")
@@ -125,6 +127,7 @@ class LocalServer:
             )
         )
         self._thread = threading.Thread(target=self._run, name="server", daemon=True)
+        state.address = self.address
 
     def _run(self) -> None:
         self._server.run(sockets=[self._socket])
@@ -144,6 +147,7 @@ class LocalServer:
 
     def stop(self) -> None:
         self.state.events.close()
+        self.state.chats.stop_all()
         self._server.should_exit = True
         self._thread.join(timeout=10)
         self._socket.close()

@@ -3,6 +3,7 @@ import { RouterProvider, type RouteObject } from "react-router";
 import type { createBrowserRouter } from "react-router";
 
 import { FirstScreen, Gate, Layout } from "./app/Layout";
+import { ChatScreen } from "./chat/ChatScreen";
 import { Batches } from "./screens/Batches";
 import { JobPanel } from "./screens/jobs/JobPanel";
 import { Jobs } from "./screens/jobs/Jobs";
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <FirstScreen /> },
       { path: "setup", element: <Setup /> },
+      { path: "windows/chat/:jobId", element: <ChatScreen /> },
       {
         element: <Layout />,
         children: [

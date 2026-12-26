@@ -167,6 +167,26 @@ test.each(places)("ask, open the resume and show the folder from the %s", async 
   });
 });
 
+test("ask opens the chat window, or a window of the browser", async () => {
+  const opened = vi.fn();
+  vi.stubGlobal("open", opened);
+  let hasWindow = true;
+  const { server, user } = await openJob(undefined, "/jobs/1", {
+    "GET /api/session": { ...session, chat_ready: true },
+    "POST /api/windows/chat": () => ({ opened: hasWindow }),
+  });
+  await user.click(await panel().findByRole("button", { name: copy.jobs.ask }));
+  await waitFor(() => {
+    expect(server.sent("POST /api/windows/chat")).toEqual([{ job_id: 1 }]);
+  });
+  expect(opened).not.toHaveBeenCalled();
+  hasWindow = false;
+  await user.click(panel().getByRole("button", { name: copy.jobs.ask }));
+  await waitFor(() => {
+    expect(opened).toHaveBeenCalledWith("/windows/chat/1", "chat-1", expect.any(String));
+  });
+});
+
 test.each(places)("change the status from the %s, with Undo", async (place) => {
   const app = await openJob();
   if (place === "panel") {

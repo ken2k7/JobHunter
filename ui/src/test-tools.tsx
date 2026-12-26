@@ -17,6 +17,8 @@ export const session: Schema["SessionInfo"] = {
   helper_name: "",
   helper_state: "ready",
   can_make_pdf: false,
+  chat_ready: false,
+  has_window: true,
   setup_step: "welcome",
   setup_complete: true,
 };
@@ -99,6 +101,9 @@ export class PretendServer {
       throw new Error(`The test has no answer for ${call.method} ${path}`);
     }
     const made = typeof reply === "function" ? (reply as (c: Call) => object)(call) : reply;
+    if (made instanceof Response) {
+      return Promise.resolve(made);
+    }
     const [status, body] = Array.isArray(made) ? (made as [number, object]) : [200, made];
     return Promise.resolve(new Response(JSON.stringify(body), { status }));
   }

@@ -1,6 +1,6 @@
 import { BriefcaseBusiness, FolderOpen, Menu, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Navigate, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router";
 
 import { ApiError, type Schema } from "../api/client";
 import { Button } from "../components/Button";
@@ -74,7 +74,8 @@ function StartMessage({ title, text }: { title: string; text: string }) {
 /** Waits for the session, because the text size and the first screen depend on it. */
 export function Gate() {
   const session = useSession();
-  useLiveEvents();
+  // A browser keeps only six connections to one address, so the small windows use none.
+  useLiveEvents(!useMatch("/windows/*"));
   const textSize = session.data?.text_size;
   useEffect(() => {
     if (textSize) {

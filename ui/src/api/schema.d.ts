@@ -39,6 +39,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Chat */
+        get: operations["read_chat"];
+        put?: never;
+        post?: never;
+        /** Clear Chat */
+        delete: operations["clear_chat"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{job_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Message */
+        post: operations["send_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{job_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Answer */
+        post: operations["stop_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contact": {
         parameters: {
             query?: never;
@@ -606,6 +658,40 @@ export interface paths {
         patch: operations["change_status"];
         trace?: never;
     };
+    "/api/windows/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Chat Window */
+        post: operations["open_chat_window"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/windows/chat/on-top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep Chat On Top */
+        post: operations["keep_chat_on_top"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -745,6 +831,67 @@ export interface components {
             name: string;
             /** Year */
             year: string | null;
+        };
+        /** ChatInfo */
+        ChatInfo: {
+            /** Company */
+            company: string;
+            /** Is Answering */
+            is_answering: boolean;
+            /** Is Connected */
+            is_connected: boolean;
+            /** Job Id */
+            job_id: number;
+            /** Messages */
+            messages: components["schemas"]["ChatMessage"][];
+            /** Posting Url */
+            posting_url: string;
+            /** Title */
+            title: string;
+        };
+        /** ChatMessage */
+        ChatMessage: {
+            /** Created At */
+            created_at: string;
+            /** Had Image */
+            had_image: boolean;
+            /** Id */
+            id: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "complete" | "stopped" | "failed";
+            /** Text */
+            text: string;
+        };
+        /**
+         * ChatPiece
+         * @description Part of an answer. The last piece is always "done" or "failed".
+         */
+        ChatPiece: {
+            /** Code */
+            code?: ("not_signed_in" | "not_installed" | "rate_limited" | "usage_exhausted" | "blocked_by_admin" | "timeout" | "invalid_output" | "network" | "cancelled" | "unknown") | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "done" | "failed";
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+        };
+        /** ChatWindow */
+        ChatWindow: {
+            /** Job Id */
+            job_id: number;
         };
         /** ConnectionInfo */
         ConnectionInfo: {
@@ -1188,6 +1335,26 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** NewMessage */
+        NewMessage: {
+            /**
+             * Again
+             * @default false
+             */
+            again?: boolean;
+            /** Image */
+            image?: string | null;
+            /**
+             * Is Checked
+             * @default false
+             */
+            is_checked?: boolean;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+        };
         /** NewStatus */
         NewStatus: {
             /**
@@ -1198,6 +1365,13 @@ export interface components {
             color?: "blue" | "amber" | "teal" | "purple" | "green" | "red" | "grey";
             /** Label */
             label: string;
+        };
+        /** OnTop */
+        OnTop: {
+            /** Job Id */
+            job_id: number;
+            /** On */
+            on: boolean;
         };
         /** Preferences */
         Preferences: {
@@ -1435,6 +1609,10 @@ export interface components {
         SessionInfo: {
             /** Can Make Pdf */
             can_make_pdf: boolean;
+            /** Chat Ready */
+            chat_ready: boolean;
+            /** Has Window */
+            has_window: boolean;
             /** Helper Name */
             helper_name: string;
             /**
@@ -1613,6 +1791,11 @@ export interface components {
              */
             state: "confirmed_open" | "unverified" | "closed";
         };
+        /** WindowAnswer */
+        WindowAnswer: {
+            /** Opened */
+            opened: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -1698,6 +1881,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchDetails"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    clear_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    send_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stop_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WindowAnswer"];
                 };
             };
             /** @description Default Response */
@@ -2941,6 +3252,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusList"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    open_chat_window: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatWindow"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WindowAnswer"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    keep_chat_on_top: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnTop"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WindowAnswer"];
                 };
             };
             /** @description Default Response */

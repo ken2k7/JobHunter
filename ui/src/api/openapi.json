@@ -352,6 +352,159 @@
         "title": "Certification",
         "type": "object"
       },
+      "ChatInfo": {
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "is_answering": {
+            "title": "Is Answering",
+            "type": "boolean"
+          },
+          "is_connected": {
+            "title": "Is Connected",
+            "type": "boolean"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "posting_url": {
+            "title": "Posting Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "company",
+          "title",
+          "posting_url",
+          "is_connected",
+          "is_answering",
+          "messages"
+        ],
+        "title": "ChatInfo",
+        "type": "object"
+      },
+      "ChatMessage": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "had_image": {
+            "title": "Had Image",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "complete",
+              "stopped",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "text",
+          "had_image",
+          "state",
+          "created_at"
+        ],
+        "title": "ChatMessage",
+        "type": "object"
+      },
+      "ChatPiece": {
+        "description": "Part of an answer. The last piece is always \"done\" or \"failed\".",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_signed_in",
+                  "not_installed",
+                  "rate_limited",
+                  "usage_exhausted",
+                  "blocked_by_admin",
+                  "timeout",
+                  "invalid_output",
+                  "network",
+                  "cancelled",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "done",
+              "failed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ChatPiece",
+        "type": "object"
+      },
+      "ChatWindow": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "ChatWindow",
+        "type": "object"
+      },
       "ConnectionInfo": {
         "properties": {
           "can_change": {
@@ -1678,6 +1831,40 @@
         "title": "NewEmployer",
         "type": "object"
       },
+      "NewMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "again": {
+            "default": false,
+            "title": "Again",
+            "type": "boolean"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "is_checked": {
+            "default": false,
+            "title": "Is Checked",
+            "type": "boolean"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "NewMessage",
+        "type": "object"
+      },
       "NewStatus": {
         "additionalProperties": false,
         "properties": {
@@ -1706,6 +1893,24 @@
           "label"
         ],
         "title": "NewStatus",
+        "type": "object"
+      },
+      "OnTop": {
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "job_id",
+          "on"
+        ],
+        "title": "OnTop",
         "type": "object"
       },
       "Preferences": {
@@ -2356,6 +2561,14 @@
             "title": "Can Make Pdf",
             "type": "boolean"
           },
+          "chat_ready": {
+            "title": "Chat Ready",
+            "type": "boolean"
+          },
+          "has_window": {
+            "title": "Has Window",
+            "type": "boolean"
+          },
           "helper_name": {
             "title": "Helper Name",
             "type": "string"
@@ -2428,6 +2641,8 @@
           "text_size",
           "helper_name",
           "helper_state",
+          "chat_ready",
+          "has_window",
           "can_make_pdf"
         ],
         "title": "SessionInfo",
@@ -2759,6 +2974,19 @@
         ],
         "title": "Verification",
         "type": "object"
+      },
+      "WindowAnswer": {
+        "properties": {
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opened"
+        ],
+        "title": "WindowAnswer",
+        "type": "object"
       }
     }
   },
@@ -2859,6 +3087,192 @@
           }
         },
         "summary": "Read Batch"
+      }
+    },
+    "/api/chats/{job_id}": {
+      "delete": {
+        "operationId": "clear_chat",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Clear Chat"
+      },
+      "get": {
+        "operationId": "read_chat",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Chat"
+      }
+    },
+    "/api/chats/{job_id}/messages": {
+      "post": {
+        "operationId": "send_message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "$ref": "#/components/schemas/ChatPiece"
+                      },
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Send Message"
+      }
+    },
+    "/api/chats/{job_id}/stop": {
+      "post": {
+        "operationId": "stop_answer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WindowAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Stop Answer"
       }
     },
     "/api/contact": {
@@ -4345,6 +4759,82 @@
           }
         },
         "summary": "Change Status"
+      }
+    },
+    "/api/windows/chat": {
+      "post": {
+        "operationId": "open_chat_window",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatWindow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WindowAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Open Chat Window"
+      }
+    },
+    "/api/windows/chat/on-top": {
+      "post": {
+        "operationId": "keep_chat_on_top",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnTop"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WindowAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Keep Chat On Top"
       }
     }
   }
