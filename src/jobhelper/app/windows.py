@@ -308,10 +308,10 @@ def has_webview() -> bool:
 def show_message(text: str) -> None:
     """For problems before the window is open. An installed app has no terminal."""
     log_event("start_message_shown")
-    if sys.platform == "win32":
-        ctypes.windll.user32.MessageBoxW(None, text, TITLE, 0x40)  # Information icon.
-    else:
+    if sys.stderr is not None:
         sys.stderr.write(f"{text}\n")
+    elif sys.platform == "win32":
+        ctypes.windll.user32.MessageBoxW(None, text, TITLE, 0x40)  # Information icon.
 
 
 def ask_yes_no(question: str) -> bool:
