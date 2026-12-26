@@ -4,12 +4,13 @@
 import sys
 
 sys.path.insert(0, SPECPATH)
-from parts import NOT_USED, folder, icon, of_package, version_file
+from parts import NOT_USED, folder, icon, of_package, python_parts, version_file
 
 TITLE, PROGRAM = "Job Helper", "JobHelper"
 
 code = Analysis(
     ["start_app.py"],
+    binaries=python_parts(),
     datas=[
         *folder("ui/dist"),
         *folder("config", "app.default.toml"),

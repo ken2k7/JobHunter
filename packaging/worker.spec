@@ -4,7 +4,7 @@
 import sys
 
 sys.path.insert(0, SPECPATH)
-from parts import NOT_USED, folder, icon, of_package, version_file
+from parts import NOT_USED, folder, icon, of_package, python_parts, version_file
 
 TITLE, PROGRAM = "Job Helper Worker", "JobHelperWorker"
 
@@ -12,6 +12,7 @@ from PyInstaller.utils.hooks import collect_data_files
 
 code = Analysis(
     ["start_worker.py"],
+    binaries=python_parts(),
     datas=[
         *folder("config", "*.toml"),  # The Gemini prices are in the file of Dad's app.
         *folder("fixtures"),  # Sample data, to try everything without an AI account.

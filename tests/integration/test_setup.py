@@ -187,6 +187,9 @@ class Laptop:
 
 @pytest.fixture
 def laptop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, store: MemoryKeyring) -> Laptop:
+    # The interface is built in its own step, so these tests do not need it.
+    built = [path for path in app_checks._files() if path.name != "index.html"]
+    monkeypatch.setattr(app_checks, "_files", lambda: built)
     return Laptop(tmp_path, monkeypatch)
 
 

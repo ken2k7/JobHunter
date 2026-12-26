@@ -49,7 +49,7 @@ class WorkerWindow:
         instance: Instance,
         *,
         hidden: bool = False,
-        make_tray: TrayMaker = start_tray,
+        make_tray: TrayMaker | None = None,
         startup: StartWithWindows | None = None,
     ) -> None:
         import webview
@@ -71,7 +71,7 @@ class WorkerWindow:
         self._told = ""
         self._closed = threading.Event()
         self._window: Any = None  # The icon can be clicked before the window is there.
-        self._tray = make_tray(self.show, self.leave)
+        self._tray = (make_tray or start_tray)(self.show, self.leave)
         self.bridge = Bridge(
             service,
             self.choose_folder,

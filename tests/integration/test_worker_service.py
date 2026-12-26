@@ -224,7 +224,15 @@ def test_a_missing_folder_is_explained_and_found_again(bench: Bench, tmp_path: P
 def test_a_folder_that_disappears_is_noticed(bench: Bench) -> None:
     with bench.service() as service:
         until(lambda: service.snapshot["state"] == "idle")
-        bench.shared.rename(bench.shared.with_name("moved"))
+
+        def moved() -> bool:
+            try:  # Windows refuses while the worker writes a file in it.
+                bench.shared.rename(bench.shared.with_name("moved"))
+            except PermissionError:
+                return False
+            return True
+
+        until(moved)
         service.look_again()
         until(lambda: service.snapshot["state"] == "problem")
         assert service.snapshot["folder"]["state"] == "problem"

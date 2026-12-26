@@ -51,6 +51,9 @@ foreach ($exe in $app, $worker) {
     $report = Join-Path $env:TEMP 'doctor.txt'
     $done = Start-Process $exe -ArgumentList 'doctor' -RedirectStandardOutput $report -Wait -PassThru
     Get-Content $report
+    if ($done.ExitCode -ne 0) {
+        Get-ChildItem $env:LOCALAPPDATA\JobHelper*\logs\*.log | Get-Content | Select-Object -Last 40
+    }
     Confirm-That ($done.ExitCode -eq 0) 'its own check finds no problem'
     Confirm-That ([bool](Select-String -Path $report -Pattern '^OK   Program files' -Quiet)) 'all its parts are there'
 }
