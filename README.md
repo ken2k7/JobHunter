@@ -50,5 +50,5 @@ then installs, uses and removes them.
 
 ## Private data
 
-This repository must stay private. Never commit a real resume, contact details, keys or
-results. Development uses the fictional person in `fixtures/sample_person` only.
+This repository is public. Never commit a real resume, contact details, keys or results.
+Development uses the fictional person in `fixtures/sample_person` only.

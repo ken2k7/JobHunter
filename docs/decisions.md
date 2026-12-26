@@ -505,3 +505,9 @@ A company that uses a switched-off system is shown as "needs manual check".
   then `packaging/test-installers.ps1` installs, uses, updates and removes both programs.
 - `doctor` now also checks that no part of the program is missing.
 - Standalone mode is not in the installed program, because it needs the worker's libraries.
+
+## 2026-12-26: public repository
+
+SPEC.md Section 3 asks for a private repository. The Helper chose to keep it public. It has code and
+made-up sample data only. Before the first push, the whole history was searched for keys, real names
+and local paths. GitHub Actions repeats the search for keys on every push.
