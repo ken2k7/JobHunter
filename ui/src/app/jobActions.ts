@@ -16,7 +16,8 @@ export function useJobActions(job: JobRow) {
   const navigate = useNavigate();
   const { search } = useLocation();
   const toast = useToast();
-  const helper = useSession().data?.helper_name ?? "";
+  const session = useSession().data;
+  const helper = session?.helper_name ?? "";
   const askLater = useAskLater();
   const { setStatus, shown } = useSetStatus(job);
   const open = useMutation({
@@ -27,6 +28,13 @@ export function useJobActions(job: JobRow) {
       if (what === "posting") {
         askLater(saved.job);
       }
+    },
+    onError: toast.error,
+  });
+  const openPdf = useMutation({
+    mutationFn: () => api("post", "/api/jobs/{job_id}/pdf", { path: { job_id: job.id } }),
+    onSuccess: (saved) => {
+      showSaved(client, saved.job, saved.counts);
     },
     onError: toast.error,
   });
@@ -54,6 +62,12 @@ export function useJobActions(job: JobRow) {
     },
     showFolder: () => {
       open.mutate("folder");
+    },
+    /** Only a laptop with Microsoft Word can make a PDF. */
+    canMakePdf: session?.can_make_pdf ?? false,
+    isMakingPdf: openPdf.isPending,
+    openPdf: () => {
+      openPdf.mutate();
     },
   };
 }

@@ -356,6 +356,70 @@ test("each contact detail can be copied, and nothing is sent", async () => {
   expect(document.activeElement).toBe(press(words.details));
 });
 
+// --- The files of a job ---
+
+test("the resume can be used as soon as its file is there", async () => {
+  const { server, user, jobs } = await openJob();
+  jobs.makeFiles(1);
+  act(() => {
+    server.publish({ topic: "jobs" });
+  });
+  await user.click(press(words.details));
+  const drawer = within(await screen.findByRole("dialog", { name: words.details }));
+  await waitFor(() => {
+    expect(drawer.getByText(words.useLocation)).toBeTruthy();
+  });
+  await user.click(drawer.getByRole("button", { name: words.copyResume }));
+  await drawer.findByRole("button", { name: words.copied });
+  expect(await navigator.clipboard.readText()).toBe(
+    "C:\\Job Helper\\Resume - Sam Rivera - Example Logistics.docx",
+  );
+  await expectAccessible();
+  await user.keyboard("{Escape}");
+
+  await user.click(press(copy.jobs.openResume));
+  await user.click(panel().getByRole("tab", { name: words.history }));
+  await panel().findByText(words.events.opened_resume);
+  expect(screen.queryByText(NOT_READY)).toBeNull();
+});
+
+test.each([
+  ["failed", words.resumeFailed],
+  ["ready", words.resumeGone],
+] as const)("a resume that is not there is explained (%s)", async (files_state, text) => {
+  const jobs = new PretendJobs();
+  jobs.change(1, { files_state });
+  const { user } = await openJob(jobs);
+  await user.click(press(words.details));
+  const drawer = within(await screen.findByRole("dialog", { name: words.details }));
+  expect(drawer.getByText(text)).toBeTruthy();
+  const button = drawer.getByRole("button", { name: words.copyResume });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+});
+
+test("a PDF is offered only when this laptop can make one", async () => {
+  await openJob();
+  expect(panel().queryByRole("button", { name: copy.jobs.openPdf })).toBeNull();
+});
+
+test("a PDF opens, and a problem is explained", async () => {
+  const jobs = new PretendJobs();
+  jobs.makeFiles(1);
+  const { server, user } = await openJob(jobs, "/jobs/1", {
+    "GET /api/session": { ...session, can_make_pdf: true },
+  });
+  await user.click(press(copy.jobs.openPdf));
+  await waitFor(() => {
+    expect(server.sent("POST /api/jobs/1/pdf")).toHaveLength(1);
+  });
+  await waitFor(() => {
+    expect(jobs.job(1).events[0]?.kind).toBe("opened_resume");
+  });
+  jobs.change(1, { files_state: "pending" });
+  await user.click(press(copy.jobs.openPdf));
+  await screen.findByText(NOT_READY);
+});
+
 // --- Did you finish? ---
 
 test("the question comes once, when Dad is back", async () => {

@@ -296,3 +296,38 @@ A company that uses a switched-off system is shown as "needs manual check".
   files have not been made yet. They get their content with the Word files (commits 27 to 29).
 - The company list uses the clock of the app like all other parts. Before this, a check result of
   a company could be lost in a test when a second passed at the wrong moment.
+
+## 2026-12-26: Word resumes
+
+- `pywin32` is new. It is the usual way to use Microsoft Word from Python, and only Windows
+  installs it. The app needs it to count pages and to make PDFs (Section 14.3). Without Word, the
+  limits for points apply and the PDF button is hidden.
+- Each task starts a Word of its own without a window and closes it again, so documents that Dad
+  has open are not touched. A Word that does not answer within a minute is not used again until
+  the next start. This could only be tested with a pretend Word, because the development computer
+  is a Mac.
+- If a resume is longer than two pages, the last point of the oldest job goes first. Every job
+  keeps at least one point. The shorter version is also saved in the database, so the list of
+  changes will match the file.
+- The template is made by `scripts/build_template.py`. It can also be edited in Word. All headings,
+  including the name, are 11.5 to 14 pt as in Section 14.3.
+- Each job has two lines: the title, and then the employer, place and dates. Tables or tabs for
+  dates at the right side are often read in the wrong order by applicant systems.
+- Every point ends with a full stop, because profile facts often have none and rewritten ones do.
+- A date that is not known is left out: "Started May 2016" or "Until April 2016".
+- The street address is on the resume if Dad saved one. The setup page says so.
+- The truth checks run again before the first file is written, now with the contact details too.
+  A line that fails becomes Dad's own text. The search then shows a message, and the corrected
+  resume replaces the wrong one in the database.
+- Paths are saved without the main folder. If Windows moves Documents into OneDrive, the files are
+  still found.
+- A file name is saved before the file is written, so a restart in the middle goes on with the same
+  name. A file that exists is never replaced. A full disk or a missing folder is tried again every
+  minute, and any other problem at the next start.
+- The notification comes after the files are made. The jobs are on the screen before that.
+- `Posting.txt` from Section 7.1 is in no numbered step, so it comes with the folders.
+- "Open as PDF" uses the resume as it is now, with Dad's own changes. A PDF of an older version
+  stays, and the new one gets " (2)". PDFs are not in the `files` table, whose kinds in Section 10.2
+  do not include them.
+- Resumes that exist keep the contact details that they were made with.
+- "Resume changes" and `Notes.docx` come with commit 28, and "Create it again" with commit 29.

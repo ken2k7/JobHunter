@@ -32,6 +32,7 @@ class SessionInfo(BaseModel):
     text_size: TextSize
     helper_name: str
     helper_state: HelperState
+    can_make_pdf: bool  # Microsoft Word is on this laptop.
 
 
 @router.get("/health")
@@ -51,6 +52,7 @@ def session(state: State) -> SessionInfo:
         text_size=settings.text_size,
         helper_name=settings.helper_name,
         helper_state=state.connection.state(),
+        can_make_pdf=state.word.is_installed(),
     )
 
 

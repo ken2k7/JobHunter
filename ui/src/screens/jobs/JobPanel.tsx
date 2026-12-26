@@ -66,6 +66,11 @@ function JobView({ job }: { job: JobDetails }) {
         </div>
         <div className="row">
           <Button onClick={actions.openResume}>{copy.jobs.openResume}</Button>
+          {actions.canMakePdf && (
+            <Button busy={actions.isMakingPdf} onClick={actions.openPdf}>
+              {copy.jobs.openPdf}
+            </Button>
+          )}
           <Button onClick={actions.showFolder}>{copy.jobs.showFolder}</Button>
           <Button onClick={actions.ask}>{copy.jobs.ask}</Button>
           <Button
@@ -87,6 +92,7 @@ function JobView({ job }: { job: JobDetails }) {
       <JobNote job={job} ref={note} />
       <JobTabs job={job} onOpenPosting={actions.openPosting} />
       <ContactDrawer
+        job={job}
         open={showContact}
         onClose={() => {
           setShowContact(false);

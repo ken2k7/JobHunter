@@ -43,6 +43,7 @@ export class PretendJobs {
           sources: [{ title: "Company website", url: "https://example.com/about" }],
         },
         files_state: "pending",
+        resume_path: null,
         found_at: "2026-12-26T08:00:00Z",
         events: [this.event("created", null, "to_apply")],
       });
@@ -87,6 +88,26 @@ export class PretendJobs {
     return { job: next, counts: this.counts() };
   }
 
+  /** The server has made the files. */
+  makeFiles(id: number): void {
+    const resume_path = "C:\\Job Helper\\Resume - Sam Rivera - Example Logistics.docx";
+    this.all.set(id, { ...this.job(id), files_state: "ready", resume_path });
+  }
+
+  private opened(id: number, what: string): object | [number, object] {
+    const job = this.job(id);
+    if (job.files_state !== "ready") {
+      return [409, problem("files_not_ready", "The files for this job have not been made yet.")];
+    }
+    if (what === "resume") {
+      this.all.set(id, {
+        ...job,
+        events: [this.event("opened_resume", null, null), ...job.events],
+      });
+    }
+    return { job: this.job(id), counts: this.counts() };
+  }
+
   private list(path: string): Schema["JobList"] {
     const query = new URLSearchParams(path.split("?")[1]);
     this.asked.push(query);
@@ -123,10 +144,15 @@ export class PretendJobs {
         const { updated_at, ...fields } = body as Partial<Details> & { updated_at: string };
         return this.change(id, fields, updated_at);
       };
-      answers[`POST ${address}/open`] = ({ body }: Call) =>
-        (body as { what: string }).what === "posting"
-          ? this.change(id, this.job(id).status_id === "to_apply" ? { status_id: "applying" } : {})
-          : [409, problem("files_not_ready", "The files for this job have not been made yet.")];
+      answers[`POST ${address}/open`] = ({ body }: Call) => {
+        const { what } = body as { what: string };
+        if (what === "posting") {
+          const isNew = this.job(id).status_id === "to_apply";
+          return this.change(id, isNew ? { status_id: "applying" } : {});
+        }
+        return this.opened(id, what);
+      };
+      answers[`POST ${address}/pdf`] = () => this.opened(id, "resume");
     }
     return answers;
   }

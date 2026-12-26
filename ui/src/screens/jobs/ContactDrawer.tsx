@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import type { Schema } from "../../api/client";
 import { useContact } from "../../app/data";
+import type { JobDetails } from "../../app/jobs";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Banner, ErrorBanner } from "../../components/Messages";
@@ -27,7 +28,40 @@ function linesOf(contact: Schema["ContactDetails"]): [string, string][] {
   return lines.filter((line): line is [string, string] => Boolean(line[1]));
 }
 
-export function ContactDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+type CopyButtonProps = {
+  children: string;
+  /** What a screen reader says, if the text alone is not enough. */
+  name?: string;
+  isCopied: boolean;
+  onClick: () => void;
+};
+
+function CopyButton({ children, name, isCopied, onClick }: CopyButtonProps) {
+  const Icon = isCopied ? Check : Copy;
+  return (
+    <Button
+      aria-label={isCopied ? undefined : name}
+      icon={<Icon size="1.2em" aria-hidden="true" />}
+      onClick={onClick}
+    >
+      {isCopied ? words.copied : children}
+    </Button>
+  );
+}
+
+/** Why there is no file to choose in the "upload" window of a website. */
+function whyNoResume(job: JobDetails): string {
+  const reasons = {
+    pending: words.noResume,
+    failed: words.resumeFailed,
+    ready: words.resumeGone,
+  };
+  return reasons[job.files_state];
+}
+
+type Props = { job: JobDetails; open: boolean; onClose: () => void };
+
+export function ContactDrawer({ job, open, onClose }: Props) {
   const contact = useContact();
   const [copied, setCopied] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -69,19 +103,13 @@ export function ContactDrawer({ open, onClose }: { open: boolean; onClose: () =>
               <dt>{label}</dt>
               <dd>{text}</dd>
               <dd>
-                <Button
-                  aria-label={copied === label ? undefined : words.copyName(label)}
-                  icon={
-                    copied === label ? (
-                      <Check size="1.2em" aria-hidden="true" />
-                    ) : (
-                      <Copy size="1.2em" aria-hidden="true" />
-                    )
-                  }
+                <CopyButton
+                  name={words.copyName(label)}
+                  isCopied={copied === label}
                   onClick={() => void copyText(label, text)}
                 >
-                  {copied === label ? words.copied : words.copy}
-                </Button>
+                  {words.copy}
+                </CopyButton>
               </dd>
             </div>
           ))}
@@ -91,11 +119,20 @@ export function ContactDrawer({ open, onClose }: { open: boolean; onClose: () =>
         {copied && `${words.copied}: ${copied}`}
       </p>
       <div className="stack">
-        <Button unavailable aria-describedby="no-resume">
-          {words.copyResume}
-        </Button>
+        {job.resume_path ? (
+          <CopyButton
+            isCopied={copied === words.resumeFile}
+            onClick={() => void copyText(words.resumeFile, job.resume_path ?? "")}
+          >
+            {words.copyResume}
+          </CopyButton>
+        ) : (
+          <Button unavailable aria-describedby="no-resume">
+            {words.copyResume}
+          </Button>
+        )}
         <p className="muted small" id="no-resume">
-          {words.noResume}
+          {job.resume_path ? words.useLocation : whyNoResume(job)}
         </p>
       </div>
       <div className="dialog-actions">

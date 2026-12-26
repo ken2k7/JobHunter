@@ -1084,6 +1084,17 @@
             "title": "Posting Url",
             "type": "string"
           },
+          "resume_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Path"
+          },
           "salary_text": {
             "anyOf": [
               {
@@ -1138,6 +1149,7 @@
           "fit",
           "notes",
           "files_state",
+          "resume_path",
           "found_at",
           "events"
         ],
@@ -2033,6 +2045,10 @@
       },
       "SessionInfo": {
         "properties": {
+          "can_make_pdf": {
+            "title": "Can Make Pdf",
+            "type": "boolean"
+          },
           "helper_name": {
             "title": "Helper Name",
             "type": "string"
@@ -2104,7 +2120,8 @@
           "setup_complete",
           "text_size",
           "helper_name",
-          "helper_state"
+          "helper_state",
+          "can_make_pdf"
         ],
         "title": "SessionInfo",
         "type": "object"
@@ -3091,6 +3108,46 @@
           }
         },
         "summary": "Open Job Item"
+      }
+    },
+    "/api/jobs/{job_id}/pdf": {
+      "post": {
+        "description": "Makes the PDF if there is none of this version of the resume, and opens it.",
+        "operationId": "open_job_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Open Job Pdf"
       }
     },
     "/api/look-around": {

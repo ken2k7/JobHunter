@@ -196,6 +196,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{job_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Job Pdf
+         * @description Makes the PDF if there is none of this version of the resume, and opens it.
+         */
+        post: operations["open_job_pdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/look-around": {
         parameters: {
             query?: never;
@@ -868,6 +888,8 @@ export interface components {
             posting_text: string;
             /** Posting Url */
             posting_url: string;
+            /** Resume Path */
+            resume_path: string | null;
             /** Salary Text */
             salary_text: string | null;
             /** Source */
@@ -1197,6 +1219,8 @@ export interface components {
         };
         /** SessionInfo */
         SessionInfo: {
+            /** Can Make Pdf */
+            can_make_pdf: boolean;
             /** Helper Name */
             helper_name: string;
             /**
@@ -1859,6 +1883,37 @@ export interface operations {
                 "application/json": components["schemas"]["ToOpen"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedJob"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    open_job_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

@@ -40,6 +40,7 @@ class Poller:
             self._stop.wait(self._seconds)
 
     def look(self) -> None:
+        self._state.files.look()
         self._state.requests.poll()
         helper = self._state.connection.state()
         if helper != self._helper:
