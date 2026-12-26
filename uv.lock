@@ -1043,6 +1043,7 @@ worker = [
     { name = "playwright" },
     { name = "pystray" },
     { name = "python-jobspy" },
+    { name = "pywebview" },
     { name = "trafilatura" },
 ]
 
@@ -1077,6 +1078,7 @@ requires-dist = [
     { name = "python-docx", marker = "extra == 'app'", specifier = ">=1.2.0" },
     { name = "python-jobspy", marker = "extra == 'worker'", specifier = ">=1.5.0" },
     { name = "pywebview", marker = "extra == 'app'", specifier = ">=6.2.1" },
+    { name = "pywebview", marker = "extra == 'worker'", specifier = ">=6.2.1" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'app'", specifier = ">=312" },
     { name = "rapidfuzz", specifier = ">=4.0.1" },
     { name = "tenacity", specifier = ">=9.1" },

@@ -11,7 +11,7 @@ model = ""                # Empty means the provider's default.
 effort = ""
 
 [gemini]                  # Only used when the engine is "gemini". Prices are in app.default.toml.
-stop_qar = 0              # QAR for one month. 0 means that no paid call is made.
+stop_qar = 0              # QAR for one month. 0 means never. Only the Helper changes this.
 warning_qar = 0
 free_tier = false
 

@@ -17,6 +17,7 @@ from jobhelper.shared.models import Contract, ProgressCounts, RequestEnvelope, U
 from jobhelper.shared.paths import write_atomic
 
 KEEP_CHECKPOINTS = timedelta(days=14)
+SAMPLE_ENGINE = "mock"
 _REQUEST_FOLDER = re.compile(r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 
 LimitKind = Literal["time", "ai_calls"]
@@ -25,6 +26,7 @@ LimitKind = Literal["time", "ai_calls"]
 class CheckpointState(Contract):
     request_id: str
     payload_sha256: str
+    engine: str = ""
     started_at: UtcTime
     updated_at: UtcTime
     completed: list[str] = Field(default_factory=list)
@@ -43,12 +45,15 @@ class Checkpoint:
         self.state = state
 
     @classmethod
-    def open(cls, work_folder: Path, request: RequestEnvelope, now: datetime) -> Checkpoint:
+    def open(
+        cls, work_folder: Path, request: RequestEnvelope, now: datetime, engine: str = ""
+    ) -> Checkpoint:
         """Continue saved work for exactly this request, or start fresh."""
         folder = work_folder / request.request_id
         fresh = CheckpointState(
             request_id=request.request_id,
             payload_sha256=request.payload_sha256,
+            engine=engine,
             started_at=now,
             updated_at=now,
         )
@@ -61,6 +66,12 @@ class Checkpoint:
             saved = fresh
         if saved.payload_sha256 != request.payload_sha256:
             saved = fresh
+        if mixes_samples(saved.engine, engine):
+            # Made-up jobs and answers must never get into a real search.
+            log_event("checkpoint_of_other_engine", request_id=request.request_id)
+            shutil.rmtree(folder)
+            saved = fresh
+        saved.engine = engine
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "answers").mkdir(exist_ok=True)
         return cls(folder, saved)
@@ -93,6 +104,20 @@ class Checkpoint:
     def save_answer(self, task: str, prompt: str, answer: Any) -> None:
         data = json.dumps(answer, ensure_ascii=False).encode("utf-8", "surrogatepass")
         write_atomic(self._answer_path(task, prompt), data)
+
+
+def mixes_samples(one: str, other: str) -> bool:
+    """One of the two engines invents its answers and the other does not."""
+    return one != other and SAMPLE_ENGINE in (one, other)
+
+
+def engine_of_checkpoint(work_folder: Path, request_id: str) -> str | None:
+    """The engine that worked on this request before, or ``None`` if it has not begun."""
+    try:
+        saved = (work_folder / request_id / "state.json").read_bytes()
+        return CheckpointState.model_validate_json(saved).engine
+    except (OSError, ValidationError):
+        return None
 
 
 def delete_old_checkpoints(

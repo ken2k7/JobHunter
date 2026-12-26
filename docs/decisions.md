@@ -431,3 +431,20 @@ A company that uses a switched-off system is shown as "needs manual check".
 - The connection test only lists the models of a key, which costs nothing.
 - Google's free tier has no search (checked on 2026-12-26). So the free tier is enough for the chat,
   but not for Gemini as the backup research engine.
+
+## 2026-12-26: Worker window
+
+- The Helper's laptop can also be a Mac. The worker runs there with a normal window. The icon beside
+  the clock and "Start with Windows" exist only on Windows.
+- When Sample data is on and a shared folder is chosen, requests from Dad's app wait for "Start
+  now". So Dad does not get made-up jobs by accident.
+- Saved work of Sample data and of a real engine is never mixed. After a change between them, the
+  request starts again from the beginning.
+- A request that has begun goes on after a restart, also when "Automatically run requests" is off.
+- Only one worker runs for each data folder.
+- Settings that are changed in the window are written to `config.toml` without its old comments.
+- The page of the window gets all its data from Python. It has no web server and no `eval`.
+- Without Edge, the worker uses Chrome. Without both, pages that need JavaScript are marked for a
+  manual check.
+- Gemini starts only with a saved key and a monthly limit above 0 QAR. Its use is kept in
+  `usage.json`. If that file is damaged, paid calls stop instead of starting again from zero.

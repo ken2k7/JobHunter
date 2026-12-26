@@ -1,0 +1,317 @@
+/* The same values as in ui/src/tokens.css. A test compares them. */
+:root {
+  --canvas: #f4f7f6;
+  --surface: #ffffff;
+  --surface-tint: #e3f1ee;
+  --ink: #16211e;
+  --ink-muted: #52615c;
+  --line: #d5dedb;
+  --control-border: #7c8b86;
+  --primary: #0b6153;
+  --primary-hover: #084c41;
+  --on-primary: #ffffff;
+  --focus: #1d4ed8;
+  --danger: #a51d1d;
+  --warning-ink: #6b4e00;
+  --warning-bg: #fff3cc;
+  --added-ink: #14532d;
+  --added-bg: #e2f6e8;
+  --removed-ink: #8a1c1c;
+  --removed-bg: #fdecec;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-large: 1.125rem;
+  --text-title: 1.5rem;
+  --text-page: 1.875rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --shadow-panel: 0 8px 28px rgb(22 33 30 / 14%);
+  --target: 44px;
+  font-size: 18px;
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--text-body) / 1.5 var(--font);
+}
+main {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) 5rem;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  line-height: 1.25;
+}
+h1 {
+  font-size: var(--text-page);
+}
+h2 {
+  font-size: var(--text-title);
+}
+h3 {
+  margin-top: var(--space-4);
+  font-size: var(--text-large);
+}
+p {
+  max-width: 70ch;
+  margin: var(--space-2) 0;
+}
+section {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+ul {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
+}
+.quiet {
+  color: var(--ink-muted);
+}
+.path {
+  overflow-wrap: anywhere;
+}
+.sample,
+.note {
+  padding: var(--space-2) var(--space-3);
+  background: var(--warning-bg);
+  color: var(--warning-ink);
+  border-radius: var(--radius-control);
+}
+.sample {
+  font-weight: 600;
+}
+.note .quiet {
+  color: inherit;
+}
+
+/* A word in front of a sentence. The colour only repeats what the word says. */
+.word {
+  display: inline-block;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2);
+  background: var(--surface-tint);
+  color: var(--primary);
+  border-radius: var(--radius-control);
+}
+.word.good {
+  background: var(--added-bg);
+  color: var(--added-ink);
+}
+.word.careful {
+  background: var(--warning-bg);
+  color: var(--warning-ink);
+}
+.word.bad {
+  background: var(--removed-bg);
+  color: var(--removed-ink);
+}
+
+progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--primary);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+.facts dt {
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+}
+.facts dd {
+  margin: 0;
+  font-size: var(--text-large);
+  font-weight: 600;
+}
+.rows {
+  padding: 0;
+  list-style: none;
+}
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.rows li > span {
+  flex: 1 1 16rem;
+  overflow-wrap: anywhere;
+}
+
+button,
+input[type="number"],
+input[type="password"] {
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+button {
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover {
+  background: var(--surface-tint);
+}
+button.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+button.primary:hover {
+  background: var(--primary-hover);
+}
+button.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+button.danger:hover {
+  background: var(--removed-bg);
+}
+/* A button that cannot be used now keeps the focus, so the keyboard never loses its place. */
+button[aria-disabled="true"] {
+  background: var(--canvas);
+  color: var(--ink-muted);
+  border-color: var(--line);
+  cursor: default;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-2);
+}
+fieldset {
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+legend,
+summary {
+  font-weight: 600;
+}
+summary {
+  min-height: var(--target);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+section > label,
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--target);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--primary);
+}
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0;
+}
+.field label {
+  flex: 1 1 14rem;
+}
+.field input[type="number"] {
+  width: 8rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#message {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+  background: var(--added-bg);
+  color: var(--added-ink);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-panel);
+}
+#message:empty {
+  visibility: hidden;
+}
+#message.bad {
+  background: var(--removed-bg);
+  color: var(--removed-ink);
+}
+.hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+dialog {
+  max-width: 32rem;
+  padding: var(--space-5);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+dialog::backdrop {
+  background: rgb(22 33 30 / 45%);
+}
+
+@media (forced-colors: active) {
+  .word,
+  .sample,
+  .note,
+  #message {
+    border: 1px solid;
+  }
+}

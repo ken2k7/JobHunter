@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="{{policy}}" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Job Helper Worker</title>
+    <style nonce="{{nonce}}">
+{{style}}
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Job Helper Worker</h1>
+        <p id="sample" class="sample" hidden>Sample data. These are not real jobs.</p>
+      </header>
+
+      <section aria-labelledby="now-title">
+        <h2 id="now-title">Now</h2>
+        <p class="line"><strong id="state-word" class="word">Starting</strong> <span id="state-text"></span></p>
+        <div id="running" hidden>
+          <h3 id="running-name"></h3>
+          <p id="stage"></p>
+          <progress id="progress" aria-labelledby="stage"></progress>
+          <dl class="facts">
+            <div id="found-part"><dt>Found</dt><dd id="found"></dd></div>
+            <div id="unique-part"><dt>Different</dt><dd id="unique"></dd></div>
+            <div id="open-part"><dt>Open</dt><dd id="open"></dd></div>
+            <div id="selected-part"><dt>Selected</dt><dd id="selected"></dd></div>
+            <div><dt>Time</dt><dd id="time"></dd></div>
+            <div><dt>AI calls</dt><dd id="ai-calls"></dd></div>
+          </dl>
+          <div id="warnings-part" hidden>
+            <h3>Warnings</h3>
+            <ul id="warnings"></ul>
+          </div>
+        </div>
+        <p id="settings-wait" class="note" hidden>Your new settings start after this request.</p>
+        <div class="buttons">
+          <button id="pause" type="button">Pause new work</button>
+          <button id="cancel" type="button" class="danger">Cancel current batch</button>
+          <button id="retry" type="button">Retry</button>
+        </div>
+        <p class="quiet">Last successful run: <span id="last">none yet</span></p>
+      </section>
+
+      <section id="waiting-part" aria-labelledby="waiting-title" hidden>
+        <h2 id="waiting-title" tabindex="-1">Waiting requests</h2>
+        <p id="holds-samples" class="note" hidden>
+          Sample data is on, so requests from Dad's app wait here. Choose Codex first. If you press
+          Start now, Dad gets jobs that are made up.
+        </p>
+        <ul id="waiting" class="rows"></ul>
+      </section>
+
+      <section aria-labelledby="connection-title">
+        <h2 id="connection-title">Connection</h2>
+        <fieldset id="engine">
+          <legend>AI</legend>
+          <label><input type="radio" name="engine" value="mock" /> Sample data (free, made-up jobs)</label>
+          <label><input type="radio" name="engine" value="codex" /> Codex (your ChatGPT account)</label>
+          <label><input type="radio" name="engine" value="gemini" /> Gemini (costs money)</label>
+        </fieldset>
+        <p class="line"><strong id="engine-word" class="word"></strong> <span id="engine-text"></span></p>
+        <div id="gemini" class="note" hidden>
+          <p>
+            <strong>Gemini costs money.</strong> Google bills the account of the key for every search.
+            With a limit of 0 QAR, Gemini is never used.
+          </p>
+          <div class="field">
+            <label for="gemini-limit">Most money for each month, in QAR</label>
+            <input id="gemini-limit" type="number" min="0" max="1000" step="1" data-setting="gemini.stop_qar" />
+          </div>
+          <div class="field">
+            <label for="key">Gemini key</label>
+            <input id="key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-state" />
+            <button id="save-key" type="button">Save key</button>
+            <button id="delete-key" type="button">Remove key</button>
+          </div>
+          <p id="key-state" class="quiet"></p>
+        </div>
+
+        <h3>Shared folder</h3>
+        <p id="folder-path" class="path"></p>
+        <p class="line"><strong id="folder-word" class="word"></strong> <span id="folder-text"></span></p>
+        <div class="buttons">
+          <button id="folder" type="button">Choose folder</button>
+          <button id="test" type="button" class="primary">Test connection</button>
+        </div>
+        <div id="checks-part" hidden>
+          <h3 id="checks-title" tabindex="-1">Result of the test</h3>
+          <ul id="checks" class="rows"></ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings</h2>
+        <label><input type="checkbox" data-setting="automatic" /> Automatically run requests</label>
+        <label id="with-windows-part" hidden><input id="with-windows" type="checkbox" /> Start with Windows</label>
+
+        <details>
+          <summary>Sources</summary>
+          <p class="quiet">Read the terms of each website before you leave it on.</p>
+          <fieldset><legend>Where to look</legend><div id="sources"></div></fieldset>
+          <fieldset><legend>Job websites</legend><div id="boards"></div></fieldset>
+          <fieldset><legend>Systems of company websites</legend><div id="adapters"></div></fieldset>
+        </details>
+
+        <details>
+          <summary>Limits</summary>
+          <div class="field">
+            <label for="batch-minutes">Longest time for each batch, in minutes</label>
+            <input id="batch-minutes" type="number" min="1" max="600" step="1" data-setting="limits.batch_minutes" />
+          </div>
+          <div class="field">
+            <label for="ai-calls-limit">Most AI calls for each batch</label>
+            <input id="ai-calls-limit" type="number" min="1" max="500" step="1" data-setting="limits.ai_calls" />
+          </div>
+          <div class="field">
+            <label for="ai-call-minutes">Longest time for each AI call, in minutes</label>
+            <input id="ai-call-minutes" type="number" min="1" max="60" step="1" data-setting="limits.ai_call_minutes" />
+          </div>
+          <div class="field">
+            <label for="batches-per-day">Most batches for each day</label>
+            <input id="batches-per-day" type="number" min="1" max="20" step="1" data-setting="limits.batches_per_day" />
+          </div>
+        </details>
+      </section>
+
+      <footer class="quiet">
+        <p id="closing"></p>
+        <p>Version <span id="version"></span></p>
+      </footer>
+    </main>
+
+    <!-- Answers to the Helper's own actions. -->
+    <p id="message" role="status"></p>
+    <!-- Only the name of a new stage. Numbers and time change too often to be read aloud. -->
+    <p id="announce" class="hidden-text" aria-live="polite"></p>
+
+    <dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text">
+      <h2 id="ask-title">Cancel this request?</h2>
+      <p id="ask-text">It stops, and Dad's app says that it was cancelled. Dad can start a new one.</p>
+      <div class="buttons">
+        <button id="ask-no" type="button">Keep it</button>
+        <button id="ask-yes" type="button" class="danger">Cancel request</button>
+      </div>
+    </dialog>
+
+    <script nonce="{{nonce}}">
+{{script}}
+    </script>
+  </body>
+</html>

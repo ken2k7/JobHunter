@@ -12,6 +12,9 @@ from jobhelper.shared.engines.mock import Scenario
 from jobhelper.shared.models import Contract
 from jobhelper.shared.paths import resource_folder
 
+APP_DEFAULTS = "app.default.toml"
+WORKER_DEFAULTS = "worker.default.toml"
+
 
 class ConfigError(ValueError):
     """The settings file has a mistake. The message names the setting, not its value."""
@@ -54,8 +57,8 @@ class GeminiConfig(Contract):
     chat_model: str = ""
     low_cost_model: str = ""
     qar_per_usd: Annotated[float, Field(gt=0, le=100)] = 3.64
-    warning_qar: Annotated[float, Field(ge=0, le=10_000)] = 15
-    stop_qar: Annotated[float, Field(ge=0, le=10_000)] = 20
+    warning_qar: Annotated[float, Field(ge=0, le=1000)] = 15
+    stop_qar: Annotated[float, Field(ge=0, le=1000)] = 20
     free_tier: bool = False
     prices: dict[str, ModelPrice] = Field(default_factory=dict)
 
@@ -64,11 +67,11 @@ class WorkerConfig(Contract):
     exchange_folder: str = ""
     automatic: bool = True
     engine: EngineConfig = EngineConfig()
+    gemini: GeminiConfig = GeminiConfig()
     limits: LimitsConfig = LimitsConfig()
     boards: dict[str, bool] = Field(default_factory=dict)
     adapters: dict[str, bool] = Field(default_factory=dict)
     sources: SourcesConfig = SourcesConfig()
-    gemini: GeminiConfig = GeminiConfig()
 
 
 class AppConfig(Contract):
@@ -87,7 +90,7 @@ def merge(base: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def _read(path: Path) -> dict[str, Any]:
+def read_settings(path: Path) -> dict[str, Any]:
     try:
         return tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
@@ -96,14 +99,17 @@ def _read(path: Path) -> dict[str, Any]:
         raise ConfigError(f"{path.name} cannot be read. Check it for typing mistakes.") from error
 
 
+def shipped_settings(name: str) -> dict[str, Any]:
+    return read_settings(resource_folder("config") / name)
+
+
 def _load[ModelT: Contract](
     kind: type[ModelT], defaults: str, user_file: Path, changes: dict[str, Any] | None
 ) -> ModelT:
-    folder = resource_folder("config")
     # Both programs use the same model names and prices.
-    data = {"gemini": _read(folder / "app.default.toml")["gemini"]}
-    data = merge(data, _read(folder / defaults))
-    data = merge(merge(data, _read(user_file)), changes or {})
+    data = {"gemini": shipped_settings(APP_DEFAULTS)["gemini"]}
+    data = merge(data, shipped_settings(defaults))
+    data = merge(merge(data, read_settings(user_file)), changes or {})
     try:
         return kind.model_validate(data)
     except ValidationError as error:
@@ -112,8 +118,8 @@ def _load[ModelT: Contract](
 
 
 def load_worker_config(user_file: Path, changes: dict[str, Any] | None = None) -> WorkerConfig:
-    return _load(WorkerConfig, "worker.default.toml", user_file, changes)
+    return _load(WorkerConfig, WORKER_DEFAULTS, user_file, changes)
 
 
 def load_app_config(user_file: Path, changes: dict[str, Any] | None = None) -> AppConfig:
-    return _load(AppConfig, "app.default.toml", user_file, changes)
+    return _load(AppConfig, APP_DEFAULTS, user_file, changes)
