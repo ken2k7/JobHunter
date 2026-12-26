@@ -534,3 +534,18 @@ def use_original(
     return resume.model_copy(
         update={"headline": headline, "summary": summary, "experience": experience}
     )
+
+
+def recheck_resume(
+    resume: TailoredResume, profile: Profile, contact: ContactDetails, today: date
+) -> tuple[TailoredResume, list[Problem]]:
+    """The second check, on Dad's laptop. What the worker missed becomes Dad's own text.
+
+    Only here can the contact details be compared, because the worker never gets them.
+    """
+    resume, problems = repair_structure(resume, profile, today)
+    problems += check_resume(resume, profile, contact)
+    resume = use_original(resume, profile, {problem.line for problem in problems}, today)
+    if check_resume(resume, profile):
+        resume = base_resume(profile, today)
+    return resume, problems

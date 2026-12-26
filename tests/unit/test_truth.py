@@ -11,7 +11,13 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from jobhelper.shared.answers import TailorAnswer
-from jobhelper.shared.models import CitedText, ContactDetails, Profile, TailoredExperience
+from jobhelper.shared.models import (
+    CitedText,
+    ContactDetails,
+    Profile,
+    TailoredExperience,
+    TailoredResume,
+)
 from jobhelper.shared.numbers import missing_numbers, numbers_in
 from jobhelper.shared.paths import resource_folder
 from jobhelper.shared.truth import (
@@ -21,6 +27,7 @@ from jobhelper.shared.truth import (
     check_line,
     check_resume,
     lines_of,
+    recheck_resume,
     repair_structure,
     use_original,
 )
@@ -323,3 +330,45 @@ def test_an_original_fact_is_never_shown_twice() -> None:
     assert len(fixed.experience[0].bullets) == 1
     assert [line.text for line in fixed.summary] == [PROFILE.summary_facts[0].text]
     assert check_resume(fixed, PROFILE) == []
+
+
+# --- The second check, on Dad's laptop ---
+
+SAM = ContactDetails.model_validate(load("sample_person/contact.json"))
+
+
+def test_the_second_check_keeps_an_honest_resume_as_it_is() -> None:
+    files = load("sample_jobs/result.json")
+    for name, content in files.items():
+        if name.startswith("jobs/"):
+            resume = TailoredResume.model_validate(content["resume"])
+            assert recheck_resume(resume, PROFILE, SAM, TODAY) == (resume, []), name
+
+
+def test_the_second_check_puts_back_what_the_worker_missed() -> None:
+    honest = base_resume(PROFILE, TODAY)
+    first, *others = honest.experience
+    bad = honest.model_copy(
+        update={
+            "summary": [
+                CitedText(text="Sam Rivera has 12 years in fleet operations", source_ids=["S1"]),
+                honest.summary[1],
+            ],
+            "experience": [
+                first.model_copy(
+                    update={
+                        "bullets": [
+                            CitedText(text="Managed SAP for 90 people", source_ids=["E1B1"]),
+                            *first.bullets[1:],
+                        ]
+                    }
+                ),
+                others[1],
+                others[0],
+            ],
+            "skill_ids": [*honest.skill_ids, "K99"],
+        }
+    )
+    resume, problems = recheck_resume(bad, PROFILE, SAM, TODAY)
+    assert resume == honest
+    assert {p.check for p in problems} >= {"contact", "names", "numbers", "history", "skills"}

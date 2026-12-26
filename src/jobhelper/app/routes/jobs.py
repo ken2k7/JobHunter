@@ -42,14 +42,21 @@ def change_job(job_id: int, change: JobChange, state: State) -> SavedJob:
 
 @router.post("/jobs/{job_id}/open")
 def open_job_item(job_id: int, item: ToOpen, state: State) -> SavedJob:
-    job = state.jobs.get(job_id)
     if item.what != "posting":
-        raise ApiError(
-            "files_not_ready", "The files for this job have not been made yet.", status=409
-        )
-    if not state.open_link(job.posting_url):
+        state.files.open(job_id, item.what)
+        if item.what == "resume":
+            return state.jobs.opened(job_id, "opened_resume")
+        return state.jobs.saved(job_id)
+    if not state.open_link(state.jobs.get(job_id).posting_url):
         raise ApiError("not_opened", "Your browser could not be opened.", status=500)
     return state.jobs.opened(job_id, "opened_posting")
+
+
+@router.post("/jobs/{job_id}/pdf")
+def open_job_pdf(job_id: int, state: State) -> SavedJob:
+    """Makes the PDF if there is none of this version of the resume, and opens it."""
+    state.files.open_pdf(job_id)
+    return state.jobs.opened(job_id, "opened_resume")
 
 
 @router.get("/statuses")

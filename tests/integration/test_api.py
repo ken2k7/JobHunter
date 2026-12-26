@@ -222,6 +222,7 @@ def test_a_new_app_starts_with_setup_and_large_text(app: AppUnderTest) -> None:
         "text_size": "large",
         "helper_name": "",
         "helper_state": "not_connected",
+        "can_make_pdf": False,
     }
 
 

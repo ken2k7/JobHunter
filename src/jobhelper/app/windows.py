@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ctypes
+import os
+import subprocess
 import sys
 import threading
 from collections.abc import Callable, Sequence
@@ -219,3 +221,11 @@ def show_message(text: str) -> None:
         ctypes.windll.user32.MessageBoxW(None, text, TITLE, 0x40)  # Information icon.
     else:
         sys.stderr.write(f"{text}\n")
+
+
+def open_path(path: Path) -> None:
+    """Opens a file or folder of this app with the program that Dad normally uses."""
+    if sys.platform == "win32":
+        os.startfile(path)  # noqa: S606 - the path comes from the database, never from outside.
+    else:  # The development computer.
+        subprocess.run(["/usr/bin/open", str(path)], check=True)

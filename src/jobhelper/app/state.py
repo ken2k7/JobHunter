@@ -12,11 +12,13 @@ from typing import Annotated, Literal, cast
 from fastapi import Depends, Request
 
 from jobhelper.app.db.store import Database
+from jobhelper.app.documents.word import MicrosoftWord, WordProgram
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.batches import Batches
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.employers import Employers
+from jobhelper.app.services.files import Files
 from jobhelper.app.services.jobs import Jobs
 from jobhelper.app.services.preferences import PreferenceStore
 from jobhelper.app.services.profile import Profiles
@@ -24,7 +26,7 @@ from jobhelper.app.services.requests import Requests
 from jobhelper.app.services.settings import Settings
 from jobhelper.app.services.statuses import Statuses
 from jobhelper.app.tour import open_tour
-from jobhelper.app.windows import Desktop
+from jobhelper.app.windows import Desktop, open_path
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
 
@@ -43,6 +45,8 @@ class AppState:
     desktop: Desktop | None = None  # ``None`` when only a browser is used.
     open_tour: Callable[[], None] = open_tour
     open_link: Callable[[str], bool] = webbrowser.open  # Dad's normal browser.
+    open_path: Callable[[Path], None] = open_path  # The program that Dad normally uses.
+    word: WordProgram = field(default_factory=MicrosoftWord)
     settings: Settings = field(init=False)
     connection: Connection = field(init=False)
     contacts: Contacts = field(init=False)
@@ -50,6 +54,7 @@ class AppState:
     profiles: Profiles = field(init=False)
     preferences: PreferenceStore = field(init=False)
     employers: Employers = field(init=False)
+    files: Files = field(init=False)
     batches: Batches = field(init=False)
     jobs: Jobs = field(init=False)
     statuses: Statuses = field(init=False)
@@ -77,6 +82,15 @@ class AppState:
             self.events,
             self.clock,
         )
+        self.files = Files(
+            self.db,
+            self.contacts,
+            self.events,
+            self.folders,
+            self.word,
+            self.open_path,
+            self.clock,
+        )
         self.batches = Batches(
             self.db,
             self.contacts,
@@ -84,11 +98,12 @@ class AppState:
             self.preferences,
             self.employers,
             self.requests,
+            self.files,
             self.events,
             self.notify,
             self.clock,
         )
-        self.jobs = Jobs(self.db, self.clock)
+        self.jobs = Jobs(self.db, self.folders.files_root, self.clock)
         self.statuses = Statuses(self.db)
 
     def notify(self, text: str) -> None:

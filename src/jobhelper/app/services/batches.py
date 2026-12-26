@@ -14,6 +14,7 @@ from jobhelper.app.errors import ApiError
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.employers import Employers
+from jobhelper.app.services.files import Files
 from jobhelper.app.services.importing import StoredSummary, import_batch
 from jobhelper.app.services.preferences import PreferenceStore
 from jobhelper.app.services.profile import Profiles
@@ -99,6 +100,7 @@ class Batches:
         preferences: PreferenceStore,
         employers: Employers,
         requests: Requests,
+        files: Files,
         events: EventHub,
         notify: Callable[[str], None],
         clock: Callable[[], datetime] = utc_now,
@@ -109,6 +111,7 @@ class Batches:
         self._preferences = preferences
         self._employers = employers
         self._requests = requests
+        self._files = files
         self._events = events
         self._notify = notify
         self._clock = clock
@@ -202,6 +205,8 @@ class Batches:
     def _finished(self, request_id: str) -> None:
         self._events.publish("jobs")
         self._events.publish("employers")
+        # Dad can read about the jobs now. The message comes when their files are there too.
+        self._files.make_waiting()
         with self._db.reading() as connection:
             rows = connection.execute(
                 "SELECT * FROM batches WHERE request_id = ?", (request_id,)

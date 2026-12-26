@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -11,6 +11,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from jobhelper.app.db.store import Database
+from jobhelper.app.documents.word import WordError
 from jobhelper.app.security import Access
 from jobhelper.app.server import create_app, protect
 from jobhelper.app.state import AppState
@@ -21,15 +22,41 @@ PORT = 54321
 ADDRESS = f"http://127.0.0.1:{PORT}"
 
 
+class PretendWord:
+    """Tests never start the real Word. ``None`` pages means that it is not installed."""
+
+    def __init__(self, pages: Callable[[Path], int] | None = None) -> None:
+        self.pages = pages
+        self.counted = 0
+
+    def is_installed(self) -> bool:
+        return self.pages is not None
+
+    def count_pages(self, document: Path) -> int:
+        self.counted += 1
+        if self.pages is None:
+            raise WordError("not_installed")
+        return self.pages(document)
+
+    def save_pdf(self, document: Path, target: Path) -> None:
+        target.write_bytes(b"%PDF-1.7 pretend " + document.read_bytes()[:8])
+
+
 class AppUnderTest:
     def __init__(self, root: Path, **options: Any) -> None:
         self.root = root
         self.opened: list[str] = []  # Tests never open a real browser.
+        self.shown: list[Path] = []  # Nor Word or a folder window.
         self.folders = AppFolders(root / "app", root / "files")
         self.state = AppState(
             folders=self.folders,
             db=Database(self.folders.database, self.folders.backups),
-            **{"open_link": self._open_link, **options},
+            **{
+                "open_link": self._open_link,
+                "open_path": self.shown.append,
+                "word": PretendWord(),
+                **options,
+            },
         )
         self.access = Access(port=PORT)
         self.interface = root / "interface"

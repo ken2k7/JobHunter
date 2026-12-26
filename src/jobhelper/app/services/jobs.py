@@ -8,12 +8,14 @@ import unicodedata
 from collections import Counter
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, StringConstraints
 
 from jobhelper.app.db.store import Database
 from jobhelper.app.errors import ApiError
+from jobhelper.app.services.files import full_path, newest_file
 from jobhelper.app.services.statuses import read_statuses
 from jobhelper.shared.logging import log_event
 from jobhelper.shared.models import Fit, FitLabel, JobNotes, Verification, utc_now, utc_text
@@ -80,6 +82,7 @@ class JobDetails(JobRow):
     fit: Fit
     notes: JobNotes
     files_state: Literal["pending", "ready", "failed"]
+    resume_path: str | None  # Where the file is now. Empty if it is not there.
     found_at: str
     events: list[JobEvent]  # The newest first.
 
@@ -108,8 +111,11 @@ def plain(text: str) -> str:
 
 
 class Jobs:
-    def __init__(self, db: Database, clock: Callable[[], datetime] = utc_now) -> None:
+    def __init__(
+        self, db: Database, files_root: Path, clock: Callable[[], datetime] = utc_now
+    ) -> None:
         self._db = db
+        self._files_root = files_root
         self._clock = clock
 
     # --- Reading --------------------------------------------------------------------------
@@ -132,7 +138,31 @@ class Jobs:
 
     def get(self, job_id: int) -> JobDetails:
         with self._db.reading() as connection:
-            return _details(connection, _find(connection, job_id))
+            return self._details(connection, _find(connection, job_id))
+
+    def saved(self, job_id: int) -> SavedJob:
+        """The job as it is, in the shape that also answers a change."""
+        with self._db.reading() as connection:
+            return self._saved(connection, job_id)
+
+    def _details(self, connection: sqlite3.Connection, row: sqlite3.Row) -> JobDetails:
+        events = connection.execute(
+            "SELECT * FROM job_events WHERE job_id = ? ORDER BY id DESC", (row["id"],)
+        )
+        file = newest_file(connection, row["id"], "resume")
+        resume = full_path(self._files_root, file["path"]) if file else None
+        return JobDetails.model_validate(
+            _row(row)
+            | {
+                "posting_text": row["description_text"],
+                "verification": json.loads(row["verification_json"]),
+                "fit": json.loads(row["fit_json"]),
+                "notes": json.loads(row["notes_json"]),
+                "resume_path": str(resume) if resume and resume.exists() else None,
+                "found_at": row["created_at"],
+                "events": [dict(event) for event in events],
+            }
+        )
 
     # --- Changing -------------------------------------------------------------------------
 
@@ -145,7 +175,7 @@ class Jobs:
                     "changed",
                     "This job was changed somewhere else. You now see the newest version.",
                     status=409,
-                    latest=_details(connection, job),
+                    latest=self._details(connection, job),
                 )
             given = change.model_dump(mode="json", exclude_unset=True, exclude={"updated_at"})
             self._save(connection, job, given, "app")
@@ -163,7 +193,7 @@ class Jobs:
     def _saved(self, connection: sqlite3.Connection, job_id: int) -> SavedJob:
         counts = connection.execute("SELECT status_id, COUNT(*) FROM jobs GROUP BY status_id")
         return SavedJob(
-            job=_details(connection, _find(connection, job_id)),
+            job=self._details(connection, _find(connection, job_id)),
             counts=dict(counts.fetchall()),
         )
 
@@ -245,23 +275,6 @@ def _find(connection: sqlite3.Connection, job_id: int) -> sqlite3.Row:
 def _row(row: sqlite3.Row) -> dict[str, Any]:
     verification = Verification.model_validate_json(row["verification_json"])
     return dict(row) | {"is_verified": verification.state == "confirmed_open"}
-
-
-def _details(connection: sqlite3.Connection, row: sqlite3.Row) -> JobDetails:
-    events = connection.execute(
-        "SELECT * FROM job_events WHERE job_id = ? ORDER BY id DESC", (row["id"],)
-    )
-    return JobDetails.model_validate(
-        _row(row)
-        | {
-            "posting_text": row["description_text"],
-            "verification": json.loads(row["verification_json"]),
-            "fit": json.loads(row["fit_json"]),
-            "notes": json.loads(row["notes_json"]),
-            "found_at": row["created_at"],
-            "events": [dict(event) for event in events],
-        }
-    )
 
 
 def _matches(row: sqlite3.Row, wanted: JobFilter) -> bool:

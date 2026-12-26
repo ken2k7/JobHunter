@@ -7,7 +7,7 @@ import sqlite3
 import sys
 import threading
 import types
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -49,6 +49,7 @@ class Window:
 
     def __init__(self) -> None:
         self.notices: list[str] = []
+        self.on_notice: Callable[[], None] = lambda: None
 
     def show(self) -> None: ...
 
@@ -57,6 +58,7 @@ class Window:
 
     def notify(self, text: str) -> None:
         self.notices.append(text)
+        self.on_notice()
 
 
 @pytest.fixture
@@ -134,11 +136,16 @@ async def test_a_search_is_sent_followed_and_imported_once(app: AppUnderTest) ->
     assert payload["preferences"] == PREFERENCES
     assert CONTACT["full_name"] not in json.dumps(payload)
 
+    states: list[Any] = []
+    window = app.state.desktop
+    assert isinstance(window, Window)
+    window.on_notice = lambda: states.extend(rows(app, "SELECT files_state FROM jobs"))
     assert await make(app).run_next()
     app.state.requests.poll()
     batch = newest(app)
     assert batch["request"]["state"] == "imported"
     assert (batch["outcome"], batch["job_count"]) == ("few", 8)
+    assert states == [{"files_state": "ready"}] * 8  # The files come before the notification.
     assert notices(app) == [
         "I found 8 good matches. I left out weaker matches instead of filling the list."
     ]
@@ -146,7 +153,7 @@ async def test_a_search_is_sent_followed_and_imported_once(app: AppUnderTest) ->
     jobs = rows(app, "SELECT * FROM jobs ORDER BY position")
     assert [job["position"] for job in jobs] == list(range(1, 9))
     assert (jobs[0]["company"], jobs[0]["fit_label"]) == ("Example Logistics", "strong")
-    assert {(job["status_id"], job["files_state"]) for job in jobs} == {("to_apply", "pending")}
+    assert {(job["status_id"], job["files_state"]) for job in jobs} == {("to_apply", "ready")}
     assert all(job["description_text"] for job in jobs)
     events = rows(app, "SELECT kind, new_value, origin FROM job_events")
     assert events == [{"kind": "created", "new_value": "to_apply", "origin": "system"}] * 8

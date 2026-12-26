@@ -24,6 +24,7 @@ app = [
     "pypdf>=6.0",
     "python-docx>=1.2.0",
     "pywebview>=6.2.1",
+    "pywin32>=312 ; sys_platform == 'win32'",
     "uvicorn>=0.58.0",
 ]
 worker = [
@@ -84,7 +85,8 @@ plugins = ["pydantic.mypy"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["extruct", "System", "System.*"] # "System" is .NET and only exists on Windows.
+# "System" is .NET. These parts of it and of pywin32 only exist on Windows.
+module = ["docxtpl", "extruct", "System", "System.*", "pythoncom", "win32com.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
