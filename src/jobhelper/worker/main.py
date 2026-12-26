@@ -18,7 +18,7 @@ from jobhelper.shared.engines.mock import SCENARIOS, MockEngine
 from jobhelper.shared.exchange import ExchangeError
 from jobhelper.shared.logging import configure_logging, log_event
 from jobhelper.shared.paths import WorkerFolders
-from jobhelper.shared.running import mark_running
+from jobhelper.shared.running import has_terminal, mark_running
 
 # Standalone mode of Dad's app and the tests take these from here.
 from jobhelper.worker.build import make_services as make_services
@@ -63,10 +63,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def tell(text: str) -> None:
     """The installed program has no terminal, so Windows shows a message box."""
-    if sys.stderr is not None:
-        sys.stderr.write(f"{text}\n")
-    elif sys.platform == "win32":
+    if sys.platform == "win32" and not has_terminal():
         ctypes.windll.user32.MessageBoxW(None, text, "Job Helper Worker", 0x40)
+    else:
+        sys.stderr.write(f"{text}\n")
 
 
 def run_sample_batch(worker: Worker) -> int:

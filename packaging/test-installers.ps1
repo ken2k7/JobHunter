@@ -88,6 +88,11 @@ $null = (Get-Process JobHelper).CloseMainWindow()
 Wait-For { -not (Get-Process JobHelper -ErrorAction SilentlyContinue) } 'the app closes'
 Confirm-That (Test-Path (Join-Path $data 'data\jobhelper.db')) 'its records are saved'
 
+$wrong = Start-Process $app -ArgumentList '--engine', 'mock' -PassThru
+Wait-For { $wrong.Refresh(); $wrong.MainWindowTitle -eq 'Job Helper' } 'a problem at the start is shown in a box'
+$null = $wrong.CloseMainWindow()
+Wait-For { $wrong.HasExited } 'the box closes'
+
 Start-Process $worker
 Wait-For { (Get-Process JobHelperWorker -ErrorAction SilentlyContinue).MainWindowTitle -match 'Job Helper Worker' } 'the worker opens'
 Stop-Process -Name JobHelperWorker

@@ -59,7 +59,8 @@ class WorkerWindow:
         webview.settings["ALLOW_FILE_URLS"] = False
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
         try:
-            screens = webview.screens  # Starts the toolkit, which can fail without a screen.
+            # Reading them starts the toolkit, which sets ``renderer`` and fails without a screen.
+            screens = list(webview.screens)
         except Exception as error:
             raise WindowError("Job Helper Worker could not open its window.") from error
         if sys.platform == "win32" and webview.renderer != "edgechromium":

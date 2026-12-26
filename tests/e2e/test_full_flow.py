@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -29,9 +30,10 @@ def heading(page: Page, name: str) -> None:
 def cells(program: Program) -> dict[str, object]:
     """The first job as Excel shows it."""
     path = program.files / "Job Tracker.xlsx"
-    if not path.exists():
+    try:  # A copy, because the app waits while another program has the file open.
+        book = load_workbook(BytesIO(path.read_bytes()))
+    except (FileNotFoundError, PermissionError):  # The app is just replacing it.
         return {}
-    book = load_workbook(path, read_only=False)
     try:
         jobs = book["Jobs"]
         names = {cell.value: cell.column for cell in jobs[HEADER]}

@@ -11,6 +11,7 @@ import pytest
 
 from jobhelper import __version__
 from jobhelper.shared.checks import check_parts
+from jobhelper.shared.running import has_terminal
 from jobhelper.worker.checks import can_read_pages
 
 ROOT = Path(__file__).parents[2]
@@ -70,3 +71,9 @@ def test_the_installer_asks_for_no_administrator() -> None:
     assert "{localappdata}\\Programs\\{#Title}" in script
     assert "MinVersion=10.0.17763" in script  # Dad's laptop has Windows 10.
     assert re.fullmatch(r"\d+\.\d+\.\d+", __version__)
+
+
+def test_an_installed_program_shows_its_messages_in_a_box(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert has_terminal()
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert not has_terminal()

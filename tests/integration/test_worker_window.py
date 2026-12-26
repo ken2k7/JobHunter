@@ -340,11 +340,12 @@ class FakeWebview:
     """Stands in for pywebview, which would open a real window."""
 
     FileDialog = SimpleNamespace(FOLDER=20)
-    renderer = "edgechromium"
+    toolkit = "edgechromium"
 
     def __init__(self) -> None:
         self.settings: dict[str, Any] = {}
-        self.screens = [object()]
+        self.renderer: str | None = None
+        self.screens = self._read_screens()
         self.options: dict[str, Any] = {}
         self.did: list[str] = []
         self.closed = threading.Event()
@@ -354,6 +355,11 @@ class FakeWebview:
         self.chosen: list[str] | None = None
         names = ("closing", "shown", "minimized", "restored", "maximized")
         self.events = SimpleNamespace(**{name: FakeEvent() for name in names})
+
+    def _read_screens(self) -> Iterator[object]:
+        """Like pywebview: only reading the screens starts the toolkit and sets ``renderer``."""
+        self.renderer = self.toolkit
+        yield object()
 
     def create_window(self, title: str, **options: Any) -> FakeWebview:
         self.options = {"title": title, **options}
@@ -544,9 +550,11 @@ def test_no_icon_stays_when_the_window_cannot_open(
     assert icons[0].removed
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Only Windows needs WebView2")
-def test_a_missing_webview_is_explained(bench: Bench, web: FakeWebview) -> None:
-    web.renderer = "mshtml"
+def test_a_missing_webview_is_explained(
+    bench: Bench, web: FakeWebview, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(desktop, "sys", SimpleNamespace(platform="win32"))
+    web.toolkit = "mshtml"
     with bench.service() as service, pytest.raises(WindowError, match="WebView2"):
         open_window(service, bench, icon=False)
 

@@ -15,6 +15,7 @@ from typing import Any, Protocol
 
 from jobhelper.app.services.settings import WindowPlace
 from jobhelper.shared.logging import log_event
+from jobhelper.shared.running import has_terminal
 
 TITLE = "Job Helper"
 DEFAULT_SIZE = (1280, 820)
@@ -308,10 +309,10 @@ def has_webview() -> bool:
 def show_message(text: str) -> None:
     """For problems before the window is open. An installed app has no terminal."""
     log_event("start_message_shown")
-    if sys.stderr is not None:
-        sys.stderr.write(f"{text}\n")
-    elif sys.platform == "win32":
+    if sys.platform == "win32" and not has_terminal():
         ctypes.windll.user32.MessageBoxW(None, text, TITLE, 0x40)  # Information icon.
+    else:
+        sys.stderr.write(f"{text}\n")
 
 
 def ask_yes_no(question: str) -> bool:
