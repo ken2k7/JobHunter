@@ -410,3 +410,12 @@ A company that uses a switched-off system is shown as "needs manual check".
   app asks before it saves them.
 - Both programs read model names and prices from `config/app.default.toml`. The limit of the worker
   is 0 QAR in `config/worker.default.toml`.
+
+## 2026-12-26: Codex engine
+
+- The option list of Section 12.3 was accepted by Codex CLI 0.180.0 without a sign-in. Only the
+  optional `--model` and `--effort` were added. A successful answer still needs the Helper's login.
+- A Codex that is signed in with an API key counts as not signed in, because that could cost money.
+- Without internet, Codex keeps trying. So a missing connection can look like a timeout.
+- "Not installed" is also shown when Node.js is missing or when Codex is too old for these options.
+- If `codex` is a `.cmd` file, folder names with `& | < > ^ % "` are refused.
