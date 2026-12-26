@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import os
 import sys
 import time
 from pathlib import Path
@@ -28,6 +29,11 @@ class Instance:
         """The same, but the worker should save its place and stop."""
         return self._folder / "quit"
 
+    @property
+    def _number(self) -> Path:
+        """The process of the worker that is open."""
+        return self._folder / "process"
+
     def acquire(self) -> bool:
         self._folder.mkdir(parents=True, exist_ok=True)
         handle = (self._folder / "running.lock").open("ab")
@@ -39,6 +45,7 @@ class Instance:
         self._lock = handle
         self._request.unlink(missing_ok=True)
         self._farewell.unlink(missing_ok=True)
+        self._number.write_text(str(os.getpid()), encoding="ascii")
         return True
 
     def release(self) -> None:
@@ -64,14 +71,23 @@ class Instance:
     def stop_first(self, seconds: float = 30) -> bool:
         """Before an update or before all data is deleted. ``True`` when no worker is left."""
         limit = time.monotonic() + seconds
+        process: int | None = None
         while not self.acquire():
+            process = process or self._read_number()
             if time.monotonic() > limit:
                 self._farewell.unlink(missing_ok=True)
                 return False
             self._farewell.touch()
             time.sleep(0.2)
         self.release()
-        return True
+        # It gives up its place a moment before it ends, and until then its files are in use.
+        return process is None or _has_ended(process, max(limit - time.monotonic(), 1))
+
+    def _read_number(self) -> int | None:
+        try:
+            return int(self._number.read_text(encoding="ascii"))
+        except (OSError, ValueError):
+            return None
 
     def is_asked_to_show(self) -> bool:
         """The open window looks here about twice a second."""
@@ -98,12 +114,29 @@ def _allow_to_come_forward() -> None:
 if sys.platform == "win32":
     import msvcrt
 
+    def _has_ended(process: int, seconds: float) -> bool:
+        if process == os.getpid():
+            return True
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        handle = kernel.OpenProcess(0x00100000, False, process)  # Only the right to wait.
+        if not handle:
+            return True
+        try:
+            waited = kernel.WaitForSingleObject(ctypes.c_void_p(handle), int(seconds * 1000))
+            return bool(waited == 0)
+        finally:
+            kernel.CloseHandle(ctypes.c_void_p(handle))
+
     def _lock(handle: IO[bytes]) -> None:
         handle.seek(0)
         msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
 
 else:
     import fcntl
+
+    def _has_ended(process: int, seconds: float) -> bool:
+        return True  # Other systems can replace and delete files that are in use.
 
     def _lock(handle: IO[bytes]) -> None:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
