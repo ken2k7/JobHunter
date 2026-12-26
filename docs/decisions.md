@@ -419,3 +419,15 @@ A company that uses a switched-off system is shown as "needs manual check".
 - Without internet, Codex keeps trying. So a missing connection can look like a timeout.
 - "Not installed" is also shown when Node.js is missing or when Codex is too old for these options.
 - If `codex` is a `.cmd` file, folder names with `& | < > ^ % "` are refused.
+
+## 2026-12-26: Gemini engine
+
+- A research task first tries search and the answer structure in one call. If Google refuses that,
+  the engine makes one search call and one call that puts the result into the structure.
+- Google charges for every search query and does not let the app limit them. So each research call
+  reserves, and counts, at least ten searches. The real cost can be lower.
+- Chat answers get 2,048 more tokens than the visible limit, because Gemini counts its thinking as
+  output. Without them a short answer could stay empty.
+- The connection test only lists the models of a key, which costs nothing.
+- Google's free tier has no search (checked on 2026-12-26). So the free tier is enough for the chat,
+  but not for Gemini as the backup research engine.
