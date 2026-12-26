@@ -86,6 +86,8 @@ class FakeDesktop:
     def choose_folder(self) -> Path | None:
         return None
 
+    def notify(self, text: str) -> None: ...
+
 
 @pytest.fixture
 def fake_desktop(monkeypatch: pytest.MonkeyPatch) -> None:

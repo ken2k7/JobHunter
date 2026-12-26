@@ -8,6 +8,8 @@ type Props = {
   title: string;
   text: string;
   confirm: string;
+  /** Words for "change nothing", when "Cancel" could be misunderstood. */
+  keep?: string;
   danger?: boolean;
   busy?: boolean;
   open: boolean;
@@ -34,7 +36,7 @@ export function ConfirmDialog(props: Props) {
           <Radix.Description>{props.text}</Radix.Description>
           {props.children}
           <div className="dialog-actions">
-            <Button onClick={props.onClose}>{copy.cancel}</Button>
+            <Button onClick={props.onClose}>{props.keep ?? copy.cancel}</Button>
             <Button
               kind={props.danger ? "danger" : "primary"}
               busy={props.busy ?? false}

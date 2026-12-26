@@ -18,6 +18,8 @@ Topic = Literal[
     "preferences",
     "employers",
     "requests",
+    "batches",
+    "jobs",
     "open",  # Show another screen, for example after a link was clicked.
 ]
 WAITING_EVENTS = 100

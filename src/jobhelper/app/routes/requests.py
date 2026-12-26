@@ -13,3 +13,8 @@ router = APIRouter(prefix="/requests")
 @router.post("/{request_id}/cancel")
 def cancel_request(request_id: str, state: State) -> RequestInfo:
     return state.requests.cancel(request_id)
+
+
+@router.post("/{request_id}/retry")
+def retry_request(request_id: str, state: State) -> RequestInfo:
+    return state.requests.retry(request_id)

@@ -10,6 +10,7 @@ from fastapi.sse import EventSourceResponse
 from pydantic import BaseModel
 
 from jobhelper import __version__
+from jobhelper.app.errors import ApiError
 from jobhelper.app.events import AppEvent
 from jobhelper.app.services.connection import HelperState
 from jobhelper.app.services.settings import SetupStep, TextSize
@@ -51,6 +52,15 @@ def session(state: State) -> SessionInfo:
         helper_name=settings.helper_name,
         helper_state=state.connection.state(),
     )
+
+
+@router.post("/look-around")
+def look_around(state: State) -> Health:
+    """Sample jobs open in a window of their own."""
+    if state.sample_data:
+        raise ApiError("already_sample", "These are already sample jobs.", status=409)
+    state.open_tour()
+    return Health()
 
 
 @router.get("/events", response_class=EventSourceResponse)

@@ -38,6 +38,7 @@ export const request: Schema["RequestInfo"] = {
   error_code: null,
   error_message: null,
   created_at: "2026-12-25T10:00:00Z",
+  started_at: null,
   finished_at: null,
 };
 
@@ -47,4 +48,15 @@ export const noProfile: Schema["ProfileInfo"] = {
   approved: null,
   questions: [],
   request: null,
+};
+
+export const batch: Schema["BatchInfo"] = {
+  id: 1,
+  local_date: "2026-12-25",
+  day_number: 1,
+  created_at: "2026-12-25T10:00:00Z",
+  outcome: "running",
+  job_count: 0,
+  websites_failed: false,
+  request: { ...request, type: "batch" },
 };

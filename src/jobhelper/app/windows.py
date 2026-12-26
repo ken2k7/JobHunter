@@ -5,7 +5,7 @@ from __future__ import annotations
 import ctypes
 import sys
 import threading
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -31,6 +31,8 @@ class Desktop(Protocol):
     def show(self) -> None: ...
 
     def choose_folder(self) -> Path | None: ...
+
+    def notify(self, text: str) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,47 @@ class PlaceKeeper:
         return self.normal.model_copy(update={"maximized": self.maximized})
 
 
+class Notice:
+    """A Windows notification, made with the toolkit that pywebview already uses.
+
+    Its icon stays beside the clock until Dad opens the app, so a missed message is not lost.
+    """
+
+    def __init__(self, window: Any, open_app: Callable[[], None]) -> None:
+        self._window = window
+        self._open_app = open_app
+        self._icon: Any = None
+
+    def show(self, text: str) -> None:
+        from System import Action  # The form's own thread must do this.
+
+        self._window.native.BeginInvoke(Action(lambda: self._show(text)))
+
+    def _show(self, text: str) -> None:
+        from System.Drawing import SystemIcons
+        from System.Windows.Forms import NotifyIcon, ToolTipIcon
+
+        if self._icon is None:
+            self._icon = NotifyIcon()
+            self._icon.Icon = self._window.native.Icon or SystemIcons.Application
+            self._icon.Text = TITLE
+            self._icon.BalloonTipClicked += self._clicked
+            self._icon.Click += self._clicked
+        self._icon.Visible = True
+        self._icon.ShowBalloonTip(10_000, TITLE, text, ToolTipIcon.Info)
+
+    def _clicked(self, *_: Any) -> None:
+        self._icon.Visible = False
+        # Not on the form's thread, which would wait for itself.
+        threading.Thread(target=self._open_app, name="notice", daemon=True).start()
+
+    def remove(self) -> None:
+        """Windows would keep showing the icon of an app that has stopped."""
+        if self._icon is not None:
+            self._icon.Dispose()
+            self._icon = None
+
+
 class DesktopWindow:
     """The main window. ``run`` returns when Dad closes it."""
 
@@ -125,6 +168,7 @@ class DesktopWindow:
         if window is None:
             raise WindowError("Job Helper could not open its window.")
         self._window: Any = window
+        self._notice = Notice(window, self.show)
         self._connect_events()
 
     def _connect_events(self) -> None:
@@ -140,6 +184,7 @@ class DesktopWindow:
         events.maximized += lambda: keeper.changed_state(maximized=True)
         events.minimized += lambda: keeper.changed_state(minimized=True)
         events.restored += lambda: keeper.changed_state()
+        events.closing += self._notice.remove
 
     def run(self) -> WindowPlace | None:
         """Blocks on the main thread. Returns where the window was."""
@@ -153,6 +198,14 @@ class DesktopWindow:
 
     def close(self) -> None:
         self._window.destroy()
+
+    def notify(self, text: str) -> None:
+        if sys.platform != "win32":
+            return
+        try:
+            self._notice.show(text)
+        except Exception as error:  # The jobs screen shows the same words.
+            log_event("notification_failed", error=error)
 
     def choose_folder(self) -> Path | None:
         chosen = self._window.create_file_dialog(self._webview.FileDialog.FOLDER)

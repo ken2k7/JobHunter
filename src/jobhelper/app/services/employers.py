@@ -104,6 +104,7 @@ class Employers:
         self._requests = requests
         self._events = events
         requests.importers["employer_list"] = self._import
+        requests.restarts["employer_list"] = self._ask
 
     def all(self) -> list[Employer]:
         with self._db.reading() as connection:
@@ -164,10 +165,14 @@ class Employers:
     # --- A list from the AI ---------------------------------------------------------------
 
     def find_more(self) -> EmployersInfo:
+        self._ask()
+        return self.info()
+
+    def _ask(self) -> RequestInfo:
         profile = self._profiles.info().approved
         if profile is None:
             raise ApiError("no_approved_profile", "Please approve your profile first.", status=409)
-        self._requests.start(
+        return self._requests.start(
             "employer_list",
             EmployerListPayload(
                 profile=profile.data,
@@ -175,7 +180,6 @@ class Employers:
                 known_employers=[employer.name for employer in self.all()],
             ),
         )
-        return self.info()
 
     def _import(self, connection: sqlite3.Connection, _: str, package: ResultPackage) -> None:
         """Add only new companies. Dad's own entries and choices never change."""

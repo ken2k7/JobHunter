@@ -14,6 +14,7 @@ export const keys = {
   contact: ["contact"],
   preferences: ["preferences"],
   employers: ["employers"],
+  batches: ["batches"],
 } as const;
 
 export function newQueryClient(): QueryClient {
@@ -54,6 +55,10 @@ export function usePreferences() {
 
 export function useEmployers() {
   return useQuery({ queryKey: keys.employers, queryFn: () => api("get", "/api/employers") });
+}
+
+export function useBatches() {
+  return useQuery({ queryKey: keys.batches, queryFn: () => api("get", "/api/batches") });
 }
 
 /** The exact text that would be sent. It changes with the resume and the contact details. */

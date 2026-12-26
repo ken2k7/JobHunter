@@ -216,8 +216,7 @@ A company that uses a switched-off system is shown as "needs manual check".
 - Neither laptop creates the shared folder itself. An empty new folder would hide that the
   real one has moved.
 - Old `.doc` files and scans are refused with a sentence that says what to do.
-- Until later commits, setup has no key field for AI chat, and the last step opens the job
-  list. "Find new jobs" and "Look around with sample jobs" need batches (commit 24).
+- Until commit 36, setup has no key field for AI chat.
 
 ## 2026-12-26: preferences and companies
 
@@ -235,3 +234,23 @@ A company that uses a switched-off system is shown as "needs manual check".
   jobs are under "More choices", so the form stays short.
 - Autosave keeps a change that could not be saved. "Try again", "Approve" and leaving the
   screen send it again. Before this, the change was lost after a failed save.
+
+## 2026-12-26: searches
+
+- A search gets its number for the day when it starts. A cancelled or failed search keeps its
+  number, so the first folder of a day can be "Batch 02".
+- "New" means new to Dad: the import skips a job if its fingerprint, or its address from an
+  earlier search, is already saved. The old job keeps its status and notes.
+- An old address that looks like a contact detail is not sent with the known jobs, because the
+  privacy guard would stop every later search. The import still recognizes that job.
+- "I left out weaker matches" is only said when that is true. Otherwise the message is
+  "8 new jobs are ready.", also when Dad asked for more.
+- The app shows the Windows notification while it is open. If it was closed, the result is
+  imported at the next start and the jobs screen says it (Section 17.8, last point).
+- The notification uses the Windows toolkit that pywebview already loads, so no new library is
+  needed. It could not be tried on the development computer, which is a Mac.
+- The message about the last search stays until Dad closes it, also after a restart.
+- "Look around with sample jobs" opens a second window (`--look-around`) with its own data
+  folder. Sample jobs never enter Dad's own database.
+- `POST /requests/{id}/retry` uses today's profile and preferences. For a resume it is refused,
+  because Dad has to read the text again before it is sent.

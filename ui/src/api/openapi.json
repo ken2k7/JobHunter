@@ -26,6 +26,8 @@
               "preferences",
               "employers",
               "requests",
+              "batches",
+              "jobs",
               "open"
             ],
             "title": "Topic",
@@ -36,6 +38,172 @@
           "topic"
         ],
         "title": "AppEvent",
+        "type": "object"
+      },
+      "BatchCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "found": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Found",
+            "type": "integer"
+          },
+          "open": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Open",
+            "type": "integer"
+          },
+          "removed": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Removed",
+            "type": "object"
+          },
+          "selected": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Selected",
+            "type": "integer"
+          },
+          "unique": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Unique",
+            "type": "integer"
+          }
+        },
+        "title": "BatchCounts",
+        "type": "object"
+      },
+      "BatchDetails": {
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/BatchInfo"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/BatchCounts"
+          },
+          "failed_sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceFailure"
+            },
+            "title": "Failed Sources",
+            "type": "array"
+          },
+          "searches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Searches",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "wanted": {
+            "title": "Wanted",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "batch",
+          "wanted",
+          "summary",
+          "counts",
+          "searches",
+          "failed_sources",
+          "warnings"
+        ],
+        "title": "BatchDetails",
+        "type": "object"
+      },
+      "BatchInfo": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "day_number": {
+            "title": "Day Number",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "job_count": {
+            "title": "Job Count",
+            "type": "integer"
+          },
+          "local_date": {
+            "title": "Local Date",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "running",
+              "ready",
+              "few",
+              "none",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/RequestInfo"
+          },
+          "websites_failed": {
+            "title": "Websites Failed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "local_date",
+          "day_number",
+          "created_at",
+          "outcome",
+          "job_count",
+          "websites_failed",
+          "request"
+        ],
+        "title": "BatchInfo",
+        "type": "object"
+      },
+      "BatchesInfo": {
+        "properties": {
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/BatchInfo"
+            },
+            "title": "Batches",
+            "type": "array"
+          },
+          "seen_batch": {
+            "title": "Seen Batch",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batches",
+          "seen_batch"
+        ],
+        "title": "BatchesInfo",
         "type": "object"
       },
       "Certification": {
@@ -1214,6 +1382,17 @@
             ],
             "title": "Stage Number"
           },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
           "state": {
             "enum": [
               "queued",
@@ -1258,6 +1437,7 @@
           "error_code",
           "error_message",
           "created_at",
+          "started_at",
           "finished_at"
         ],
         "title": "RequestInfo",
@@ -1369,6 +1549,12 @@
             "title": "Helper Name",
             "type": "string"
           },
+          "seen_batch": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Seen Batch",
+            "type": "integer"
+          },
           "setup_complete": {
             "default": false,
             "title": "Setup Complete",
@@ -1466,6 +1652,27 @@
         ],
         "title": "Skill",
         "type": "object"
+      },
+      "SourceFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "reason"
+        ],
+        "title": "SourceFailure",
+        "type": "object"
       }
     }
   },
@@ -1475,6 +1682,99 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/batches": {
+      "get": {
+        "operationId": "read_batches",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchesInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Batches"
+      },
+      "post": {
+        "operationId": "start_batch",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchesInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Start Batch"
+      }
+    },
+    "/api/batches/{batch_id}": {
+      "get": {
+        "operationId": "read_batch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "required": true,
+            "schema": {
+              "title": "Batch Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetails"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Batch"
+      }
+    },
     "/api/contact": {
       "get": {
         "operationId": "read_contact",
@@ -1793,6 +2093,35 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/look-around": {
+      "post": {
+        "description": "Sample jobs open in a window of their own.",
+        "operationId": "look_around",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Look Around"
       }
     },
     "/api/preferences": {
@@ -2124,6 +2453,45 @@
           }
         },
         "summary": "Cancel Request"
+      }
+    },
+    "/api/requests/{request_id}/retry": {
+      "post": {
+        "operationId": "retry_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Retry Request"
       }
     },
     "/api/session": {
