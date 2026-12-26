@@ -47,6 +47,7 @@ class AppUnderTest:
         self.root = root
         self.opened: list[str] = []  # Tests never open a real browser.
         self.shown: list[Path] = []  # Nor Word or a folder window.
+        self.selected: list[Path] = []  # Files that were shown in their folder.
         self.folders = AppFolders(root / "app", root / "files")
         self.state = AppState(
             folders=self.folders,
@@ -54,6 +55,7 @@ class AppUnderTest:
             **{
                 "open_link": self._open_link,
                 "open_path": self.shown.append,
+                "show_in_folder": self.selected.append,
                 "word": PretendWord(),
                 **options,
             },

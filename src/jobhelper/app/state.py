@@ -26,7 +26,7 @@ from jobhelper.app.services.requests import Requests
 from jobhelper.app.services.settings import Settings
 from jobhelper.app.services.statuses import Statuses
 from jobhelper.app.tour import open_tour
-from jobhelper.app.windows import Desktop, open_path
+from jobhelper.app.windows import Desktop, open_path, show_in_folder
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
 
@@ -46,6 +46,7 @@ class AppState:
     open_tour: Callable[[], None] = open_tour
     open_link: Callable[[str], bool] = webbrowser.open  # Dad's normal browser.
     open_path: Callable[[Path], None] = open_path  # The program that Dad normally uses.
+    show_in_folder: Callable[[Path], None] = show_in_folder
     word: WordProgram = field(default_factory=MicrosoftWord)
     settings: Settings = field(init=False)
     connection: Connection = field(init=False)
@@ -89,6 +90,7 @@ class AppState:
             self.folders,
             self.word,
             self.open_path,
+            self.show_in_folder,
             self.clock,
         )
         self.batches = Batches(

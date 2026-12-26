@@ -15,6 +15,7 @@ export const keys = {
   preferences: ["preferences"],
   employers: ["employers"],
   batches: ["batches"],
+  files: ["files"], // New jobs and new batches both change the folders.
   jobs: ["jobs"],
   statuses: ["statuses"],
 } as const;
@@ -92,6 +93,9 @@ export function useLiveEvents(): void {
         void client.invalidateQueries();
       } else {
         void client.invalidateQueries({ queryKey: [event.topic] });
+        if (event.topic === "jobs" || event.topic === "batches") {
+          void client.invalidateQueries({ queryKey: keys.files });
+        }
       }
     };
     void listen(handle, stop.signal);

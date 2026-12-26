@@ -345,3 +345,13 @@ A company that uses a switched-off system is shown as "needs manual check".
 - `Batch summary.docx` is made after the files of all jobs, because the truth checks can add a
   message to it. A search without jobs has no folder and no summary file.
 - Both files use the styles of the resume template, so there is one design to change.
+
+## 2026-12-26: Batches and files
+
+- The list on the left shows every search, also one without jobs. Only the chosen one shows the
+  folders inside it, so a long history stays easy to read.
+- The app looks at the disk again each time the screen opens and each time Dad comes back to the
+  window, because he can move files in Windows at any time.
+- "Create it again" is offered for a missing file. The server also accepts it for a file that Dad
+  has edited: that file stays, and the new one gets " v2" (Section 7.3).
+- PDFs are not in this list, because the database does not know them (see "Word resumes").

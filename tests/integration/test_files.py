@@ -77,6 +77,7 @@ def restart(app: AppUnderTest) -> None:
         state.folders,
         state.word,
         state.open_path,
+        state.show_in_folder,
         state.clock,
     )
     again.look()
@@ -593,3 +594,123 @@ def test_notes_open_from_the_job(app: AppUnderTest) -> None:
     make(app)
     assert open_item(app, "notes").status_code == 200
     assert app.shown == [folder(app, FIRST, "Notes.docx")]
+
+
+# --- The folder view and "Create it again" ---
+
+
+def tree(app: AppUnderTest) -> Any:
+    return app.client.get("/api/files/tree").json()["batches"]
+
+
+def test_the_view_matches_the_disk(app: AppUnderTest) -> None:
+    [before] = tree(app)
+    assert (before["name"], before["files"]) == (BATCH, [])
+    assert before["jobs"][0]["name"] is None
+    make(app)
+    [batch] = tree(app)
+    on_disk = {
+        path.relative_to(folder(app)).as_posix()
+        for path in folder(app).rglob("*")
+        if path.is_file()
+    }
+    shown = {file["name"] for file in batch["files"]}
+    shown |= {f"{job['name']}/{file['name']}" for job in batch["jobs"] for file in job["files"]}
+    assert shown == on_disk
+    folder(app, FIRST, "Notes.docx").unlink()
+    [batch] = tree(app)
+    gone = [file["name"] for file in batch["jobs"][0]["files"] if not file["exists"]]
+    assert gone == ["Notes.docx"]
+
+
+def file_id(app: AppUnderTest, kind: str, job: int = 0) -> int:
+    [batch] = tree(app)
+    files = batch["files"] if kind == "batch_summary" else batch["jobs"][job]["files"]
+    return int(next(file["id"] for file in files if file["kind"] == kind))
+
+
+def test_files_open_by_number_only(app: AppUnderTest) -> None:
+    make(app)
+    number = file_id(app, "notes")
+    address = f"/api/files/{number}/open"
+    assert app.client.post(address, json={"what": "file"}).status_code == 200
+    assert app.client.post(address, json={"what": "folder"}).status_code == 200
+    assert app.shown == app.selected == [folder(app, FIRST, "Notes.docx")]
+    folder(app, FIRST, "Notes.docx").unlink()
+    answer = app.client.post(address, json={"what": "file"})
+    assert answer.json()["error"]["message"] == "This file was moved or deleted."
+    assert app.client.post("/api/files/999/open", json={"what": "file"}).status_code == 404
+    assert app.client.post(address, json={"what": "C:\\Windows"}).status_code == 422
+
+
+@pytest.mark.parametrize("kind", ["resume", "notes", "posting", "batch_summary"])
+def test_a_missing_file_comes_back(app: AppUnderTest, kind: str) -> None:
+    make(app)
+    before = saved_text(app)
+    names = {"resume": RESUME, "notes": "Notes.docx", "posting": "Posting.txt"}
+    path = folder(app, FIRST, names[kind]) if kind in names else folder(app, "Batch summary.docx")
+    path.unlink()
+    answer = app.client.post(f"/api/files/{file_id(app, kind)}/create")
+    assert answer.status_code == 200
+    assert saved_text(app) == before
+
+
+def saved_text(app: AppUnderTest) -> dict[str, str]:
+    found = {}
+    for path in folder(app).rglob("*.*"):
+        if path.suffix == ".docx":
+            found[path.name] = "\n".join(text for _, text in paragraphs(path))
+        elif path.is_file():
+            found[path.name] = path.read_text(encoding="utf-8")
+    return found
+
+
+def test_a_whole_folder_can_come_back(app: AppUnderTest) -> None:
+    make(app)
+    for path in folder(app, FIRST).iterdir():
+        path.unlink()
+    folder(app, FIRST).rmdir()
+    assert app.client.post(f"/api/files/{file_id(app, 'resume')}/create").status_code == 200
+    assert [path.name for path in folder(app, FIRST).iterdir()] == [RESUME]
+
+
+def test_a_file_that_is_there_is_not_made_again(app: AppUnderTest) -> None:
+    make(app)
+    path = folder(app, FIRST, RESUME)
+    before = path.stat().st_mtime_ns
+    app.client.post(f"/api/files/{file_id(app, 'resume')}/create")
+    assert path.stat().st_mtime_ns == before
+    assert sorted(path.name for path in folder(app, FIRST).iterdir()) == FILES
+
+
+def test_an_edited_file_stays_and_the_new_one_is_called_v2(app: AppUnderTest) -> None:
+    make(app)
+    path = folder(app, FIRST, RESUME)
+    path.write_bytes(b"Dad's own version")
+    app.client.post(f"/api/files/{file_id(app, 'resume')}/create")
+    assert path.read_bytes() == b"Dad's own version"
+    newer = path.with_name("Resume - Sam Rivera - Example Logistics v2.docx")
+    assert Document(str(newer)).paragraphs
+    assert details(app)["resume_path"] == str(newer)
+    names = [file["name"] for file in tree(app)[0]["jobs"][0]["files"]]
+    assert {path.name, newer.name} <= set(names)
+
+
+def test_a_full_disk_is_explained(app: AppUnderTest, monkeypatch: pytest.MonkeyPatch) -> None:
+    make(app)
+    folder(app, FIRST, "Notes.docx").unlink()
+
+    def full_disk(*_: Any) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(files_module, "write_atomic", full_disk)
+    answer = app.client.post(f"/api/files/{file_id(app, 'notes')}/create")
+    assert (answer.status_code, answer.json()["error"]["code"]) == (500, "not_saved")
+    assert "disk is not full" in answer.json()["error"]["message"]
+
+
+def test_the_search_page_has_a_note_on_each_job(app: AppUnderTest) -> None:
+    jobs = app.client.get("/api/batches/1").json()["jobs"]
+    assert len(jobs) == 8
+    assert jobs[0]["reason"] == "You have supervised a team of 18 across two shifts"
+    assert [job["is_verified"] for job in jobs].count(False) == 1

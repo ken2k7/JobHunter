@@ -33,7 +33,7 @@ export const routes: RouteObject[] = [
             element: <Jobs />, // The list stays as it is while a job is open beside it.
             children: [{ path: ":jobId", element: <JobPanel /> }],
           },
-          { path: "batches", element: <Batches /> },
+          { path: "batches/:batchId?/:jobId?", element: <Batches /> },
           { path: "profile/resume", element: <NewResume /> },
           {
             path: "profile",
