@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/api/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Batches */
+        get: operations["read_batches"];
+        put?: never;
+        /** Start Batch */
+        post: operations["start_batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Batch */
+        get: operations["read_batch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contact": {
         parameters: {
             query?: never;
@@ -103,6 +138,26 @@ export interface paths {
         get: operations["health"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/look-around": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look Around
+         * @description Sample jobs open in a window of their own.
+         */
+        post: operations["look_around"];
         delete?: never;
         options?: never;
         head?: never;
@@ -250,6 +305,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requests/{request_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Request */
+        post: operations["retry_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -340,7 +412,80 @@ export interface components {
              * Topic
              * @enum {string}
              */
-            topic: "everything" | "session" | "settings" | "profile" | "contact" | "preferences" | "employers" | "requests" | "open";
+            topic: "everything" | "session" | "settings" | "profile" | "contact" | "preferences" | "employers" | "requests" | "batches" | "jobs" | "open";
+        };
+        /** BatchCounts */
+        BatchCounts: {
+            /**
+             * Found
+             * @default 0
+             */
+            found?: number;
+            /**
+             * Open
+             * @default 0
+             */
+            open?: number;
+            /**
+             * Removed
+             * @default {}
+             */
+            removed?: {
+                [key: string]: number;
+            };
+            /**
+             * Selected
+             * @default 0
+             */
+            selected?: number;
+            /**
+             * Unique
+             * @default 0
+             */
+            unique?: number;
+        };
+        /** BatchDetails */
+        BatchDetails: {
+            batch: components["schemas"]["BatchInfo"];
+            counts: components["schemas"]["BatchCounts"];
+            /** Failed Sources */
+            failed_sources: components["schemas"]["SourceFailure"][];
+            /** Searches */
+            searches: string[];
+            /** Summary */
+            summary: string;
+            /** Wanted */
+            wanted: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** BatchInfo */
+        BatchInfo: {
+            /** Created At */
+            created_at: string;
+            /** Day Number */
+            day_number: number;
+            /** Id */
+            id: number;
+            /** Job Count */
+            job_count: number;
+            /** Local Date */
+            local_date: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "running" | "ready" | "few" | "none" | "partial" | "failed" | "cancelled";
+            request: components["schemas"]["RequestInfo"];
+            /** Websites Failed */
+            websites_failed: boolean;
+        };
+        /** BatchesInfo */
+        BatchesInfo: {
+            /** Batches */
+            batches: components["schemas"]["BatchInfo"][];
+            /** Seen Batch */
+            seen_batch: number;
         };
         /** Certification */
         Certification: {
@@ -757,6 +902,8 @@ export interface components {
             stage_count: number | null;
             /** Stage Number */
             stage_number: number | null;
+            /** Started At */
+            started_at: string | null;
             /**
              * State
              * @enum {string}
@@ -819,6 +966,11 @@ export interface components {
              */
             helper_name?: string;
             /**
+             * Seen Batch
+             * @default 0
+             */
+            seen_batch?: number;
+            /**
              * Setup Complete
              * @default false
              */
@@ -858,6 +1010,13 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** SourceFailure */
+        SourceFailure: {
+            /** Reason */
+            reason: string;
+            /** Source */
+            source: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -867,6 +1026,95 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    read_batches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchesInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    start_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchesInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchDetails"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     read_contact: {
         parameters: {
             query?: never;
@@ -1116,6 +1364,35 @@ export interface operations {
         };
     };
     health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    look_around: {
         parameters: {
             query?: never;
             header?: never;
@@ -1420,6 +1697,37 @@ export interface operations {
         };
     };
     cancel_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    retry_request: {
         parameters: {
             query?: never;
             header?: never;

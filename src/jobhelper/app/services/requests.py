@@ -44,10 +44,12 @@ SETTLE_FOR = timedelta(days=10)  # Shorter than the 14 days that files are kept.
 TOPICS: dict[RequestType, Topic] = {
     "profile": "profile",
     "employer_list": "employers",
-    "batch": "requests",
+    "batch": "batches",
 }
 #: Saves a result. It runs inside the transaction that also marks the request as imported.
 Importer = Callable[[sqlite3.Connection, str, ResultPackage], None]
+#: Saves more rows together with a new request, or refuses it with an ``ApiError``.
+SaveToo = Callable[[sqlite3.Connection, str], None]
 
 
 class RequestInfo(BaseModel):
@@ -63,10 +65,12 @@ class RequestInfo(BaseModel):
     error_code: str | None
     error_message: str | None
     created_at: str
+    started_at: str | None  # When the other laptop was first seen working on it.
     finished_at: str | None
 
 
 class _Progress(BaseModel):
+    started_at: str | None = None
     message: str = ""
     counts: ProgressCounts = ProgressCounts()
     warnings: list[str] = []
@@ -76,7 +80,7 @@ class _NoLongerWaitingError(Exception):
     """Dad cancelled while the result was being read."""
 
 
-def _info(row: sqlite3.Row) -> RequestInfo:
+def request_info(row: sqlite3.Row) -> RequestInfo:
     progress = _Progress.model_validate_json(row["progress_json"])
     return RequestInfo(
         id=row["id"],
@@ -91,6 +95,7 @@ def _info(row: sqlite3.Row) -> RequestInfo:
         error_code=row["error_code"],
         error_message=row["error_message"],
         created_at=row["created_at"],
+        started_at=progress.started_at,
         finished_at=row["finished_at"],
     )
 
@@ -110,6 +115,10 @@ class Requests:
         self._events = events
         self._clock = clock
         self.importers: dict[RequestType, Importer] = {}
+        #: Called after a request ended by itself, when everything is saved.
+        self.when_finished: dict[RequestType, Callable[[str], None]] = {}
+        #: Starts the same work again with today's profile and preferences.
+        self.restarts: dict[RequestType, Callable[[], RequestInfo]] = {}
         self._problem_since: dict[str, datetime] = {}
         self._settled: set[str] = set()
 
@@ -121,7 +130,7 @@ class Requests:
                 "SELECT * FROM requests WHERE type = ? ORDER BY created_at DESC, rowid DESC",
                 (kind,),
             ).fetchone()
-        return _info(row) if row else None
+        return request_info(row) if row else None
 
     def get(self, request_id: str) -> RequestInfo:
         with self._db.reading() as connection:
@@ -130,11 +139,13 @@ class Requests:
             ).fetchone()
         if row is None:
             raise ApiError("not_found", "This request doesn't exist.", status=404)
-        return _info(row)
+        return request_info(row)
 
     # --- Starting and cancelling ----------------------------------------------------------
 
-    def start(self, kind: RequestType, payload: BaseModel) -> RequestInfo:
+    def start(
+        self, kind: RequestType, payload: BaseModel, save_too: SaveToo | None = None
+    ) -> RequestInfo:
         """Save the request here and in the shared folder. Both happen, or neither."""
         exchange = self._connection.require()
         request = build_request(
@@ -153,6 +164,8 @@ class Requests:
                 "VALUES (?, ?, 'queued', ?, ?)",
                 (request.request_id, kind, now, now),
             )
+            if save_too is not None:
+                save_too(connection, request.request_id)
             try:
                 exchange.send(request)
             except OSError as error:
@@ -175,6 +188,18 @@ class Requests:
             self._changed(info.type)
         return self.get(request_id)
 
+    def retry(self, request_id: str) -> RequestInfo:
+        """The old request stays as it is. A new one takes its place."""
+        old = self.get(request_id)
+        if old.state not in ("failed", "cancelled"):
+            raise ApiError("not_finished", "Only stopped work can be started again.", status=409)
+        restart = self.restarts.get(old.type)
+        if restart is None:
+            raise ApiError(
+                "text_not_confirmed", "Please read the text again before it is sent.", status=409
+            )
+        return restart()
+
     def _finish(
         self, request_id: str, state: RequestState, code: str | None = None, message: str = ""
     ) -> bool:
@@ -192,6 +217,11 @@ class Requests:
         self._events.publish("requests")
         if TOPICS[kind] != "requests":
             self._events.publish(TOPICS[kind])
+
+    def _ended(self, kind: RequestType, request_id: str) -> None:
+        self._changed(kind)
+        if kind in self.when_finished:
+            self.when_finished[kind](request_id)
 
     # --- Following the work ---------------------------------------------------------------
 
@@ -227,7 +257,7 @@ class Requests:
         if status.state in ("failed", "cancelled"):
             self._save_status(request_id, status)
             if self._finish(request_id, status.state, status.error_code, status.message):
-                self._changed(kind)
+                self._ended(kind, request_id)
                 self._settle(exchange, request_id, status.state)
             return
         if self._save_status(request_id, status):
@@ -236,18 +266,25 @@ class Requests:
             self._take_result(exchange, request_id, kind)
 
     def _save_status(self, request_id: str, status: StatusFile) -> bool:
-        progress = _Progress(
-            message=status.message, counts=status.counts, warnings=status.warnings
-        ).model_dump_json()
         state = "running" if status.state in ("failed", "cancelled") else status.state
-        new = (state, status.stage, status.stage_number, status.stage_count, progress)
+        now = utc_text(self._clock())
         with self._db.writing() as connection:
+            row = connection.execute(
+                "SELECT progress_json FROM requests WHERE id = ?", (request_id,)
+            ).fetchone()
+            progress = _Progress(
+                started_at=_Progress.model_validate_json(row["progress_json"]).started_at or now,
+                message=status.message,
+                counts=status.counts,
+                warnings=status.warnings,
+            ).model_dump_json()
+            new = (state, status.stage, status.stage_number, status.stage_count, progress)
             changed = connection.execute(
                 "UPDATE requests SET state = ?1, stage = ?2, stage_number = ?3, "
                 "stage_count = ?4, progress_json = ?5, updated_at = ?6 "
                 "WHERE id = ?7 AND finished_at IS NULL AND (state, stage, stage_number, "
                 "stage_count, progress_json) IS NOT (?1, ?2, ?3, ?4, ?5)",
-                (*new, utc_text(self._clock()), request_id),
+                (*new, now, request_id),
             ).rowcount
         return bool(changed)
 
@@ -270,7 +307,7 @@ class Requests:
             return
         self._problem_since.pop(request_id, None)
         log_event("result_imported", request_id=request_id, type=kind)
-        self._changed(kind)
+        self._ended(kind, request_id)
         self._settle(exchange, request_id, "imported")
 
     def _import(self, request_id: str, kind: RequestType, package: ResultPackage) -> None:
@@ -297,7 +334,7 @@ class Requests:
             request_id, "failed", "bad_result", "The result could not be opened."
         ):
             log_event("result_given_up", request_id=request_id, code=code)
-            self._changed(kind)
+            self._ended(kind, request_id)
             self._settle(exchange, request_id, "failed")
 
     def _settle(self, exchange: AppExchange, request_id: str, state: RequestState) -> None:

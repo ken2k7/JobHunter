@@ -56,6 +56,46 @@ export const copy = {
     empty: 'No jobs yet. Press "Find new jobs" to start your first search.',
   },
 
+  search: {
+    title: "Finding new jobs",
+    started: "Searching has started. You can close this window; I'll let you know when it's ready.",
+    leave: "You can close this window; I'll let you know when it's ready.",
+    alreadyRunning: "A search is already running.",
+    steps: (number: number, count: number) => `Step ${String(number)} of ${String(count)}`,
+    elapsed: (minutes: number) => {
+      const hours = Math.floor(minutes / 60);
+      const rest = minutes % 60;
+      const parts = [
+        hours && (hours === 1 ? "1 hour" : `${String(hours)} hours`),
+        rest && (rest === 1 ? "1 minute" : `${String(rest)} minutes`),
+      ].filter(Boolean);
+      return `Running for ${parts.join(" ") || "less than a minute"}`;
+    },
+    counts: {
+      found: "Found",
+      unique: "Different jobs",
+      open: "Still open",
+      selected: "Good matches",
+    },
+    cancel: "Cancel",
+    cancelTitle: "Stop this search?",
+    cancelText: "Jobs from this search are not kept. Your saved jobs stay as they are.",
+    cancelConfirm: "Stop the search",
+    cancelKeep: "Keep searching",
+    ready: (count: number) =>
+      count === 1 ? "1 new job is ready." : `${String(count)} new jobs are ready.`,
+    few: (count: number) =>
+      `I found ${count === 1 ? "1 good match" : `${String(count)} good matches`}. I left out weaker matches instead of filling the list.`,
+    none: "No good matches this time. Try adding another role or location.",
+    partial: (count: number, websites: boolean) =>
+      `${count === 1 ? "1 new job is ready." : `${String(count)} jobs are ready.`} Some ${websites ? "websites could not be checked" : "work did not finish"}.`,
+    failed: "This search didn't finish. Your saved jobs are safe.",
+    closeMessage: "Close this message",
+    toProfile: "Go to my profile",
+    toLookingFor: "Say what I'm looking for",
+    toSettings: "Go to Settings",
+  },
+
   batches: {
     title: "Batches and files",
     empty: "Nothing here yet. After your first search, you will find your resumes and notes here.",
@@ -310,6 +350,8 @@ export const copy = {
       noProfile: "Your profile is not approved yet. New searches need it.",
       goToProfile: "Go to my profile",
       finish: "Go to my jobs",
+      lookAround: "Look around with sample jobs",
+      tourOpened: "The sample jobs open in a second window.",
     },
   },
 

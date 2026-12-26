@@ -17,6 +17,7 @@ from jobhelper.app.poller import Poller
 from jobhelper.app.server import LocalServer
 from jobhelper.app.standalone import LocalWorker
 from jobhelper.app.state import AppState
+from jobhelper.app.tour import OPTION, fill_tour
 from jobhelper.app.windows import DesktopWindow, WindowError, show_message
 from jobhelper.shared.config import ConfigError, load_app_config
 from jobhelper.shared.logging import configure_logging, log_event, set_private_details
@@ -31,6 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--engine", choices=["mock"], help="AI engine for standalone mode")
     parser.add_argument("--scenario", help="what the mock engine pretends")
     parser.add_argument("--data", type=Path, help="folder for all files, for development")
+    parser.add_argument(OPTION, action="store_true", help="show sample jobs, without searching")
     parser.add_argument("--open-job", type=int, help="show this job")
     parser.add_argument(
         "--no-window", action="store_true", help="print the address for a browser instead"
@@ -48,11 +50,11 @@ def read_options(argv: Sequence[str]) -> argparse.Namespace:
     return options
 
 
-def choose_folders(data: Path | None, *, sample: bool) -> AppFolders:
+def choose_folders(data: Path | None, *, sample: bool, tour: bool = False) -> AppFolders:
     """Sample data never mixes with Dad's real records or files."""
     folders = AppFolders.default()
     if data is None and sample:
-        data = folders.data_root.with_name("JobHelperSample")
+        data = folders.data_root.with_name("JobHelperTour" if tour else "JobHelperSample")
     if data is not None:
         return AppFolders(data / "app", data / "files")
     config = load_app_config(folders.config)
@@ -62,7 +64,7 @@ def choose_folders(data: Path | None, *, sample: bool) -> AppFolders:
 
 
 def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance) -> None:
-    sample = options.engine == "mock"
+    sample = options.engine == "mock" or options.look_around
     db = Database(folders.database, folders.backups)
     worker: LocalWorker | None = None
     server: LocalServer | None = None
@@ -78,6 +80,8 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
             sample_data=sample,
             own_exchange=shared,
         )
+        if options.look_around:
+            fill_tour(state)
         if shared is not None:
             worker = LocalWorker(
                 shared, folders.data_root / "worker", sample=sample, scenario=options.scenario
@@ -124,7 +128,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if options.engine and options.mode != "standalone":
             raise ConfigError("Sample data needs --mode standalone.")
-        folders = choose_folders(options.data, sample=options.engine == "mock")
+        if options.look_around and options.mode != "dad":
+            raise ConfigError("--look-around does not search, so it needs no other mode.")
+        folders = choose_folders(
+            options.data,
+            sample=options.engine == "mock" or options.look_around,
+            tour=options.look_around,
+        )
         configure_logging(folders.logs, "app.log")
         instance = Instance(folders.data_root)
         if not instance.acquire():

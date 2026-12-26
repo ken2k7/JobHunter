@@ -90,6 +90,7 @@ export function openApp(path: string, replies: Record<string, Reply> = {}) {
   const server = new PretendServer({
     "GET /api/session": session,
     "GET /api/settings": settings,
+    "GET /api/batches": { batches: [], seen_batch: 0 },
     ...replies,
   });
   const router = createMemoryRouter(routes, { initialEntries: [path] });

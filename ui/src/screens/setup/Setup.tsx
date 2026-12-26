@@ -4,9 +4,11 @@ import { useNavigate } from "react-router";
 
 import { api, type Schema } from "../../api/client";
 import { keys, useProfile, useSession, useSettings } from "../../app/data";
+import { useStartSearch } from "../../app/search";
 import { Button } from "../../components/Button";
 import { FolderChoice } from "../../components/FolderChoice";
 import { Banner, ErrorBanner } from "../../components/Messages";
+import { SearchProblem } from "../../components/Search";
 import { copy } from "../../copy";
 import { resumeSteps } from "./resumeSteps";
 import { searchSteps } from "./searchSteps";
@@ -77,29 +79,58 @@ function ChatStep() {
   );
 }
 
-function ReadyStep({ goTo }: { goTo: (step: StepId) => void }) {
+function ReadyStep(props: { goTo: (step: StepId) => void; finish: () => void }) {
   const profile = useProfile();
+  const session = useSession();
+  const search = useStartSearch();
+  const tour = useMutation({ mutationFn: () => api("post", "/api/look-around") });
+  const { ready } = copy.setup;
   const isApproved = Boolean(profile.data?.approved);
   return (
     <>
-      {isApproved && <p>{copy.setup.ready.text}</p>}
+      {isApproved && <p>{ready.text}</p>}
       {profile.data && !isApproved && (
         <Banner
           kind="warning"
           action={
             <Button
               onClick={() => {
-                goTo("profile");
+                props.goTo("profile");
               }}
             >
-              {copy.setup.ready.goToProfile}
+              {ready.goToProfile}
             </Button>
           }
         >
-          {copy.setup.ready.noProfile}
+          {ready.noProfile}
         </Banner>
       )}
-      <StepActions label={copy.setup.ready.finish} />
+      {search.error && <SearchProblem error={search.error} />}
+      {tour.error && <ErrorBanner error={tour.error} />}
+      {tour.isSuccess && <Banner announce>{ready.tourOpened}</Banner>}
+      <StepActions
+        {...(isApproved
+          ? {
+              label: copy.jobs.find,
+              busy: search.isPending,
+              onNext: () => {
+                search.mutate(undefined, { onSuccess: props.finish });
+              },
+            }
+          : { label: ready.finish })}
+      >
+        {isApproved && <Button onClick={props.finish}>{ready.finish}</Button>}
+        {session.data?.sample_data === false && (
+          <Button
+            busy={tour.isPending}
+            onClick={() => {
+              tour.mutate();
+            }}
+          >
+            {ready.lookAround}
+          </Button>
+        )}
+      </StepActions>
     </>
   );
 }
@@ -114,6 +145,16 @@ export function Setup() {
     mutationFn: (change: Schema["SettingsChange"]) => api("put", "/api/settings", { body: change }),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.session }),
   });
+  const finish = () => {
+    save.mutate(
+      { setup_complete: true },
+      {
+        onSuccess: () => {
+          void navigate("/jobs");
+        },
+      },
+    );
+  };
   const goTo = (next: string) => {
     setStep(next as StepId);
     save.mutate({ setup_step: next as StepId });
@@ -124,7 +165,11 @@ export function Setup() {
     ...resumeSteps,
     ...searchSteps,
     { id: "chat", title: copy.setup.chat.title, content: <ChatStep /> },
-    { id: "ready", title: copy.setup.ready.title, content: <ReadyStep goTo={goTo} /> },
+    {
+      id: "ready",
+      title: copy.setup.ready.title,
+      content: <ReadyStep goTo={goTo} finish={finish} />,
+    },
   ];
   return (
     <main className="main setup" id="content" tabIndex={-1}>
@@ -142,21 +187,7 @@ export function Setup() {
         </div>
         {session.data?.sample_data && <Banner>{copy.sampleData}</Banner>}
         {save.error && <ErrorBanner error={save.error} />}
-        <Wizard
-          steps={steps}
-          current={step}
-          onStep={goTo}
-          onLast={() => {
-            save.mutate(
-              { setup_complete: true },
-              {
-                onSuccess: () => {
-                  void navigate("/jobs");
-                },
-              },
-            );
-          }}
-        />
+        <Wizard steps={steps} current={step} onStep={goTo} onLast={finish} />
       </div>
     </main>
   );

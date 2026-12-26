@@ -42,6 +42,7 @@ class StoredSettings(BaseModel):
     exchange_folder: str = ""
     setup_step: SetupStep = "welcome"
     setup_complete: bool = False
+    seen_batch: int = 0  # Dad closed the message about this search.
     window: WindowPlace | None = None
 
 
@@ -54,6 +55,7 @@ class SettingsChange(BaseModel):
     helper_name: HelperName = ""
     setup_step: SetupStep = "welcome"
     setup_complete: bool = False
+    seen_batch: int = Field(default=0, ge=0)
 
 
 def write_value(connection: sqlite3.Connection, key: str, value: Any) -> None:

@@ -12,6 +12,7 @@ from fastapi import Depends, Request
 
 from jobhelper.app.db.store import Database
 from jobhelper.app.events import EventHub
+from jobhelper.app.services.batches import Batches
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.employers import Employers
@@ -19,6 +20,7 @@ from jobhelper.app.services.preferences import PreferenceStore
 from jobhelper.app.services.profile import Profiles
 from jobhelper.app.services.requests import Requests
 from jobhelper.app.services.settings import Settings
+from jobhelper.app.tour import open_tour
 from jobhelper.app.windows import Desktop
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
@@ -36,6 +38,7 @@ class AppState:
     clock: Callable[[], datetime] = utc_now
     events: EventHub = field(default_factory=EventHub)
     desktop: Desktop | None = None  # ``None`` when only a browser is used.
+    open_tour: Callable[[], None] = open_tour
     settings: Settings = field(init=False)
     connection: Connection = field(init=False)
     contacts: Contacts = field(init=False)
@@ -43,6 +46,7 @@ class AppState:
     profiles: Profiles = field(init=False)
     preferences: PreferenceStore = field(init=False)
     employers: Employers = field(init=False)
+    batches: Batches = field(init=False)
 
     def __post_init__(self) -> None:
         self.settings = Settings(self.db)
@@ -61,6 +65,22 @@ class AppState:
         self.employers = Employers(
             self.db, self.contacts, self.profiles, self.preferences, self.requests, self.events
         )
+        self.batches = Batches(
+            self.db,
+            self.contacts,
+            self.profiles,
+            self.preferences,
+            self.employers,
+            self.requests,
+            self.events,
+            self.notify,
+            self.clock,
+        )
+
+    def notify(self, text: str) -> None:
+        """Only while the window is open. Otherwise the jobs screen says it at the next start."""
+        if self.desktop is not None:
+            self.desktop.notify(text)
 
 
 def _state(request: Request) -> AppState:

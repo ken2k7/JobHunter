@@ -17,7 +17,7 @@ from starlette.types import ASGIApp
 from jobhelper import __version__
 from jobhelper.app.errors import ErrorBody, add_error_handlers
 from jobhelper.app.instance import OPEN_PATH
-from jobhelper.app.routes import instance, profile, requests, search, session, settings
+from jobhelper.app.routes import batches, instance, profile, requests, search, session, settings
 from jobhelper.app.security import HOST, Access, SecurityMiddleware, new_token
 from jobhelper.app.state import AppState
 from jobhelper.shared.logging import log_event
@@ -42,7 +42,7 @@ def create_app(
     )
     app.state.jobhelper = state
     add_error_handlers(app)
-    for routes in (session, settings, profile, search, requests, instance):
+    for routes in (session, settings, profile, search, requests, batches, instance):
         app.include_router(routes.router, prefix="/api")
     _add_interface(app, interface or resource_folder("ui") / "dist", style_nonce)
     return app
