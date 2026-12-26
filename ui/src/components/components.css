@@ -1088,3 +1088,97 @@ h2 + .item {
   grid-column: 2;
   grid-row: 1 / 3;
 }
+
+/* --- Batches and files --- */
+
+.folder-view {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+@container app (min-width: 64rem) {
+  .folder-view {
+    grid-template-columns: minmax(16rem, 2fr) 3fr;
+  }
+}
+.folders ul {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+.folders ul ul {
+  margin: var(--space-1) 0 var(--space-2) var(--space-4);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--line);
+}
+.folder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.folder > svg {
+  flex: none;
+}
+.folder:hover {
+  background: var(--surface);
+}
+.folder[aria-current="page"] {
+  background: var(--surface-tint);
+  font-weight: 600;
+}
+.folder-page {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.folder-page h2 {
+  overflow-wrap: anywhere;
+}
+.files,
+.batch-jobs {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+.file {
+  display: grid;
+  gap: var(--space-2);
+  max-width: none;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.file-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.file-name > svg {
+  flex: none;
+}
+.file-missing {
+  color: var(--warning-ink);
+}
+.batch-jobs > li {
+  display: grid;
+  max-width: none;
+}
+.folder-page summary {
+  min-height: var(--target);
+  padding-block: var(--space-2);
+  cursor: pointer;
+}

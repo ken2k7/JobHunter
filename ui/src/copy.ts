@@ -250,6 +250,28 @@ export const copy = {
     name: (day: string, number: number | null) =>
       number === null ? day : `${day}, search ${String(number)}`,
     empty: "Nothing here yet. After your first search, you will find your resumes and notes here.",
+    folders: "Your folders",
+    choose: "Choose a folder on the left to see its files.",
+    jobCount: (count: number) => (count === 1 ? "1 job" : `${String(count)} jobs`),
+    noFiles: "There are no files in this folder yet.",
+    files: "Files",
+    file: "File",
+    actions: "Actions",
+    open: "Open",
+    showInFolder: "Show in folder",
+    missing: "This file was moved or deleted.",
+    create: "Create it again",
+    created: "The file is back.",
+    named: (action: string, file: string) => `${action}: ${file}`,
+    summary: "Batch summary",
+    running: "This search is still running.",
+    cancelled: "You stopped this search.",
+    notRead: "These could not be checked",
+    warnings: "Good to know",
+    searches: (count: number) =>
+      count === 1 ? "1 search was done" : `${String(count)} searches were done`,
+    jobs: "Jobs in this batch",
+    openJob: "Open this job",
   },
 
   requests: {

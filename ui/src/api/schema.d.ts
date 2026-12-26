@@ -127,6 +127,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/files/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Tree */
+        get: operations["read_tree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}/create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create File Again */
+        post: operations["create_file_again"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{file_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open File */
+        post: operations["open_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -557,6 +608,8 @@ export interface components {
             counts: components["schemas"]["BatchCounts"];
             /** Failed Sources */
             failed_sources: components["schemas"]["SourceFailure"][];
+            /** Jobs */
+            jobs: components["schemas"]["BatchJob"][];
             /** Searches */
             searches: string[];
             /** Summary */
@@ -565,6 +618,17 @@ export interface components {
             wanted: number;
             /** Warnings */
             warnings: string[];
+        };
+        /** BatchFolder */
+        BatchFolder: {
+            /** Batch Id */
+            batch_id: number;
+            /** Files */
+            files: components["schemas"]["SavedFile"][];
+            /** Jobs */
+            jobs: components["schemas"]["JobFolder"][];
+            /** Name */
+            name: string;
         };
         /** BatchInfo */
         BatchInfo: {
@@ -586,6 +650,27 @@ export interface components {
             request: components["schemas"]["RequestInfo"];
             /** Websites Failed */
             websites_failed: boolean;
+        };
+        /**
+         * BatchJob
+         * @description A brief note on one job.
+         */
+        BatchJob: {
+            /** Company */
+            company: string;
+            /**
+             * Fit Label
+             * @enum {string}
+             */
+            fit_label: "strong" | "good" | "stretch";
+            /** Id */
+            id: number;
+            /** Is Verified */
+            is_verified: boolean;
+            /** Reason */
+            reason: string;
+            /** Title */
+            title: string;
         };
         /** BatchesInfo */
         BatchesInfo: {
@@ -800,6 +885,22 @@ export interface components {
             /** Problem */
             problem: string;
         };
+        /**
+         * FileToOpen
+         * @description The file comes from the database. The interface never sends a path.
+         */
+        FileToOpen: {
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "file" | "folder";
+        };
+        /** FileTree */
+        FileTree: {
+            /** Batches */
+            batches: components["schemas"]["BatchFolder"][];
+        };
         /** Fit */
         Fit: {
             /** Check First */
@@ -922,6 +1023,19 @@ export interface components {
              * @enum {string}
              */
             origin: "app" | "excel" | "system";
+        };
+        /** JobFolder */
+        JobFolder: {
+            /** Company */
+            company: string;
+            /** Files */
+            files: components["schemas"]["SavedFile"][];
+            /** Job Id */
+            job_id: number;
+            /** Name */
+            name: string | null;
+            /** Title */
+            title: string;
         };
         /** JobList */
         JobList: {
@@ -1228,6 +1342,20 @@ export interface components {
             added_at: string;
             /** File Name */
             file_name: string;
+        };
+        /** SavedFile */
+        SavedFile: {
+            /** Exists */
+            exists: boolean;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "resume" | "notes" | "posting" | "batch_summary";
+            /** Name */
+            name: string;
         };
         /** SavedJob */
         SavedJob: {
@@ -1754,6 +1882,101 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_tree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileTree"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_file_again: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileTree"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    open_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileToOpen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileTree"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

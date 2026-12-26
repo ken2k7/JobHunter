@@ -24,9 +24,12 @@ from jobhelper.shared.exchange import ResultPackage
 from jobhelper.shared.models import (
     BatchCounts,
     BatchPayload,
+    Fit,
+    FitLabel,
     KnownJob,
     Preferences,
     SourceFailure,
+    Verification,
     utc_now,
     utc_text,
 )
@@ -53,8 +56,20 @@ class BatchesInfo(BaseModel):
     seen_batch: int  # Dad closed the message about this one.
 
 
+class BatchJob(BaseModel):
+    """A brief note on one job."""
+
+    id: int
+    title: str
+    company: str
+    fit_label: FitLabel
+    reason: str
+    is_verified: bool
+
+
 class BatchDetails(BaseModel):
     batch: BatchInfo
+    jobs: list[BatchJob]
     wanted: int
     summary: str
     counts: BatchCounts
@@ -135,9 +150,23 @@ class Batches:
             if not rows:
                 raise ApiError("not_found", "This search doesn't exist.", status=404)
             [batch] = _infos(connection, rows)
+            jobs = connection.execute(
+                "SELECT id, title, company, fit_label, fit_json, verification_json FROM jobs "
+                "WHERE batch_id = ? ORDER BY position",
+                (batch_id,),
+            ).fetchall()
         summary = StoredSummary.model_validate_json(rows[0]["summary_json"])
         return BatchDetails(
             batch=batch,
+            jobs=[
+                BatchJob(
+                    **{name: job[name] for name in ("id", "title", "company", "fit_label")},
+                    reason=next(iter(Fit.model_validate_json(job["fit_json"]).reasons), ""),
+                    is_verified=Verification.model_validate_json(job["verification_json"]).state
+                    == "confirmed_open",
+                )
+                for job in jobs
+            ],
             wanted=_wanted(rows[0]),
             summary=summary.summary,
             counts=summary.counts,

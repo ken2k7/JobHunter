@@ -229,3 +229,13 @@ def open_path(path: Path) -> None:
         os.startfile(path)  # noqa: S606 - the path comes from the database, never from outside.
     else:  # The development computer.
         subprocess.run(["/usr/bin/open", str(path)], check=True)
+
+
+def show_in_folder(path: Path) -> None:
+    """Opens the folder with this file selected."""
+    if sys.platform == "win32":
+        windows = Path(os.environ.get("SYSTEMROOT", r"C:\Windows"))
+        # It gives an error code even when all went well, so nobody waits for it.
+        subprocess.Popen([windows / "explorer.exe", "/select,", str(path)])
+    else:
+        subprocess.run(["/usr/bin/open", "-R", str(path)], check=True)

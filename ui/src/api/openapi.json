@@ -94,6 +94,13 @@
             "title": "Failed Sources",
             "type": "array"
           },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/BatchJob"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
           "searches": {
             "items": {
               "type": "string"
@@ -119,6 +126,7 @@
         },
         "required": [
           "batch",
+          "jobs",
           "wanted",
           "summary",
           "counts",
@@ -127,6 +135,40 @@
           "warnings"
         ],
         "title": "BatchDetails",
+        "type": "object"
+      },
+      "BatchFolder": {
+        "properties": {
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "integer"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SavedFile"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobFolder"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "batch_id",
+          "name",
+          "files",
+          "jobs"
+        ],
+        "title": "BatchFolder",
         "type": "object"
       },
       "BatchInfo": {
@@ -183,6 +225,50 @@
           "request"
         ],
         "title": "BatchInfo",
+        "type": "object"
+      },
+      "BatchJob": {
+        "description": "A brief note on one job.",
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "fit_label": {
+            "enum": [
+              "strong",
+              "good",
+              "stretch"
+            ],
+            "title": "Fit Label",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_verified": {
+            "title": "Is Verified",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "fit_label",
+          "reason",
+          "is_verified"
+        ],
+        "title": "BatchJob",
         "type": "object"
       },
       "BatchesInfo": {
@@ -846,6 +932,40 @@
         "title": "FieldProblem",
         "type": "object"
       },
+      "FileToOpen": {
+        "description": "The file comes from the database. The interface never sends a path.",
+        "properties": {
+          "what": {
+            "enum": [
+              "file",
+              "folder"
+            ],
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what"
+        ],
+        "title": "FileToOpen",
+        "type": "object"
+      },
+      "FileTree": {
+        "properties": {
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/BatchFolder"
+            },
+            "title": "Batches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "batches"
+        ],
+        "title": "FileTree",
+        "type": "object"
+      },
       "Fit": {
         "additionalProperties": false,
         "properties": {
@@ -1222,6 +1342,49 @@
           "created_at"
         ],
         "title": "JobEvent",
+        "type": "object"
+      },
+      "JobFolder": {
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SavedFile"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "title",
+          "company",
+          "name",
+          "files"
+        ],
+        "title": "JobFolder",
         "type": "object"
       },
       "JobList": {
@@ -2094,6 +2257,40 @@
         "title": "ResumeInfo",
         "type": "object"
       },
+      "SavedFile": {
+        "properties": {
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "resume",
+              "notes",
+              "posting",
+              "batch_summary"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "exists"
+        ],
+        "title": "SavedFile",
+        "type": "object"
+      },
       "SavedJob": {
         "properties": {
           "counts": {
@@ -2897,6 +3094,122 @@
           }
         },
         "summary": "Events"
+      }
+    },
+    "/api/files/tree": {
+      "get": {
+        "operationId": "read_tree",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileTree"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Tree"
+      }
+    },
+    "/api/files/{file_id}/create": {
+      "post": {
+        "operationId": "create_file_again",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileTree"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Create File Again"
+      }
+    },
+    "/api/files/{file_id}/open": {
+      "post": {
+        "operationId": "open_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "title": "File Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileToOpen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileTree"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Open File"
       }
     },
     "/api/health": {

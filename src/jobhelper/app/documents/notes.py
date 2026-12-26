@@ -81,14 +81,14 @@ class _Page:
         for text in texts:
             self.line(text, "List Bullet")
 
-    def link(self, label: str, url: str) -> None:
+    def link(self, label: str, url: str, style: str = "List Bullet") -> None:
         """A link that can be clicked. The addresses were checked to be normal web links."""
         from docx.opc.constants import RELATIONSHIP_TYPE
         from docx.oxml import OxmlElement
         from docx.oxml.ns import qn
         from docx.shared import RGBColor
 
-        paragraph = self._document.add_paragraph(style="List Bullet")
+        paragraph = self._document.add_paragraph(style=style)
         run = paragraph.add_run(clean(label))
         run.font.underline = True
         run.font.color.rgb = RGBColor(0x0B, 0x61, 0x53)
@@ -186,7 +186,7 @@ def make_batch_summary(facts: SummaryFacts, now: datetime) -> bytes:
         reason = sentence(job.fit.reasons[0]) if job.fit.reasons else ""
         page.line(f"{MATCHES[job.fit.label]}. {reason}")
         page.points(things_to_check(job.fit.model_copy(update={"gaps": []}), job.verification))
-        page.link("Job posting", job.posting_url)
+        page.link("Job posting", job.posting_url, "Normal")
     notices = [
         *facts.warnings,
         *(f"{source.source} {DASH} {source.reason}" for source in facts.failed_sources),

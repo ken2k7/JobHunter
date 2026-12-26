@@ -20,7 +20,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from typing import Literal
 
-from pydantic import TypeAdapter
+from pydantic import BaseModel, TypeAdapter
 
 from jobhelper.app.db.store import Database
 from jobhelper.app.documents.changes import ResumeChange, resume_changes
@@ -55,6 +55,7 @@ from jobhelper.shared.paths import (
     batch_folder_name,
     is_inside,
     job_folder_name,
+    next_version_path,
     path_length,
     resume_file_stem,
     unique_path,
@@ -105,6 +106,32 @@ class _Job:
         return self.batch.asked_at.date()
 
 
+class SavedFile(BaseModel):
+    id: int
+    kind: FileKind
+    name: str
+    exists: bool
+
+
+class JobFolder(BaseModel):
+    job_id: int
+    title: str
+    company: str
+    name: str | None  # Empty until the folder is made.
+    files: list[SavedFile]
+
+
+class BatchFolder(BaseModel):
+    batch_id: int
+    name: str
+    files: list[SavedFile]
+    jobs: list[JobFolder]
+
+
+class FileTree(BaseModel):
+    batches: list[BatchFolder]  # The newest first.
+
+
 def full_path(root: Path, saved: str) -> Path:
     """Paths are saved without the main folder, which can move, for example into OneDrive."""
     path = root.joinpath(*PurePosixPath(saved).parts)
@@ -144,6 +171,7 @@ class Files:
         folders: AppFolders,
         word: WordProgram,
         open_path: Callable[[Path], None],
+        show_in_folder: Callable[[Path], None],
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         self._db = db
@@ -152,6 +180,7 @@ class Files:
         self._folders = folders
         self._word = word
         self._open_path = open_path
+        self._show_in_folder = show_in_folder
         self._clock = clock
         self._lock = threading.Lock()
         self._next_try: datetime | None = None
@@ -209,16 +238,17 @@ class Files:
         resume = self._checked(job, contact)
         folder = self._job_folder(job)
         if self._is_missing(job, "resume"):
-            resume, data = self._fitting(job, resume, contact)
+            data = self._resume(job, resume, contact)
             stem = resume_file_stem(contact.full_name, job.company)
             self._write(job, folder, "resume", stem, ".docx", data)
         if self._is_missing(job, "notes"):
-            data = self._notes(job, resume)
-            self._write(job, folder, "notes", "Notes", ".docx", data)
+            self._write(job, folder, "notes", "Notes", ".docx", self._notes(job_id))
         if self._is_missing(job, "posting"):
             self._write(job, folder, "posting", "Posting", ".txt", _posting(job))
 
-    def _notes(self, job: _Job, resume: TailoredResume) -> bytes:
+    def _notes(self, job_id: int) -> bytes:
+        with self._db.reading() as connection:
+            job = _read_job(connection, job_id)  # The resume can be shorter now.
         facts = NoteFacts(
             company=job.company,
             title=job.title,
@@ -228,7 +258,7 @@ class Files:
             verification=job.verification,
             fit=job.fit,
             notes=job.notes,
-            changes=resume_changes(resume, job.profile, job.asked_on, job.reasons),
+            changes=resume_changes(job.resume, job.profile, job.asked_on, job.reasons),
         )
         return make_notes(facts, self._clock())
 
@@ -253,11 +283,15 @@ class Files:
                     )
         return len(rows)
 
+    def _summary(self, batch_id: int) -> bytes:
+        with self._db.reading() as connection:
+            facts = _summary_facts(connection, _read_batch(connection, batch_id))
+        return make_batch_summary(facts, self._clock())
+
     def _make_summary(self, batch_id: int) -> None:
         with self._db.reading() as connection:
             batch = _read_batch(connection, batch_id)
-            facts = _summary_facts(connection, batch)
-        data = make_batch_summary(facts, self._clock())
+        data = self._summary(batch_id)
         self._write(
             batch, self._batch_folder(batch), "batch_summary", "Batch summary", ".docx", data
         )
@@ -278,9 +312,7 @@ class Files:
                 )
         return resume
 
-    def _fitting(
-        self, job: _Job, resume: TailoredResume, contact: ContactDetails
-    ) -> tuple[TailoredResume, bytes]:
+    def _resume(self, job: _Job, resume: TailoredResume, contact: ContactDetails) -> bytes:
         """Two pages at most, if Word is there to count them. Older points go first."""
 
         def written(version: TailoredResume) -> bytes:
@@ -288,7 +320,7 @@ class Files:
 
         data = written(resume)
         if not self._word.is_installed():
-            return resume, data
+            return data
         versions = [resume]
         while (cut := shorter(versions[-1])) is not None:
             versions.append(cut)
@@ -301,19 +333,19 @@ class Files:
                     return self._word.count_pages(draft) <= MOST_PAGES
 
                 if fits(0):
-                    return resume, data
+                    return data
                 # Each version is shorter than the one before, so a few looks are enough.
                 first = bisect_left(range(len(versions)), True, lo=1, key=fits)
         except WordError:
-            return resume, data
+            return data
         removed = min(first, len(versions) - 1)
         if not removed:
-            return resume, data
+            return data
         chosen = versions[removed]
         log_event("resume_shortened", job_id=job.id, points=removed)
         with self._db.writing() as connection:
             _save_resume(connection, job.id, chosen)
-        return chosen, written(chosen)
+        return written(chosen)
 
     # --- Folders and names ----------------------------------------------------------------
 
@@ -369,7 +401,7 @@ class Files:
         data: bytes,
     ) -> None:
         """Only for a file that is missing."""
-        digest = hashlib.sha256(data).hexdigest()
+        digest = _digest(data)
         job_id, batch = (owner.id, owner.batch) if isinstance(owner, _Job) else (None, owner)
         with self._db.writing() as connection:
             row = newest_file(connection, kind, job_id=job_id, batch_id=batch.id)
@@ -391,6 +423,123 @@ class Files:
                 path = full_path(self.root, row["path"])
                 connection.execute("UPDATE files SET sha256 = ? WHERE id = ?", (digest, row["id"]))
         write_atomic(path, data)
+
+    # --- The folder view and files that are gone (Section 17.6) ----------------------------
+
+    def tree(self) -> FileTree:
+        with self._db.reading() as connection:
+            files = connection.execute("SELECT * FROM files ORDER BY id").fetchall()
+            jobs = connection.execute(
+                "SELECT id, batch_id, title, company, folder_path FROM jobs ORDER BY position"
+            ).fetchall()
+            batches = connection.execute("SELECT id FROM batches ORDER BY id DESC").fetchall()
+            known = [_read_batch(connection, row["id"]) for row in batches]
+
+        def saved(job_id: int | None, batch_id: int) -> list[SavedFile]:
+            found = []
+            for row in files:
+                if (row["job_id"], row["batch_id"]) == (job_id, batch_id):
+                    path = full_path(self.root, row["path"])
+                    found.append(
+                        SavedFile(
+                            id=row["id"], kind=row["kind"], name=path.name, exists=path.exists()
+                        )
+                    )
+            return found
+
+        return FileTree(
+            batches=[
+                BatchFolder(
+                    batch_id=batch.id,
+                    name=_last_name(batch.folder_path) or batch.name,
+                    files=saved(None, batch.id),
+                    jobs=[
+                        JobFolder(
+                            job_id=job["id"],
+                            title=job["title"],
+                            company=job["company"],
+                            name=_last_name(job["folder_path"]),
+                            files=saved(job["id"], batch.id),
+                        )
+                        for job in jobs
+                        if job["batch_id"] == batch.id
+                    ],
+                )
+                for batch in known
+            ]
+        )
+
+    def _known_file(self, file_id: int) -> sqlite3.Row:
+        with self._db.reading() as connection:
+            row: sqlite3.Row | None = connection.execute(
+                "SELECT * FROM files WHERE id = ?", (file_id,)
+            ).fetchone()
+        if row is None:
+            raise ApiError("not_found", "Job Helper doesn't know this file.", status=404)
+        return row
+
+    def open_file(self, file_id: int, *, in_folder: bool) -> None:
+        path = full_path(self.root, self._known_file(file_id)["path"])
+        if not path.exists():
+            raise ApiError("file_missing", "This file was moved or deleted.", status=404)
+        self._show(path, in_folder=in_folder)
+
+    def create_again(self, file_id: int) -> None:
+        """Puts a missing file back. A file that Dad has edited stays, and a new one gets " v2"."""
+        with self._lock:
+            row = self._known_file(file_id)
+            path = full_path(self.root, row["path"])
+            try:
+                is_edited = path.exists()
+                if is_edited and _digest(path.read_bytes()) == row["sha256"]:
+                    return
+                data = self._data_for(row)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                version = row["version"]
+                if is_edited:
+                    path, version = next_version_path(path)
+                with self._db.writing() as connection:
+                    if is_edited:
+                        connection.execute(
+                            "INSERT INTO files "
+                            "(batch_id, job_id, kind, path, sha256, version, created_at) "
+                            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            (
+                                row["batch_id"],
+                                row["job_id"],
+                                row["kind"],
+                                self._saved_path(path),
+                                _digest(data),
+                                version,
+                                utc_text(self._clock()),
+                            ),
+                        )
+                    else:
+                        connection.execute(
+                            "UPDATE files SET sha256 = ? WHERE id = ?", (_digest(data), file_id)
+                        )
+                write_atomic(path, data)
+            except OSError as error:
+                log_event("file_not_created_again", kind=row["kind"], error=error)
+                raise ApiError(
+                    "not_saved",
+                    "This file could not be saved. Check that the disk is not full.",
+                    status=500,
+                    retryable=True,
+                ) from error
+        self._events.publish("jobs")
+
+    def _data_for(self, row: sqlite3.Row) -> bytes:
+        if row["kind"] == "batch_summary":
+            return self._summary(row["batch_id"])
+        if row["kind"] == "notes":
+            return self._notes(row["job_id"])
+        with self._db.reading() as connection:
+            job = _read_job(connection, row["job_id"])
+        if row["kind"] == "posting":
+            return _posting(job)
+        contact = self._contacts.require()
+        return self._resume(job, self._checked(job, contact), contact)
 
     # --- Opening --------------------------------------------------------------------------
 
@@ -457,9 +606,9 @@ class Files:
             status=404,
         )
 
-    def _show(self, path: Path) -> None:
+    def _show(self, path: Path, *, in_folder: bool = False) -> None:
         try:
-            self._open_path(path)
+            (self._show_in_folder if in_folder else self._open_path)(path)
         except (OSError, subprocess.SubprocessError) as error:
             log_event("file_not_opened", error=error)
             raise ApiError(
@@ -467,6 +616,14 @@ class Files:
                 'This could not be opened. "Show folder" shows you where the file is.',
                 status=500,
             ) from error
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _last_name(saved: str | None) -> str | None:
+    return PurePosixPath(saved).name if saved else None
 
 
 def _new_folder(parent: Path, name: str, room: int) -> Path:
