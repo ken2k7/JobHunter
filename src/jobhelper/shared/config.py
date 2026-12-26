@@ -37,6 +37,29 @@ class SourcesConfig(Contract):
     linkedin_descriptions: bool = True
 
 
+Price = Annotated[float, Field(ge=0, le=1000)]
+
+
+class ModelPrice(Contract):
+    """US dollars for a million tokens, and for one search."""
+
+    input: Price
+    output: Price
+    search: Price = 0
+
+
+class GeminiConfig(Contract):
+    """Names and prices are here and not in the code, because Google changes them."""
+
+    chat_model: str = ""
+    low_cost_model: str = ""
+    qar_per_usd: Annotated[float, Field(gt=0, le=100)] = 3.64
+    warning_qar: Annotated[float, Field(ge=0, le=10_000)] = 15
+    stop_qar: Annotated[float, Field(ge=0, le=10_000)] = 20
+    free_tier: bool = False
+    prices: dict[str, ModelPrice] = Field(default_factory=dict)
+
+
 class WorkerConfig(Contract):
     exchange_folder: str = ""
     automatic: bool = True
@@ -45,12 +68,14 @@ class WorkerConfig(Contract):
     boards: dict[str, bool] = Field(default_factory=dict)
     adapters: dict[str, bool] = Field(default_factory=dict)
     sources: SourcesConfig = SourcesConfig()
+    gemini: GeminiConfig = GeminiConfig()
 
 
 class AppConfig(Contract):
     """Only what is needed before the database opens. The rest is changed inside the app."""
 
     files_folder: str = ""
+    gemini: GeminiConfig = GeminiConfig()
 
 
 def merge(base: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
@@ -74,7 +99,10 @@ def _read(path: Path) -> dict[str, Any]:
 def _load[ModelT: Contract](
     kind: type[ModelT], defaults: str, user_file: Path, changes: dict[str, Any] | None
 ) -> ModelT:
-    data = _read(resource_folder("config") / defaults)
+    folder = resource_folder("config")
+    # Both programs use the same model names and prices.
+    data = {"gemini": _read(folder / "app.default.toml")["gemini"]}
+    data = merge(data, _read(folder / defaults))
     data = merge(merge(data, _read(user_file)), changes or {})
     try:
         return kind.model_validate(data)

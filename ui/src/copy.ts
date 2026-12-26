@@ -302,6 +302,28 @@ export const copy = {
       unknown: "Something went wrong with the answer. Your question is saved. Please try again.",
     },
   },
+  spend: {
+    title: "AI chat",
+    used: (used: string, stop: string) =>
+      `This month the chat has used ${used} QAR of its ${stop} QAR limit.`,
+    free: (count: number) =>
+      `This month you asked ${count === 1 ? "1 question" : `${String(count)} questions`}. This chat uses Google's free service, so it costs nothing.`,
+    warning: (used: string, stop: string) =>
+      `AI chat has used ${used} QAR of its ${stop} QAR monthly limit.`,
+    stopped: "AI chat has reached its monthly limit. It starts again on the 1st.",
+    forHelper: "For Helper",
+    forHelperText: "These settings can change what the chat costs.",
+    warnAt: "Show a warning at (QAR a month)",
+    stopAt: "Stop the chat at (QAR a month)",
+    isFree: "This key uses Google's free tier, so count the use but no cost",
+    model: "AI model",
+    save: "Save changes",
+    confirmTitle: "Change the chat settings?",
+    confirmText:
+      "Wrong settings can stop the chat or make it cost more. Only change them if you know what they do.",
+    notANumber: "Type a number from 0 to 1,000.",
+    tooHigh: "The warning can't be higher than the stop.",
+  },
   excel: {
     openTracker: "Open Excel tracker",
     open: "Excel is open. I'll update the file when you close it.",

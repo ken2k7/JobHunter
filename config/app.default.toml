@@ -3,3 +3,26 @@
 
 # Where Dad's files go. Empty means "Job Helper" in the Documents folder.
 files_folder = ""
+
+[gemini]
+# The chat uses the first model. The second one is cheaper and can be chosen in Settings.
+chat_model = "gemini-4-hydrogen"
+low_cost_model = "gemini-3.5-flash-lite"
+qar_per_usd = 3.64
+# Limits for one month, in QAR. They can also be changed in Settings > AI chat.
+warning_qar = 15
+stop_qar = 20
+# true: this key is on Google's free tier. Use is counted, but costs nothing.
+free_tier = false
+
+# US dollars for a million tokens, and for one search. Confirm them on
+# https://ai.google.dev/gemini-api/docs/pricing before you use a paid key.
+[gemini.prices."gemini-4-hydrogen"]
+input = 1.50
+output = 7.50
+search = 0.014
+
+[gemini.prices."gemini-3.5-flash-lite"]
+input = 0.30
+output = 2.50
+search = 0.014

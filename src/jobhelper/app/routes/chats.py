@@ -11,6 +11,7 @@ from fastapi.sse import EventSourceResponse
 from pydantic import BaseModel
 
 from jobhelper.app.services.chat import ChatInfo, ChatPiece, NewMessage, Question
+from jobhelper.app.services.spend import SpendInfo
 from jobhelper.app.state import State
 
 router = APIRouter()
@@ -42,6 +43,11 @@ def keep_chat_on_top(wanted: OnTop, state: State) -> WindowAnswer:
     if state.desktop is None:
         return WindowAnswer(opened=False)
     return WindowAnswer(opened=state.desktop.keep_on_top(wanted.job_id, wanted.on))
+
+
+@router.get("/spend")
+def read_spending(state: State) -> SpendInfo:
+    return state.spending.info()
 
 
 @router.get("/chats/{job_id}")

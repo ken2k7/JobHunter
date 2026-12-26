@@ -26,9 +26,11 @@ from jobhelper.app.services.preferences import PreferenceStore
 from jobhelper.app.services.profile import Profiles
 from jobhelper.app.services.requests import Requests
 from jobhelper.app.services.settings import Settings
+from jobhelper.app.services.spend import Spending
 from jobhelper.app.services.statuses import Statuses
 from jobhelper.app.tour import open_tour
 from jobhelper.app.windows import Desktop, open_path, show_in_folder
+from jobhelper.shared.config import GeminiConfig
 from jobhelper.shared.engines.base import ChatEngine
 from jobhelper.shared.engines.mock import MockChatEngine
 from jobhelper.shared.models import utc_now
@@ -45,6 +47,7 @@ class AppState:
     sample_data: bool = False
     own_exchange: Path | None = None  # Standalone mode uses its own folder.
     clock: Callable[[], datetime] = utc_now
+    gemini: GeminiConfig = field(default_factory=GeminiConfig)  # Models, prices and limits.
     events: EventHub = field(default_factory=EventHub)
     desktop: Desktop | None = None  # ``None`` when only a browser is used.
     address: Callable[[str], str] | None = None  # Where a screen is, once the server runs.
@@ -66,6 +69,7 @@ class AppState:
     jobs: Jobs = field(init=False)
     statuses: Statuses = field(init=False)
     tracker: Tracker = field(init=False)
+    spending: Spending = field(init=False)
     chats: Chats = field(init=False)
 
     def __post_init__(self) -> None:
@@ -119,6 +123,7 @@ class AppState:
             self.db, self.jobs, self.statuses, self.events, self.folders.tracker, self.clock
         )
 
+        self.spending = Spending(self.db, self.settings, self.gemini, self.clock)
         self.chats = Chats(self.db, self.contacts, self.chat_engine, self.clock)
 
     def chat_engine(self) -> ChatEngine | None:

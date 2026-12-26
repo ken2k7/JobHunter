@@ -623,6 +623,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Spending */
+        get: operations["read_spending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/statuses": {
         parameters: {
             query?: never;
@@ -710,7 +727,7 @@ export interface components {
              * Topic
              * @enum {string}
              */
-            topic: "everything" | "session" | "settings" | "profile" | "contact" | "preferences" | "employers" | "requests" | "batches" | "jobs" | "excel" | "open";
+            topic: "everything" | "session" | "settings" | "profile" | "contact" | "preferences" | "employers" | "requests" | "batches" | "jobs" | "excel" | "spend" | "open";
         };
         /** BatchCounts */
         BatchCounts: {
@@ -887,6 +904,13 @@ export interface components {
              * @default
              */
             text?: string;
+        };
+        /** ChatSettings */
+        ChatSettings: {
+            /** Model */
+            model: string;
+            /** Models */
+            models: string[];
         };
         /** ChatWindow */
         ChatWindow: {
@@ -1648,6 +1672,26 @@ export interface components {
          */
         SettingsChange: {
             /**
+             * Chat Free Tier
+             * @default false
+             */
+            chat_free_tier?: boolean;
+            /**
+             * Chat Model
+             * @default
+             */
+            chat_model?: string;
+            /**
+             * Chat Stop Qar
+             * @default 0
+             */
+            chat_stop_qar?: number;
+            /**
+             * Chat Warning Qar
+             * @default 0
+             */
+            chat_warning_qar?: number;
+            /**
              * Helper Name
              * @default
              */
@@ -1677,6 +1721,7 @@ export interface components {
         };
         /** SettingsInfo */
         SettingsInfo: {
+            chat: components["schemas"]["ChatSettings"];
             connection: components["schemas"]["ConnectionInfo"];
             /** Files Folder */
             files_folder: string;
@@ -1710,6 +1755,33 @@ export interface components {
             title: string;
             /** Url */
             url: string;
+        };
+        /** SpendInfo */
+        SpendInfo: {
+            /** Input Tokens */
+            input_tokens: number;
+            /** Is Free */
+            is_free: boolean;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Questions */
+            questions: number;
+            /**
+             * Starts Again On
+             * Format: date
+             */
+            starts_again_on: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "warning" | "stopped";
+            /** Stop Qar */
+            stop_qar: number;
+            /** Used Qar */
+            used_qar: number;
+            /** Warning Qar */
+            warning_qar: number;
         };
         /** Status */
         Status: {
@@ -3155,6 +3227,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionTest"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_spending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendInfo"];
                 };
             };
             /** @description Default Response */

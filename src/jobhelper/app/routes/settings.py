@@ -13,11 +13,17 @@ from jobhelper.app.state import State
 router = APIRouter(prefix="/settings")
 
 
+class ChatSettings(BaseModel):
+    model: str
+    models: list[str]  # The ones with a known price.
+
+
 class SettingsInfo(BaseModel):
     text_size: TextSize
     helper_name: str
     files_folder: str
     connection: ConnectionInfo
+    chat: ChatSettings
 
 
 class ConnectionTest(BaseModel):
@@ -31,6 +37,7 @@ def _info(state: State) -> SettingsInfo:
         helper_name=saved.helper_name,
         files_folder=str(state.folders.files_root),
         connection=state.connection.info(),
+        chat=ChatSettings(model=state.spending.model, models=state.spending.models),
     )
 
 
@@ -41,9 +48,14 @@ def read_settings(state: State) -> SettingsInfo:
 
 @router.put("")
 def change_settings(change: SettingsChange, state: State) -> SettingsInfo:
-    state.settings.write(**change.model_dump(exclude_unset=True))
+    given = change.model_dump(exclude_unset=True)
+    state.spending.check(given.get("chat_warning_qar"), given.get("chat_stop_qar"))
+    if given.get("chat_model") not in (None, *state.spending.models):
+        raise ApiError("invalid_input", "This model isn't available.", status=422)
+    state.settings.write(**given)
     state.events.publish("settings")
     state.events.publish("session")
+    state.events.publish("spend")
     return _info(state)
 
 

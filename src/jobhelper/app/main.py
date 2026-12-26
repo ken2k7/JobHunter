@@ -81,6 +81,7 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
             mode=options.mode,
             sample_data=sample,
             own_exchange=shared,
+            gemini=load_app_config(folders.config).gemini,
         )
         if options.look_around:
             fill_tour(state)

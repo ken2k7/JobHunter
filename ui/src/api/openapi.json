@@ -29,6 +29,7 @@
               "batches",
               "jobs",
               "excel",
+              "spend",
               "open"
             ],
             "title": "Topic",
@@ -490,6 +491,27 @@
           "kind"
         ],
         "title": "ChatPiece",
+        "type": "object"
+      },
+      "ChatSettings": {
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model",
+          "models"
+        ],
+        "title": "ChatSettings",
         "type": "object"
       },
       "ChatWindow": {
@@ -2652,6 +2674,30 @@
         "additionalProperties": false,
         "description": "What the interface may change. Fields that are left out stay as they are.",
         "properties": {
+          "chat_free_tier": {
+            "default": false,
+            "title": "Chat Free Tier",
+            "type": "boolean"
+          },
+          "chat_model": {
+            "default": "",
+            "title": "Chat Model",
+            "type": "string"
+          },
+          "chat_stop_qar": {
+            "default": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Chat Stop Qar",
+            "type": "number"
+          },
+          "chat_warning_qar": {
+            "default": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Chat Warning Qar",
+            "type": "number"
+          },
           "helper_name": {
             "default": "",
             "maxLength": 40,
@@ -2702,6 +2748,9 @@
       },
       "SettingsInfo": {
         "properties": {
+          "chat": {
+            "$ref": "#/components/schemas/ChatSettings"
+          },
           "connection": {
             "$ref": "#/components/schemas/ConnectionInfo"
           },
@@ -2727,7 +2776,8 @@
           "text_size",
           "helper_name",
           "files_folder",
-          "connection"
+          "connection",
+          "chat"
         ],
         "title": "SettingsInfo",
         "type": "object"
@@ -2802,6 +2852,65 @@
           "url"
         ],
         "title": "SourceLink",
+        "type": "object"
+      },
+      "SpendInfo": {
+        "properties": {
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "is_free": {
+            "title": "Is Free",
+            "type": "boolean"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "starts_again_on": {
+            "format": "date",
+            "title": "Starts Again On",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "warning",
+              "stopped"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "stop_qar": {
+            "title": "Stop Qar",
+            "type": "number"
+          },
+          "used_qar": {
+            "title": "Used Qar",
+            "type": "number"
+          },
+          "warning_qar": {
+            "title": "Warning Qar",
+            "type": "number"
+          }
+        },
+        "required": [
+          "state",
+          "is_free",
+          "used_qar",
+          "warning_qar",
+          "stop_qar",
+          "questions",
+          "input_tokens",
+          "output_tokens",
+          "starts_again_on"
+        ],
+        "title": "SpendInfo",
         "type": "object"
       },
       "Status": {
@@ -4646,6 +4755,34 @@
           }
         },
         "summary": "Test Connections"
+      }
+    },
+    "/api/spend": {
+      "get": {
+        "operationId": "read_spending",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Spending"
       }
     },
     "/api/statuses": {

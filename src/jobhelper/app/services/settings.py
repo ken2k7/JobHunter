@@ -25,6 +25,7 @@ SetupStep = Literal[
     "chat",
     "ready",
 ]
+Money = Annotated[float, Field(ge=0, le=1000)]  # QAR for one month.
 HelperName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)]
 
 
@@ -44,6 +45,11 @@ class StoredSettings(BaseModel):
     setup_complete: bool = False
     seen_batch: int = 0  # Dad closed the message about this search.
     window: WindowPlace | None = None
+    # ``None`` means the value in config.toml.
+    chat_warning_qar: Money | None = None
+    chat_stop_qar: Money | None = None
+    chat_free_tier: bool | None = None
+    chat_model: str = ""
 
 
 class SettingsChange(BaseModel):
@@ -56,6 +62,10 @@ class SettingsChange(BaseModel):
     setup_step: SetupStep = "welcome"
     setup_complete: bool = False
     seen_batch: int = Field(default=0, ge=0)
+    chat_warning_qar: Money = 0
+    chat_stop_qar: Money = 0
+    chat_free_tier: bool = False
+    chat_model: str = ""
 
 
 def write_value(connection: sqlite3.Connection, key: str, value: Any) -> None:
