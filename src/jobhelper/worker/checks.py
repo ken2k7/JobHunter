@@ -13,18 +13,22 @@ from itertools import islice
 from pathlib import Path
 from typing import Literal
 
-from jobhelper.shared.checks import Check, check_space, check_version
-from jobhelper.shared.config import ConfigError, WorkerConfig
+from jobhelper.shared.checks import Check, check_parts, check_space, check_version
+from jobhelper.shared.config import APP_DEFAULTS, WORKER_DEFAULTS, ConfigError, WorkerConfig
 from jobhelper.shared.engines.base import AIEngine, EngineHealth
 from jobhelper.shared.exchange import ExchangeError, WorkerExchange
 from jobhelper.shared.logging import log_event
-from jobhelper.shared.paths import WorkerFolders
+from jobhelper.shared.paths import WorkerFolders, resource_folder
 from jobhelper.worker import build
 from jobhelper.worker.keys import has_gemini_key
 from jobhelper.worker.verify.browser import BROWSER_NAMES, installed_channel
 
 ENGINE_NAMES = {"mock": "Sample data", "codex": "Codex", "gemini": "Gemini"}
 ENGINE_SECONDS = 60
+_PAGE = """<html><head><script type="application/ld+json">{"@context": "https://schema.org",
+"@type": "JobPosting", "title": "Driver"}</script></head><body><main><h1>Driver</h1>
+<p>We look for a driver who knows the city and likes to work with people.</p></main>
+</body></html>"""
 FILES_LOOKED_AT = 500
 
 # Windows and macOS mark files that are still only in the cloud.
@@ -200,6 +204,26 @@ async def _check_gemini(config: WorkerConfig, engine: AIEngine | ConfigError) ->
 # --- Everything else ----------------------------------------------------------------------
 
 
+def _check_parts() -> Check:
+    modules = ["google.genai", "jobspy", "keyring", "playwright.async_api", "webview"]
+    if sys.platform == "win32":
+        modules += ["clr", "pystray"]
+    config = resource_folder("config")
+    files = [config / WORKER_DEFAULTS, config / APP_DEFAULTS, resource_folder("fixtures")]
+    check = check_parts("Job Helper Worker", modules, files)
+    if check.state == "ok" and not can_read_pages():
+        text = "Company pages cannot be read. Install Job Helper Worker again."
+        return Check(check.name, "problem", text)
+    return check
+
+
+def can_read_pages() -> bool:
+    """These libraries need files of their own, which are missed only while a page is read."""
+    from jobhelper.worker.sources.generic_page import read_posting
+
+    return read_posting(_PAGE, "https://example.com/job").title == "Driver"
+
+
 def _check_browser(channel: str | None) -> Check:
     if channel:
         return Check("Browser", "ok", f"{BROWSER_NAMES[channel]} opens pages that need it.")
@@ -229,7 +253,7 @@ async def run_checks(config: WorkerConfig, folders: WorkerFolders) -> list[Check
         except ConfigError as error:
             return error
 
-    checks = [check_version("Job Helper Worker")]
+    checks = [check_version("Job Helper Worker"), _check_parts()]
     if config.engine.name == "mock":
         text = "Sample data is on. All jobs are made up. Choose Codex for real searches."
         checks.append(Check("AI", "note", text))

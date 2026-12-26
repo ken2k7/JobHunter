@@ -6,6 +6,7 @@ They open in a second window with its own data folder, so they never mix with Da
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import uuid
@@ -37,7 +38,9 @@ def open_tour() -> None:
     """Start a second copy. If one is already open, it comes to the front instead."""
     frozen = bool(getattr(sys, "frozen", False))
     program = [sys.executable] if frozen else [sys.executable, "-m", "jobhelper.app.main"]
-    subprocess.Popen([*program, OPTION])
+    # Without this, a packaged program treats the second copy as a part of itself.
+    settings = {**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+    subprocess.Popen([*program, OPTION], env=settings)
     log_event("tour_opened")
 
 

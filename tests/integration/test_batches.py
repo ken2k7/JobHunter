@@ -533,7 +533,12 @@ def jobs_of(app: AppUnderTest) -> list[dict[str, Any]]:
 
 def test_the_second_window_is_the_same_program(monkeypatch: pytest.MonkeyPatch) -> None:
     started: list[list[str]] = []
-    monkeypatch.setattr(tour_module.subprocess, "Popen", started.append)
+
+    def start(command: list[str], env: dict[str, str]) -> None:
+        assert env["PYINSTALLER_RESET_ENVIRONMENT"] == "1"  # A program of its own.
+        started.append(command)
+
+    monkeypatch.setattr(tour_module.subprocess, "Popen", start)
     tour_module.open_tour()
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     tour_module.open_tour()

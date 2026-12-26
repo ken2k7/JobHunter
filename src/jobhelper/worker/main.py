@@ -18,6 +18,7 @@ from jobhelper.shared.engines.mock import SCENARIOS, MockEngine
 from jobhelper.shared.exchange import ExchangeError
 from jobhelper.shared.logging import configure_logging, log_event
 from jobhelper.shared.paths import WorkerFolders
+from jobhelper.shared.running import mark_running
 
 # Standalone mode of Dad's app and the tests take these from here.
 from jobhelper.worker.build import make_services as make_services
@@ -140,6 +141,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     folders = WorkerFolders(options.data) if options.data else WorkerFolders.default()
     changes = read_changes(options)
     in_terminal = options.no_window or options.once or options.sample_batch
+    mark_running("JobHelperWorkerIsOpen")
     instance = Instance(folders.root)
     try:
         configure_logging(folders.logs, "worker.log")
