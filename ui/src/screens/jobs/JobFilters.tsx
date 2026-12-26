@@ -115,7 +115,7 @@ export function JobFilters(props: { filters: Filters; matching: number; all: num
   const batches = (useBatches().data?.batches ?? []).filter((batch) => batch.job_count);
   const many = (day: string) => batches.filter((batch) => batch.local_date === day).length > 1;
   return (
-    <div className="stack">
+    <div className="stack filter-area">
       <div className="filters">
         <SearchField filters={filters} />
         <Choice

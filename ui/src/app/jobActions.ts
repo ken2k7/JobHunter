@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 
 import { api, type Schema } from "../api/client";
+import { useAskLater } from "../components/FinishQuestion";
 import { useToast } from "../components/Toast";
 import { copy } from "../copy";
 import { useSession } from "./data";
@@ -16,12 +17,16 @@ export function useJobActions(job: JobRow) {
   const { search } = useLocation();
   const toast = useToast();
   const helper = useSession().data?.helper_name ?? "";
+  const askLater = useAskLater();
   const { setStatus, shown } = useSetStatus(job);
   const open = useMutation({
     mutationFn: (what: Item) =>
       api("post", "/api/jobs/{job_id}/open", { path: { job_id: job.id }, body: { what } }),
-    onSuccess: (saved) => {
+    onSuccess: (saved, what) => {
       showSaved(client, saved.job, saved.counts);
+      if (what === "posting") {
+        askLater(saved.job);
+      }
     },
     onError: toast.error,
   });
