@@ -5,6 +5,9 @@ It only looks. A small hidden test file in each folder is deleted again.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 from jobhelper.app.db.connection import (
     DatabaseDamagedError,
     DatabaseTooNewError,
@@ -15,9 +18,9 @@ from jobhelper.app.services.chat_key import ChatTest
 from jobhelper.app.services.connection import HelperState, can_write
 from jobhelper.app.state import AppState
 from jobhelper.app.windows import has_webview
-from jobhelper.shared.checks import Check, check_space, check_version
+from jobhelper.shared.checks import Check, check_parts, check_space, check_version
 from jobhelper.shared.config import load_app_config
-from jobhelper.shared.paths import AppFolders
+from jobhelper.shared.paths import AppFolders, resource_folder
 
 _HELPER: dict[HelperState, tuple[str, str]] = {
     "not_connected": ("problem", 'Open Settings in Job Helper and press "Choose folder".'),
@@ -43,6 +46,23 @@ _CHAT = {
     "usage_exhausted": "The limit of this key is reached. Look at it in Google AI Studio.",
     "blocked_by_admin": "This Google account may not use Gemini. Use a personal account.",
 }
+
+
+def _modules() -> list[str]:
+    """Libraries that are loaded only when they are needed, so a missing one shows up late."""
+    found = ["docxtpl", "google.genai", "keyring", "openpyxl", "PIL.Image", "pypdf", "webview"]
+    if sys.platform == "win32":
+        found += ["pythoncom", "win32com.client", "win32com.shell.shell", "clr"]
+    return found
+
+
+def _files() -> list[Path]:
+    return [
+        resource_folder("ui") / "dist" / "index.html",
+        resource_folder("templates") / "resume_default.docx",
+        resource_folder("config") / "app.default.toml",
+        resource_folder("fixtures") / "sample_jobs" / "result.json",
+    ]
 
 
 def _check_chat(state: AppState, test: ChatTest | None) -> Check:
@@ -75,7 +95,7 @@ def _check_records(state: AppState) -> list[Check]:
 
 
 def run_checks(folders: AppFolders) -> list[Check]:
-    checks = [check_version("Job Helper")]
+    checks = [check_version("Job Helper"), check_parts("Job Helper", _modules(), _files())]
     if not has_webview():
         text = "Install the Microsoft Edge WebView2 Runtime. The window of Job Helper needs it."
         checks.append(Check("Window", "problem", text))

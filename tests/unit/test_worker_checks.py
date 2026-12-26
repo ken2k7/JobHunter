@@ -241,7 +241,8 @@ def test_doctor_prints_one_line_for_each_check(
     assert doctor(computer, *good) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].startswith("OK   Version: Job Helper Worker 0.")
-    assert len(lines) == 10
+    assert lines[1] == "OK   Program files: Complete."
+    assert len(lines) == 11
     computer.broken("not_signed_in")
     assert doctor(computer, *good) == 1
     [fix] = [x for x in capsys.readouterr().out.splitlines() if not x.startswith("OK")]

@@ -32,6 +32,12 @@ ENVIRONMENT = {
 RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
 
 
+def program_command(setting: str, part: str) -> list[str]:
+    """The setting names an installed program, to test that one and not the source code."""
+    installed = os.environ.get(setting)
+    return [installed] if installed else [sys.executable, "-m", f"jobhelper.{part}.main"]
+
+
 def until(condition: Callable[[], Any], seconds: float = 20, what: str = "this") -> Any:
     limit = time.monotonic() + seconds
     while True:
@@ -53,7 +59,7 @@ class Program:
         self.address = ""
 
     def start(self) -> None:
-        command = [sys.executable, "-m", "jobhelper.app.main", "--no-window"]
+        command = [*program_command("JOBHELPER_PROGRAM", "app"), "--no-window"]
         self._data.mkdir(parents=True, exist_ok=True)
         with self._errors.open("a", encoding="utf-8") as errors:
             self._process = subprocess.Popen(
@@ -118,7 +124,7 @@ def open_browser() -> Iterator[Browser]:
 @contextmanager
 def running_worker(data: Path, exchange: Path) -> Iterator[None]:
     """The other laptop: ``jobhelper-worker`` as its own program."""
-    command = [sys.executable, "-m", "jobhelper.worker.main", "--no-window", "--engine", "mock"]
+    command = [*program_command("JOBHELPER_WORKER", "worker"), "--no-window", "--engine", "mock"]
     process = subprocess.Popen(
         [*command, "--data", str(data), "--exchange", str(exchange)],
         stdin=subprocess.DEVNULL,

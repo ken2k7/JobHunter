@@ -36,6 +36,7 @@ from jobhelper.shared.logging import (
 )
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
+from jobhelper.shared.running import mark_running
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -191,6 +192,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         configure_logging(folders.logs, "app.log")
         if options.command == "doctor":
             return run_doctor(folders)
+        mark_running("JobHelperIsOpen")
         instance = Instance(folders.data_root)
         if not instance.acquire():
             if instance.hand_over(options.open_job):

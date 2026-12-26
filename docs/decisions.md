@@ -491,3 +491,17 @@ A company that uses a switched-off system is shown as "needs manual check".
 - Every screen is checked with axe (WCAG 2.2 AA) at 100%, 150% and 200% scale on a 1366 x 768 screen
   with Extra large text. The main flow is also done with only the keyboard.
 - Still to check by hand: Windows Narrator, and the windows of the installed programs.
+
+## 2026-12-26: Installers
+
+- Dad's laptop has Windows 10. The installers support version 1809 and newer. If WebView2 is missing,
+  the installer gets it from Microsoft, which needs the internet once.
+- Both programs are installed for one user in `%LOCALAPPDATA%\Programs`. No administrator is needed.
+- Removing a program keeps Dad's records, files and saved key. The question before it says so, and
+  names "Delete data" in Settings for everything else.
+- The installers are not signed, because a certificate costs money each year. Windows SmartScreen
+  therefore shows a warning, which `docs/setup-dad.md` explains. `SHA256SUMS.txt` is beside them.
+- `packaging/build.ps1` builds both on Windows. GitHub Actions runs it for version tags and by hand,
+  then `packaging/test-installers.ps1` installs, uses, updates and removes both programs.
+- `doctor` now also checks that no part of the program is missing.
+- Standalone mode is not in the installed program, because it needs the worker's libraries.

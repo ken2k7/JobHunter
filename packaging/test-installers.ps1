@@ -1,0 +1,95 @@
+# Installs both programs like a normal user, uses them, and removes them again.
+# Only for a computer without Job Helper, such as the one of GitHub Actions.
+$ErrorActionPreference = 'Stop'
+Set-Location (Split-Path $PSScriptRoot)
+
+function Confirm-That([bool] $Condition, [string] $What) {
+    if (-not $Condition) { throw "Not right: $What" }
+    Write-Host "ok  $What"
+}
+
+function Wait-For([scriptblock] $Condition, [string] $What, [int] $Seconds = 60) {
+    $limit = (Get-Date).AddSeconds($Seconds)
+    while (-not (& $Condition)) {
+        if ((Get-Date) -gt $limit) { throw "This did not happen in $Seconds seconds: $What" }
+        Start-Sleep -Milliseconds 300
+    }
+    Write-Host "ok  $What"
+}
+
+$programs = Join-Path $env:LOCALAPPDATA 'Programs'
+$menu = [Environment]::GetFolderPath('Programs')
+$documents = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Job Helper'
+$data = Join-Path $env:LOCALAPPDATA 'JobHelper'
+$link = 'HKCU:\Software\Classes\jobhelper\shell\open\command'
+$start = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$both = @(
+    @{ Title = 'Job Helper'; Program = 'JobHelper' },
+    @{ Title = 'Job Helper Worker'; Program = 'JobHelperWorker' }
+)
+Confirm-That (-not (Test-Path $data)) 'this computer has no data of Job Helper'
+
+foreach ($one in $both) {
+    $setup = (Get-ChildItem "dist\installers\$($one.Program)-Setup-*.exe" | Select-Object -First 1).FullName
+    # A "basic user" has no administrator rights, also when the account has them.
+    runas.exe /trustlevel:0x20000 "`"$setup`" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+    $folder = Join-Path $programs $one.Title
+    $exe = Join-Path $folder "$($one.Program).exe"
+    Wait-For { (Test-Path "$folder\unins000.exe") -and -not (Get-Process "$($one.Program)-Setup*" -ErrorAction SilentlyContinue) } "$($one.Title) is installed without administrator rights" 240
+    Confirm-That (Test-Path $exe) 'its program is there'
+    Confirm-That (Test-Path (Join-Path $menu "$($one.Title).lnk")) 'it is in the Start menu'
+    Confirm-That ((Get-Item $exe).VersionInfo.ProductName -eq $one.Title) 'its details have the right name'
+}
+$app = Join-Path $programs 'Job Helper\JobHelper.exe'
+$worker = Join-Path $programs 'Job Helper Worker\JobHelperWorker.exe'
+
+Write-Host '== What is inside'
+foreach ($part in 'jobspy', 'pandas', 'numpy', 'playwright') {
+    Confirm-That (-not (Test-Path (Join-Path $programs "Job Helper\_internal\$part"))) "Dad's program has no $part"
+}
+foreach ($exe in $app, $worker) {
+    $report = Join-Path $env:TEMP 'doctor.txt'
+    $done = Start-Process $exe -ArgumentList 'doctor' -RedirectStandardOutput $report -Wait -PassThru
+    Get-Content $report
+    Confirm-That ($done.ExitCode -eq 0) 'its own check finds no problem'
+    Confirm-That ([bool](Select-String -Path $report -Pattern '^OK   Program files' -Quiet)) 'all its parts are there'
+}
+
+Write-Host '== The installed programs with sample data'
+$env:JOBHELPER_PROGRAM = $app
+$env:JOBHELPER_WORKER = $worker
+uv run --no-sync pytest tests/e2e/test_accessibility.py tests/e2e/test_two_laptops.py
+Confirm-That ($LASTEXITCODE -eq 0) 'the tests with the installed programs pass'
+
+Write-Host '== The real window'
+Start-Process 'jobhelper://job/1'
+Wait-For { (Get-Process JobHelper -ErrorAction SilentlyContinue).MainWindowTitle -match 'Job Helper' } 'a link opens the window'
+Wait-For { Test-Path (Join-Path $data 'running.json') } 'the app is ready'
+Wait-For { Get-Process msedgewebview2 -ErrorAction SilentlyContinue } 'the window shows a page'
+Start-Process $app
+Start-Sleep -Seconds 5
+Confirm-That (@(Get-Process JobHelper).Count -eq 1) 'a second start uses the same window'
+$again = Start-Process (Get-ChildItem dist\installers\JobHelper-Setup-*.exe).FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait -PassThru
+Confirm-That ($again.ExitCode -ne 0) 'an update does not start while the app is open'
+$null = (Get-Process JobHelper).CloseMainWindow()
+Wait-For { -not (Get-Process JobHelper -ErrorAction SilentlyContinue) } 'the app closes'
+Confirm-That (Test-Path (Join-Path $data 'data\jobhelper.db')) 'its records are saved'
+
+Start-Process $worker
+Wait-For { (Get-Process JobHelperWorker -ErrorAction SilentlyContinue).MainWindowTitle -match 'Job Helper Worker' } 'the worker opens'
+Stop-Process -Name JobHelperWorker
+Wait-For { -not (Get-Process JobHelperWorker -ErrorAction SilentlyContinue) } 'the worker is closed'
+
+Write-Host '== Update and remove'
+$again = Start-Process (Get-ChildItem dist\installers\JobHelper-Setup-*.exe).FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait -PassThru
+Confirm-That ($again.ExitCode -eq 0) 'installing it again works'
+New-ItemProperty $start -Name JobHelperWorker -Value 'x' -Force | Out-Null
+foreach ($one in $both) {
+    $folder = Join-Path $programs $one.Title
+    Start-Process "$folder\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+    Wait-For { -not (Test-Path "$folder\$($one.Program).exe") } "$($one.Title) is removed"
+    Confirm-That (-not (Test-Path (Join-Path $menu "$($one.Title).lnk"))) 'it is not in the Start menu any more'
+}
+Confirm-That (-not (Test-Path $link)) 'its links are removed'
+Confirm-That (-not (Get-ItemProperty $start).PSObject.Properties['JobHelperWorker']) 'it does not start with Windows any more'
+Confirm-That (Test-Path (Join-Path $data 'data\jobhelper.db')) "Dad's records are still there"
