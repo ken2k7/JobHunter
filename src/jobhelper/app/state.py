@@ -15,6 +15,7 @@ from jobhelper.app.db.store import Database
 from jobhelper.app.documents.word import MicrosoftWord, WordProgram
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.batches import Batches
+from jobhelper.app.services.chat import Chats
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.employers import Employers
@@ -28,6 +29,8 @@ from jobhelper.app.services.settings import Settings
 from jobhelper.app.services.statuses import Statuses
 from jobhelper.app.tour import open_tour
 from jobhelper.app.windows import Desktop, open_path, show_in_folder
+from jobhelper.shared.engines.base import ChatEngine
+from jobhelper.shared.engines.mock import MockChatEngine
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
 
@@ -44,10 +47,12 @@ class AppState:
     clock: Callable[[], datetime] = utc_now
     events: EventHub = field(default_factory=EventHub)
     desktop: Desktop | None = None  # ``None`` when only a browser is used.
+    address: Callable[[str], str] | None = None  # Where a screen is, once the server runs.
     open_tour: Callable[[], None] = open_tour
     open_link: Callable[[str], bool] = webbrowser.open  # Dad's normal browser.
     open_path: Callable[[Path], None] = open_path  # The program that Dad normally uses.
     show_in_folder: Callable[[Path], None] = show_in_folder
+    _sample_chat: ChatEngine = field(default_factory=MockChatEngine)
     word: WordProgram = field(default_factory=MicrosoftWord)
     settings: Settings = field(init=False)
     connection: Connection = field(init=False)
@@ -61,6 +66,7 @@ class AppState:
     jobs: Jobs = field(init=False)
     statuses: Statuses = field(init=False)
     tracker: Tracker = field(init=False)
+    chats: Chats = field(init=False)
 
     def __post_init__(self) -> None:
         self.settings = Settings(self.db)
@@ -112,6 +118,12 @@ class AppState:
         self.tracker = Tracker(
             self.db, self.jobs, self.statuses, self.events, self.folders.tracker, self.clock
         )
+
+        self.chats = Chats(self.db, self.contacts, self.chat_engine, self.clock)
+
+    def chat_engine(self) -> ChatEngine | None:
+        """Sample data never calls a real AI."""
+        return self._sample_chat if self.sample_data else None
 
     def notify(self, text: str) -> None:
         """Only while the window is open. Otherwise the jobs screen says it at the next start."""

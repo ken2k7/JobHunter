@@ -376,3 +376,22 @@ A company that uses a switched-off system is shown as "needs manual check".
   for the messages and the question of Section 15.
 - Charts and pictures that Dad adds to this file are lost at the next update. The library that
   writes the file cannot keep them.
+
+## 2026-12-26: Chat window
+
+- At most 40,000 letters (about 10,000 tokens) go into one question. A posting can use 16,000 and
+  the profile 8,000 of them. A longer posting keeps the paragraphs about requirements, duties and
+  applying first.
+- Dad's own details become placeholders and are filled in again in the answer. A phone number or
+  email address of somebody else, for example a recruiter in a note, becomes "(a phone number)" or
+  "(an email address)". With the same placeholder, the answer would show Dad's own number.
+- Text that looks like a password, payment card or ID number is stopped before it is saved or sent.
+  Dad can change it, or send it anyway, because an order number can look the same.
+- Pictures are made smaller on this laptop and never saved. "Try again" uses the picture only while
+  the window is open.
+- The answer to a stopped or failed question is saved as far as it arrived.
+- `POST /windows/chat/on-top` is new, for the "Keep on top" switch. Section 16 has no address for it.
+- A chat window gets no live events. A browser keeps only six connections to one address, and six
+  open windows would block the app.
+- All chat windows close together with the main window.
+- `GET /session` also says if the chat is connected and if the app has its own windows.

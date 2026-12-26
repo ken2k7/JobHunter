@@ -38,6 +38,17 @@ export function useJobActions(job: JobRow) {
     },
     onError: toast.error,
   });
+  const openChat = useMutation({
+    mutationFn: () => api("post", "/api/windows/chat", { body: { job_id: job.id } }),
+    onSuccess: ({ opened }) => {
+      if (!opened) {
+        // In a normal browser. The same name finds the window that is already open.
+        const name = `chat-${String(job.id)}`;
+        window.open(`/windows/chat/${String(job.id)}`, name, "popup,width=480,height=720")?.focus();
+      }
+    },
+    onError: toast.error,
+  });
   const showDetails = (state?: { focus: "note" }) => {
     void navigate({ pathname: `/jobs/${String(job.id)}`, search }, { state });
   };
@@ -52,7 +63,11 @@ export function useJobActions(job: JobRow) {
       showDetails({ focus: "note" });
     },
     ask: () => {
-      toast.say(copy.jobs.noChat(helper));
+      if (session?.chat_ready) {
+        openChat.mutate();
+      } else {
+        toast.say(copy.jobs.noChat(helper));
+      }
     },
     openPosting: () => {
       open.mutate("posting");

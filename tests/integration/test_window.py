@@ -88,6 +88,11 @@ class FakeDesktop:
 
     def notify(self, text: str) -> None: ...
 
+    def open_chat(self, job_id: int, title: str, address: str) -> None: ...
+
+    def keep_on_top(self, job_id: int, on: bool) -> bool:
+        return False
+
 
 @pytest.fixture
 def fake_desktop(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -18,6 +18,7 @@ from jobhelper.shared.logging import log_event
 TITLE = "Job Helper"
 DEFAULT_SIZE = (1280, 820)
 SMALLEST_SIZE = (960, 640)
+CHAT_SIZE, SMALLEST_CHAT = (480, 720), (400, 520)
 BACKGROUND = "#F4F7F6"  # --canvas, so the window does not flash white while it loads.
 # This much of the title bar must be on a screen, or Dad could not move the window.
 VISIBLE_WIDTH, VISIBLE_HEIGHT = 160, 40
@@ -35,6 +36,10 @@ class Desktop(Protocol):
     def choose_folder(self) -> Path | None: ...
 
     def notify(self, text: str) -> None: ...
+
+    def open_chat(self, job_id: int, title: str, address: str) -> None: ...
+
+    def keep_on_top(self, job_id: int, on: bool) -> bool: ...
 
 
 @dataclass(frozen=True)
@@ -171,6 +176,9 @@ class DesktopWindow:
             raise WindowError("Job Helper could not open its window.")
         self._window: Any = window
         self._notice = Notice(window, self.show)
+        self._chats: dict[int, Any] = {}
+        self._minimized_chats: set[int] = set()
+        self._chat_lock = threading.Lock()
         self._connect_events()
 
     def _connect_events(self) -> None:
@@ -187,6 +195,8 @@ class DesktopWindow:
         events.minimized += lambda: keeper.changed_state(minimized=True)
         events.restored += lambda: keeper.changed_state()
         events.closing += self._notice.remove
+        # The app ends when the last window is gone, so the chats close with this one.
+        events.closed += self._close_chats
 
     def run(self) -> WindowPlace | None:
         """Blocks on the main thread. Returns where the window was."""
@@ -200,6 +210,55 @@ class DesktopWindow:
 
     def close(self) -> None:
         self._window.destroy()
+
+    # --- One small window for each job (Section 18.1) -----------------------------------
+
+    def open_chat(self, job_id: int, title: str, address: str) -> None:
+        with self._chat_lock:
+            window = self._chats.get(job_id)
+            if window is None:
+                self._chats[job_id] = self._new_chat(job_id, title, address)
+                return
+        if job_id in self._minimized_chats:
+            window.restore()
+        window.show()
+
+    def _new_chat(self, job_id: int, title: str, address: str) -> Any:
+        window = self._webview.create_window(
+            title,
+            address,
+            width=CHAT_SIZE[0],
+            height=CHAT_SIZE[1],
+            min_size=SMALLEST_CHAT,
+            background_color=BACKGROUND,
+            text_select=True,
+            zoomable=True,
+        )
+        if window is None:
+            raise WindowError("Job Helper could not open the chat window.")
+
+        def closed() -> None:
+            self._chats.pop(job_id, None)
+            self._minimized_chats.discard(job_id)
+
+        window.events.closed += closed
+        window.events.minimized += lambda: self._minimized_chats.add(job_id)
+        window.events.restored += lambda: self._minimized_chats.discard(job_id)
+        window.events.maximized += lambda: self._minimized_chats.discard(job_id)
+        return window
+
+    def keep_on_top(self, job_id: int, on: bool) -> bool:
+        window = self._chats.get(job_id)
+        if window is not None:
+            window.on_top = on
+        return window is not None
+
+    def _close_chats(self) -> None:
+        for window in list(self._chats.values()):
+            try:
+                window.destroy()
+            except Exception as error:  # It may be closing at this moment.
+                log_event("chat_window_not_closed", error=error)
 
     def notify(self, text: str) -> None:
         if sys.platform != "win32":

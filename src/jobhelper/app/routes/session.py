@@ -32,6 +32,8 @@ class SessionInfo(BaseModel):
     text_size: TextSize
     helper_name: str
     helper_state: HelperState
+    chat_ready: bool
+    has_window: bool  # ``False`` in a normal browser, which has no window to keep on top.
     can_make_pdf: bool  # Microsoft Word is on this laptop.
 
 
@@ -52,6 +54,8 @@ def session(state: State) -> SessionInfo:
         text_size=settings.text_size,
         helper_name=settings.helper_name,
         helper_state=state.connection.state(),
+        has_window=state.desktop is not None,
+        chat_ready=state.chats.is_connected(),
         can_make_pdf=state.word.is_installed(),
     )
 

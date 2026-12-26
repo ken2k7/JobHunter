@@ -19,6 +19,7 @@ export const keys = {
   jobs: ["jobs"],
   statuses: ["statuses"],
   excel: ["excel"],
+  chat: (jobId: number) => ["chats", jobId],
 } as const;
 
 export function newQueryClient(): QueryClient {
@@ -84,10 +85,13 @@ export function isScreen(path: string | null | undefined): path is string {
 }
 
 /** Keeps every screen up to date, and opens a job when a link outside the app is clicked. */
-export function useLiveEvents(): void {
+export function useLiveEvents(isWanted: boolean): void {
   const client = useQueryClient();
   const navigate = useNavigate();
   useEffect(() => {
+    if (!isWanted) {
+      return undefined;
+    }
     const stop = new AbortController();
     const handle = (event: AppEvent) => {
       if (event.topic === "open") {
@@ -107,5 +111,5 @@ export function useLiveEvents(): void {
     return () => {
       stop.abort();
     };
-  }, [client, navigate]);
+  }, [client, navigate, isWanted]);
 }
