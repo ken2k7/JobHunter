@@ -22,6 +22,7 @@ from jobhelper.shared.config import (
     load_worker_config,
 )
 from jobhelper.shared.engines.base import EngineError
+from jobhelper.shared.engines.gemini import GeminiChat, SpendingMeter
 from jobhelper.shared.spending import Limits, SpendGuard, Totals, Use, cost, month_start, next_month
 from tests.integration.app_tools import AppUnderTest, running_app
 
@@ -65,6 +66,11 @@ def spend(app: AppUnderTest, qar: float) -> None:
     assert UsageTable(app.state.db, app.state.clock).reserve(
         use, month_start(app.state.clock()), 10**12
     )
+
+
+def test_the_engine_accepts_the_guard(app: AppUnderTest) -> None:
+    meter: SpendingMeter = guard_of(app)
+    assert GeminiChat("key", LARGE, meter)
 
 
 def test_prices_and_limits_come_from_the_settings_file(config: GeminiConfig) -> None:
