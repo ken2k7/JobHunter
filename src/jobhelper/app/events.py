@@ -21,6 +21,7 @@ Topic = Literal[
     "batches",
     "jobs",
     "excel",
+    "spend",
     "open",  # Show another screen, for example after a link was clicked.
 ]
 WAITING_EVENTS = 100

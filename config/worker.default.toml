@@ -10,6 +10,11 @@ scenario = "success"      # Only for the mock engine.
 model = ""                # Empty means the provider's default.
 effort = ""
 
+[gemini]                  # Only used when the engine is "gemini". Prices are in app.default.toml.
+stop_qar = 0              # QAR for one month. 0 means that no paid call is made.
+warning_qar = 0
+free_tier = false
+
 [limits]
 batch_minutes = 90
 ai_calls = 60

@@ -34,6 +34,22 @@ export const settings: Schema["SettingsInfo"] = {
     folder_known: true,
     can_change: true,
   },
+  chat: {
+    model: "gemini-4-hydrogen",
+    models: ["gemini-4-hydrogen", "gemini-3.5-flash-lite"],
+  },
+};
+
+export const spend: Schema["SpendInfo"] = {
+  state: "ok",
+  is_free: false,
+  used_qar: 1.25,
+  warning_qar: 15,
+  stop_qar: 20,
+  questions: 9,
+  input_tokens: 21000,
+  output_tokens: 3000,
+  starts_again_on: "2027-01-01",
 };
 
 export const statuses: Schema["Status"][] = (
@@ -116,6 +132,7 @@ export function openApp(path: string, replies: Record<string, Reply> = {}) {
     "GET /api/batches": { batches: [], seen_batch: 0 },
     "GET /api/jobs": { jobs: [], matching: 0, next_offset: null, counts: {} },
     "GET /api/statuses": { statuses },
+    "GET /api/spend": spend,
     "GET /api/excel": { state: "ready", new_statuses: [], kept_copy: null },
     ...replies,
   });

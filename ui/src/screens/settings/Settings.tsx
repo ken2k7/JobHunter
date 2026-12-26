@@ -9,6 +9,7 @@ import { FolderChoice } from "../../components/FolderChoice";
 import { ErrorBanner, SaveNote, type SaveState } from "../../components/Messages";
 import { Page } from "../../components/Page";
 import { copy } from "../../copy";
+import { AiChat } from "./AiChat";
 import { Statuses } from "./Statuses";
 
 type Info = Schema["SettingsInfo"];
@@ -115,6 +116,7 @@ export function Settings() {
             <p>{settings.data.files_folder}</p>
           </section>
           <Statuses />
+          <AiChat settings={settings.data} />
           <Connection settings={settings.data} session={session.data} />
           <section className="section stack">
             <h2>{copy.settings.about}</h2>

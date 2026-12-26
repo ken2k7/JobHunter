@@ -395,3 +395,18 @@ A company that uses a switched-off system is shown as "needs manual check".
   open windows would block the app.
 - All chat windows close together with the main window.
 - `GET /session` also says if the chat is connected and if the app has its own windows.
+
+## 2026-12-26: Spending guard
+
+- Prices were checked on 2026-12-26 on Google's pricing page. The page gives the prices of Section
+  12.5 for both models. Thinking counts as output.
+- The highest possible cost is saved before a call, and the real use replaces it afterwards. When
+  the app stops in the middle, the higher amount stays.
+- Checking the limit and saving the estimate are one step in the database, so two chat windows
+  cannot both use the last money of a month.
+- A model without a price in `config.toml` is refused, because the limit could not be kept.
+- The chat counts as stopped when a short question no longer fits, not only at exactly 20 QAR.
+- Limits, the free-tier switch and the model can be changed in Settings > AI chat > For Helper. The
+  app asks before it saves them.
+- Both programs read model names and prices from `config/app.default.toml`. The limit of the worker
+  is 0 QAR in `config/worker.default.toml`.

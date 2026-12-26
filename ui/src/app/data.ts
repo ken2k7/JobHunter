@@ -19,6 +19,7 @@ export const keys = {
   jobs: ["jobs"],
   statuses: ["statuses"],
   excel: ["excel"],
+  spend: ["spend"],
   chat: (jobId: number) => ["chats", jobId],
 } as const;
 
@@ -72,6 +73,16 @@ export function useStatuses() {
 
 export function useExcel() {
   return useQuery({ queryKey: keys.excel, queryFn: () => api("get", "/api/excel") });
+}
+
+/** The chat windows and Settings look again after each answer or when they are opened. */
+export function useSpend() {
+  return useQuery({
+    queryKey: keys.spend,
+    queryFn: () => api("get", "/api/spend"),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+  });
 }
 
 /** The exact text that would be sent. It changes with the resume and the contact details. */

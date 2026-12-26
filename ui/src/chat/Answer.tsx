@@ -1,7 +1,7 @@
 /** One answer. It comes from an AI, so nothing in it can run or load (SPEC.md Section 18.3). */
 import { Copy } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import Markdown from "react-markdown";
+import Markdown, { type Components } from "react-markdown";
 
 import { Button } from "../components/Button";
 import { Dialog } from "../components/Dialog";
@@ -59,23 +59,26 @@ function SafeLink({ href, children }: { href?: string | undefined; children?: Re
   );
 }
 
+/** The window has its own headings. */
+const Heading = ({ children }: { children?: ReactNode }) => (
+  <p className="chat-heading">{children}</p>
+);
+
+// Made once. New ones at every drawing would close a question about a link.
+const PARTS: Components = {
+  a: ({ href, children }) => <SafeLink href={href}>{children}</SafeLink>,
+  h1: Heading,
+  h2: Heading,
+  h3: Heading,
+  h4: Heading,
+  h5: Heading,
+  h6: Heading,
+};
+
 export function AnswerText({ text }: { text: string }) {
   return (
     <div className="chat-text">
-      <Markdown
-        skipHtml
-        disallowedElements={["img"]}
-        components={{
-          a: ({ href, children }) => <SafeLink href={href}>{children}</SafeLink>,
-          // The window has its own headings.
-          h1: ({ children }) => <p className="chat-heading">{children}</p>,
-          h2: ({ children }) => <p className="chat-heading">{children}</p>,
-          h3: ({ children }) => <p className="chat-heading">{children}</p>,
-          h4: ({ children }) => <p className="chat-heading">{children}</p>,
-          h5: ({ children }) => <p className="chat-heading">{children}</p>,
-          h6: ({ children }) => <p className="chat-heading">{children}</p>,
-        }}
-      >
+      <Markdown skipHtml disallowedElements={["img"]} components={PARTS}>
         {text}
       </Markdown>
     </div>

@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 
 import { api, ApiError, type Schema } from "../api/client";
-import { keys, useSession } from "../app/data";
+import { keys, useSession, useSpend } from "../app/data";
 import { Button } from "../components/Button";
 import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { Banner, ErrorBanner } from "../components/Messages";
 import { ToastProvider, useToast } from "../components/Toast";
 import { copy } from "../copy";
+import { SpendNote } from "../screens/settings/AiChat";
 import { AnswerText, CopyButton } from "./Answer";
 import { Composer } from "./Composer";
 import { ask, encode, type Piece } from "./stream";
@@ -163,6 +164,7 @@ function useAnswer(chat: Chat) {
       setLive({ ...given.live, answer });
       const last = await finished;
       await client.refetchQueries({ queryKey: keys.chat(chat.job_id) });
+      void client.invalidateQueries({ queryKey: keys.spend });
       setLive(null);
       setProblem(last.kind === "failed" ? last.code : null);
     },
@@ -180,6 +182,7 @@ function Conversation({ chat, session }: { chat: Chat; session: Schema["SessionI
   const field = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const { error } = send;
+  const spend = useSpend().data;
   const refused = error instanceof ApiError ? error : null;
   const secret = refused?.code === "looks_private" ? refused.fields?.[0]?.problem : undefined;
   const isAnswering = live !== null || chat.is_answering;
@@ -228,6 +231,7 @@ function Conversation({ chat, session }: { chat: Chat; session: Schema["SessionI
         {!chat.is_connected && (
           <Banner kind="warning">{copy.jobs.noChat(session.helper_name)}</Banner>
         )}
+        {spend && problem !== "usage_exhausted" && <SpendNote spend={spend} />}
         <p>{words.hello}</p>
         {chat.messages.length === 0 && !live && (
           <ul className="chat-ideas">
