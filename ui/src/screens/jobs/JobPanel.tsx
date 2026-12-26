@@ -11,6 +11,7 @@ import { ErrorBanner } from "../../components/Messages";
 import { StatusSelect } from "../../components/StatusSelect";
 import { copy } from "../../copy";
 import { ContactDrawer } from "./ContactDrawer";
+import { DeleteJob } from "./DeleteJob";
 import { JobDates, JobNote } from "./JobFields";
 import { JobTabs } from "./JobTabs";
 
@@ -92,6 +93,7 @@ function JobView({ job }: { job: JobDetails }) {
       </div>
       <JobNote job={job} ref={note} />
       <JobTabs job={job} onOpenPosting={actions.openPosting} />
+      <DeleteJob job={job} />
       <ContactDrawer
         job={job}
         open={showContact}

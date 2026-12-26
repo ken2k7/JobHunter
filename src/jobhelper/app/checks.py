@@ -5,7 +5,11 @@ It only looks. A small hidden test file in each folder is deleted again.
 
 from __future__ import annotations
 
-from jobhelper.app.db.connection import DatabaseDamagedError, DatabaseTooNewError
+from jobhelper.app.db.connection import (
+    DatabaseDamagedError,
+    DatabaseTooNewError,
+    DatabaseUnavailableError,
+)
 from jobhelper.app.db.store import Database
 from jobhelper.app.services.chat_key import ChatTest
 from jobhelper.app.services.connection import HelperState, can_write
@@ -86,6 +90,9 @@ def run_checks(folders: AppFolders) -> list[Check]:
             db = Database(folders.database, folders.backups)
         except DatabaseTooNewError:
             text = "Your data comes from a newer version. Install the newest Job Helper."
+            checks.append(Check("Your data", "problem", text))
+        except DatabaseUnavailableError:
+            text = "The data cannot be opened now. Free some space, or restart the laptop."
             checks.append(Check("Your data", "problem", text))
         except DatabaseDamagedError:
             text = "The data cannot be read. Open Job Helper, which offers the latest backup."

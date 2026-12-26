@@ -48,6 +48,7 @@ class AppUnderTest:
         self.opened: list[str] = []  # Tests never open a real browser.
         self.shown: list[Path] = []  # Nor Word or a folder window.
         self.selected: list[Path] = []  # Files that were shown in their folder.
+        self.bin = root / "bin"  # Nor the real Recycle Bin.
         self.folders = AppFolders(root / "app", root / "files")
         self.state = AppState(
             folders=self.folders,
@@ -57,6 +58,7 @@ class AppUnderTest:
                 "open_path": self.shown.append,
                 "show_in_folder": self.selected.append,
                 "word": PretendWord(),
+                "move_to_bin": self._move_to_bin,
                 **options,
             },
         )
@@ -72,6 +74,10 @@ class AppUnderTest:
     def _open_link(self, url: str) -> bool:
         self.opened.append(url)
         return True
+
+    def _move_to_bin(self, path: Path) -> None:
+        self.bin.mkdir(exist_ok=True)
+        path.rename(self.bin / path.name)
 
     def new_client(self, **headers: str) -> TestClient:
         return TestClient(

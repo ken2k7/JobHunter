@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from jobhelper.shared import checks as shared_checks
+from jobhelper.shared import space
 from jobhelper.shared.checks import Check, all_right, report
 from jobhelper.shared.config import ConfigError, WorkerConfig, load_worker_config
 from jobhelper.shared.engines.base import EngineHealth
@@ -77,7 +77,7 @@ class Computer:
 
     def free(self, gigabytes: float) -> None:
         usage = SimpleNamespace(free=int(gigabytes * 1_000_000_000))
-        self.monkeypatch.setattr(shared_checks.shutil, "disk_usage", lambda _: usage)
+        self.monkeypatch.setattr(space.shutil, "disk_usage", lambda _: usage)
 
     def broken(self, code: Any, detail: str = "") -> None:
         self.engine.health = EngineHealth(ready=False, code=code, detail=detail)

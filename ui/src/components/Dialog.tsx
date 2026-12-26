@@ -12,6 +12,8 @@ type Props = {
   keep?: string;
   danger?: boolean;
   busy?: boolean;
+  /** Something must be chosen or loaded first. */
+  unavailable?: boolean;
   open: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -70,6 +72,7 @@ export function ConfirmDialog(props: Props) {
         <Button
           kind={props.danger ? "danger" : "primary"}
           busy={props.busy ?? false}
+          unavailable={props.unavailable ?? false}
           onClick={props.onConfirm}
         >
           {props.confirm}

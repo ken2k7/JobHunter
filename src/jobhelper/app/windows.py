@@ -42,6 +42,10 @@ class Desktop(Protocol):
 
     def keep_on_top(self, job_id: int, on: bool) -> bool: ...
 
+    def close_chat(self, job_id: int) -> None: ...
+
+    def close(self) -> None: ...
+
 
 @dataclass(frozen=True)
 class ScreenArea:
@@ -254,6 +258,11 @@ class DesktopWindow:
             window.on_top = on
         return window is not None
 
+    def close_chat(self, job_id: int) -> None:
+        window = self._chats.get(job_id)
+        if window is not None:
+            window.destroy()
+
     def _close_chats(self) -> None:
         for window in list(self._chats.values()):
             try:
@@ -303,6 +312,20 @@ def show_message(text: str) -> None:
         ctypes.windll.user32.MessageBoxW(None, text, TITLE, 0x40)  # Information icon.
     else:
         sys.stderr.write(f"{text}\n")
+
+
+def ask_yes_no(question: str) -> bool:
+    """For the time before the window is open. Without an answer, nothing happens."""
+    log_event("start_question_shown")
+    if sys.platform == "win32":
+        yes_no, warning, yes = 0x04, 0x30, 6
+        return bool(
+            ctypes.windll.user32.MessageBoxW(None, question, TITLE, yes_no | warning) == yes
+        )
+    if not sys.stdin.isatty():
+        sys.stderr.write(f"{question}\n")
+        return False
+    return input(f"{question} [y/N] ").strip().casefold() in {"y", "yes"}
 
 
 def open_path(path: Path) -> None:

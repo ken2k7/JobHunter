@@ -172,6 +172,7 @@ class Files:
         word: WordProgram,
         open_path: Callable[[Path], None],
         show_in_folder: Callable[[Path], None],
+        space_needed_mb: Callable[[], int],
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         self._db = db
@@ -181,6 +182,7 @@ class Files:
         self._word = word
         self._open_path = open_path
         self._show_in_folder = show_in_folder
+        self._space_needed_mb = space_needed_mb
         self._clock = clock
         self._lock = threading.Lock()
         self._next_try: datetime | None = None
@@ -195,6 +197,9 @@ class Files:
     def look(self) -> None:
         """Called every few seconds. Finishes what an earlier attempt or start left open."""
         if self._next_try is None or self._clock() >= self._next_try:
+            if self._space_needed_mb():  # The jobs keep waiting for their files.
+                self._next_try = self._clock() + TRY_AGAIN_AFTER
+                return
             self.make_waiting()
 
     def make_waiting(self) -> None:

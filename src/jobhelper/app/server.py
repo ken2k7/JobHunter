@@ -20,6 +20,7 @@ from jobhelper.app.instance import OPEN_PATH
 from jobhelper.app.routes import (
     batches,
     chats,
+    data,
     excel,
     files,
     instance,
@@ -65,6 +66,7 @@ def create_app(
         files,
         excel,
         chats,
+        data,
         instance,
     ):
         app.include_router(routes.router, prefix="/api")

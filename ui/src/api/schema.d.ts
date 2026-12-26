@@ -39,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete All Chats */
+        delete: operations["delete_all_chats"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chats/{job_id}": {
         parameters: {
             query?: never;
@@ -103,6 +120,60 @@ export interface paths {
         /** Save Contact */
         put: operations["save_contact"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Data */
+        get: operations["read_data"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/delete-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Everything
+         * @description The app closes first, because Windows does not delete files that are in use.
+         */
+        post: operations["delete_everything"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Data Folder */
+        post: operations["open_data_folder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -329,11 +400,29 @@ export interface paths {
         get: operations["read_job"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Job */
+        delete: operations["delete_job"];
         options?: never;
         head?: never;
         /** Change Job */
         patch: operations["change_job"];
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Job Deletion */
+        get: operations["read_job_deletion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/jobs/{job_id}/open": {
@@ -696,6 +785,23 @@ export interface paths {
         patch: operations["change_status"];
         trace?: never;
     };
+    "/api/support/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Report */
+        post: operations["make_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/windows/chat": {
         parameters: {
             query?: never;
@@ -957,6 +1063,17 @@ export interface components {
             /** Job Id */
             job_id: number;
         };
+        /**
+         * Confirmed
+         * @description Nothing is deleted by an empty request.
+         */
+        Confirmed: {
+            /**
+             * Delete Everything
+             * @constant
+             */
+            delete_everything: true;
+        };
         /** ConnectionInfo */
         ConnectionInfo: {
             /** Can Change */
@@ -1005,6 +1122,36 @@ export interface components {
             details: components["schemas"]["ContactDetails"] | null;
             /** Name Found */
             name_found: boolean;
+        };
+        /**
+         * DataInfo
+         * @description What there is, so that Dad sees what would be deleted.
+         */
+        DataInfo: {
+            /** Chats */
+            chats: number;
+            /** Files */
+            files: number;
+            /** Files Folder */
+            files_folder: string;
+            /** Jobs */
+            jobs: number;
+            /** Last Backup At */
+            last_backup_at: string | null;
+            /** Questions */
+            questions: number;
+            /** Shared Files */
+            shared_files: number;
+            /** Shared Folder Found */
+            shared_folder_found: boolean;
+        };
+        /** Done */
+        Done: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok?: boolean;
         };
         /** Education */
         Education: {
@@ -1195,6 +1342,14 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** FolderToOpen */
+        FolderToOpen: {
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "files" | "backups";
+        };
         /** Health */
         Health: {
             /**
@@ -1224,6 +1379,17 @@ export interface components {
             status_id?: string;
             /** Updated At */
             updated_at: string;
+        };
+        /** JobDeletion */
+        JobDeletion: {
+            /** Files */
+            files: string[];
+            /** Folder */
+            folder: string | null;
+            /** More Files */
+            more_files: number;
+            /** Questions */
+            questions: number;
         };
         /** JobDetails */
         JobDetails: {
@@ -1698,6 +1864,8 @@ export interface components {
              * @enum {string}
              */
             mode: "dad" | "standalone";
+            /** Restored From */
+            restored_from: string | null;
             /** Sample Data */
             sample_data: boolean;
             /** Setup Complete */
@@ -1707,6 +1875,8 @@ export interface components {
              * @enum {string}
              */
             setup_step: "welcome" | "folder" | "resume" | "contact" | "preview" | "profile" | "looking_for" | "companies" | "chat" | "ready";
+            /** Space Needed Mb */
+            space_needed_mb: number;
             /**
              * Text Size
              * @enum {string}
@@ -1745,6 +1915,12 @@ export interface components {
              * @default
              */
             helper_name?: string;
+            /**
+             * Restored From
+             * @default
+             * @constant
+             */
+            restored_from?: "";
             /**
              * Seen Batch
              * @default 0
@@ -1889,6 +2065,13 @@ export interface components {
             /** Statuses */
             statuses: components["schemas"]["Status"][];
         };
+        /** SupportReport */
+        SupportReport: {
+            /** Name */
+            name: string;
+            /** Text */
+            text: string;
+        };
         /**
          * ToOpen
          * @description Only the kind of thing. The address or file comes from the database.
@@ -2002,6 +2185,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchDetails"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_all_chats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataInfo"];
                 };
             };
             /** @description Default Response */
@@ -2192,6 +2404,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContactInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_data: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_everything: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmed"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    open_data_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderToOpen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description Default Response */
@@ -2673,6 +2980,37 @@ export interface operations {
             };
         };
     };
+    delete_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     change_job: {
         parameters: {
             query?: never;
@@ -2695,6 +3033,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedJob"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_job_deletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDeletion"];
                 };
             };
             /** @description Default Response */
@@ -3466,6 +3835,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusList"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    make_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportReport"];
                 };
             };
             /** @description Default Response */

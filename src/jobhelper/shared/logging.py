@@ -6,6 +6,7 @@ import logging
 import re
 import time
 import traceback
+from collections.abc import Iterator
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from types import TracebackType
@@ -56,9 +57,7 @@ def set_private_details(contact: ContactDetails | None) -> None:
 def configure_logging(folder: Path, file_name: str) -> logging.Logger:
     folder.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger(LOGGER_NAME)
-    for old in list(logger.handlers):
-        logger.removeHandler(old)
-        old.close()
+    close_logging()
     handler = RotatingFileHandler(
         folder / file_name, maxBytes=MAX_BYTES, backupCount=FILES_KEPT - 1, encoding="utf-8"
     )
@@ -67,6 +66,21 @@ def configure_logging(folder: Path, file_name: str) -> logging.Logger:
     logger.setLevel(logging.INFO)
     logger.propagate = False
     return logger
+
+
+def close_logging() -> None:
+    """Lets go of the file, so that it can be deleted."""
+    logger = logging.getLogger(LOGGER_NAME)
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
+
+
+def read_log(folder: Path, file_name: str) -> Iterator[str]:
+    """The lines of the newest two files, oldest first."""
+    for path in (folder / f"{file_name}.1", folder / file_name):
+        if path.is_file():
+            yield from path.read_text(encoding="utf-8", errors="replace").splitlines()
 
 
 def log_event(

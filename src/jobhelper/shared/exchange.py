@@ -12,7 +12,7 @@ import json
 import re
 import stat
 import zipfile
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
@@ -211,6 +211,11 @@ def _read_members(archive: zipfile.ZipFile) -> dict[str, bytes]:
     return contents
 
 
+def _loggable(name: str) -> str:
+    """The log accepts only simple signs. A copy can be called "7f3a (1).json"."""
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", name)[:80]
+
+
 # --- Reading and writing the folder -------------------------------------------------------
 
 
@@ -238,7 +243,7 @@ class _Exchange:
                 found.append(match[1])
             elif not item.name.startswith(".") and item.name not in self._reported:
                 self._reported.add(item.name)
-                log_event("exchange_file_ignored", folder=folder, file=item.name)
+                log_event("exchange_file_ignored", folder=folder, file=_loggable(item.name))
         return sorted(found)
 
     def _read[ModelT: BaseModel](
@@ -343,6 +348,26 @@ class AppExchange(_Exchange):
         if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
             return None
         return open_result_zip(data, request_id)
+
+    def _files_of(self, request_id: str) -> list[Path]:
+        folders: tuple[Folder, ...] = ("requests", "cancel", "acks", "status")
+        paths = [self._path(folder, request_id) for folder in folders]
+        return [*paths, self._path("results", request_id, "zip")]
+
+    def count_files(self, request_ids: Iterable[str]) -> int:
+        return sum(path.exists() for one in request_ids for path in self._files_of(one))
+
+    def forget(self, request_id: str, *, is_finished: bool) -> None:
+        """Deletes everything about a request, also what the worker made for it.
+
+        If the worker may still be working on it, a cancel file stays. It has no personal data.
+        """
+        if not is_finished:
+            self.cancel(request_id)
+        kept = None if is_finished else self._path("cancel", request_id)
+        for path in self._files_of(request_id):
+            if path != kept:
+                path.unlink(missing_ok=True)
 
     def clean_up(self) -> list[str]:
         """Delete this side's files 14 days after the acknowledgement.

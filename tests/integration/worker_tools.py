@@ -85,6 +85,8 @@ class MemoryKeyring(KeyringBackend):
         self.saved[service, username] = password
 
     def delete_password(self, service: str, username: str) -> None:
+        if self.locked:
+            raise KeyringLocked
         if (service, username) not in self.saved:
             raise PasswordDeleteError
         del self.saved[service, username]

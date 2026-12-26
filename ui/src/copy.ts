@@ -3,6 +3,8 @@
 /** "the Helper's laptop", or "Alex's laptop" when a name is set in Settings. */
 const laptop = (name: string) => (name ? `${name}'s laptop` : "the Helper's laptop");
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const count = (number: number, thing: string) =>
+  `${String(number)} ${thing}${number === 1 ? "" : "s"}`;
 const askHelper = (name: string) => (name ? `Ask ${name}` : "Ask your Helper");
 
 export const copy = {
@@ -300,6 +302,59 @@ export const copy = {
       invalid_output: "I couldn't answer that. Try again, or ask in other words.",
       cancelled: "The answer was stopped.",
       unknown: "Something went wrong with the answer. Your question is saved. Please try again.",
+    },
+  },
+  data: {
+    lastBackup: (when: string) => `Last backup: ${when}.`,
+    noBackup: "There is no backup yet. One is made each day when you open Job Helper.",
+    openFiles: "Open my files",
+    openBackups: "Open backups",
+    restored: (when: string) =>
+      `Your data could not be read, so I used the backup from ${when}. Changes after that time are missing. Please check your statuses and notes. Your old Excel file is kept beside the new one.`,
+    ok: "OK",
+    space: (mb: number) =>
+      `This laptop is almost full. New files can't be saved now. Please delete at least ${String(mb)} MB of files that you don't need.`,
+    report: {
+      text: "If something doesn't work, make a problem report and send it to your Helper. It has no resume, jobs, notes, chats or contact details.",
+      make: "Make a problem report",
+      made: (name: string) => `The report is saved as "${name}". Its folder is open.`,
+      show: "Show what is in it",
+    },
+    title: "Delete data",
+    chats: {
+      button: "Delete chat history",
+      title: "Delete all chats?",
+      text: "All questions and answers in Job Helper will be deleted from this laptop. This can't be undone.",
+      count: (questions: number, jobs: number) =>
+        `${count(questions, "question")} about ${count(jobs, "job")}`,
+      none: "There are no chats.",
+      done: "All chats were deleted.",
+    },
+    job: {
+      button: "Delete this job",
+      title: "Delete this job?",
+      text: "The job, its status, your notes and its chat will be deleted. This can't be undone. A later search could find the job again.",
+      files: "These files go to the Recycle Bin:",
+      more: (number: number) => `and ${count(number, "more file")}`,
+      noFiles: "This job has no files.",
+      done: "The job was deleted.",
+    },
+    all: {
+      button: "Delete all Job Helper data",
+      title: "Delete everything?",
+      text: "Job Helper will close and delete all of this from this laptop:",
+      records: (jobs: number) =>
+        `${count(jobs, "job")}, with all statuses, notes and chats. Also your profile, contact details and settings`,
+      files: (files: number, folder: string) =>
+        `${count(files, "file")} in ${folder}: resumes, notes, your original resume, backups and the Excel file. They go to the Recycle Bin if Windows allows it`,
+      key: "The saved Gemini key",
+      shared: (files: number) => `${count(files, "file")} about your searches in the shared folder`,
+      sharedMissing: "The shared folder can't be found now, so its files will stay there",
+      ai: "What was already sent to an AI service stays in that account. Your Helper can delete it there.",
+      helper: "Your Helper's laptop keeps its working copies for up to 14 days.",
+      undo: "This can't be undone.",
+      confirm: "I want to delete everything",
+      closing: "Job Helper is closing and deleting your data...",
     },
   },
   chatKey: {
@@ -698,7 +753,7 @@ export const copy = {
     testConnection: "Test the connection",
     offline: (name: string) =>
       `You can still use your saved jobs. New searches start when ${laptop(name)} is on and online.`,
-    files: "Your files",
+    files: "Files and backups",
     filesFolder: "Your resumes and notes are saved here:",
     about: "About",
     version: (version: string) => `Version ${version}`,

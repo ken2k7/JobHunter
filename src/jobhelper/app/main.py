@@ -4,27 +4,36 @@ from __future__ import annotations
 
 import argparse
 import io
+import sqlite3
 import sys
 import threading
 from collections.abc import Sequence
 from contextlib import suppress
+from datetime import date
 from pathlib import Path
 
 from jobhelper import __version__
 from jobhelper.app.checks import run_checks
-from jobhelper.app.db.connection import DatabaseDamagedError, DatabaseTooNewError
+from jobhelper.app.db.connection import is_disk_full
 from jobhelper.app.db.store import Database
 from jobhelper.app.instance import Instance, is_link, job_from_link
 from jobhelper.app.poller import Poller, Repeater
+from jobhelper.app.recovery import StartError, full_disk_text, open_records
 from jobhelper.app.server import LocalServer
+from jobhelper.app.services.cleanup import Wipe
 from jobhelper.app.services.excel import LOOK_SECONDS
 from jobhelper.app.standalone import LocalWorker
 from jobhelper.app.state import AppState
 from jobhelper.app.tour import OPTION, fill_tour
-from jobhelper.app.windows import DesktopWindow, WindowError, show_message
+from jobhelper.app.windows import DesktopWindow, WindowError, ask_yes_no, show_message
 from jobhelper.shared.checks import all_right, report
 from jobhelper.shared.config import ConfigError, load_app_config
-from jobhelper.shared.logging import configure_logging, log_event, set_private_details
+from jobhelper.shared.logging import (
+    close_logging,
+    configure_logging,
+    log_event,
+    set_private_details,
+)
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
 
@@ -73,15 +82,25 @@ def choose_folders(data: Path | None, *, sample: bool, tour: bool = False) -> Ap
     return folders
 
 
-def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance) -> None:
+def make_daily_backup(db: Database, today: date) -> None:
+    """A full disk or a missing folder must not keep Dad away from his jobs."""
+    try:
+        db.daily_backup(today)
+    except (OSError, sqlite3.Error) as error:
+        log_event("backup_failed", error=error)
+
+
+def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance) -> Wipe | None:
+    """Returns what is left to delete, if Dad chose to delete everything."""
     sample = options.engine == "mock" or options.look_around
-    db = Database(folders.database, folders.backups)
+    db = open_records(folders, ask_yes_no)
+    state: AppState | None = None
     worker: LocalWorker | None = None
     server: LocalServer | None = None
     poller: Poller | None = None
     excel: Repeater | None = None
     try:
-        db.daily_backup(utc_now().astimezone().date())
+        make_daily_backup(db, utc_now().astimezone().date())
         standalone = options.mode == "standalone"
         shared = folders.data_root / "exchange" if standalone else None
         state = AppState(
@@ -117,11 +136,13 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
             poller.stop()
         if excel is not None:
             excel.stop()
-            state.tracker.finish()
+            if state is not None and state.wipe is None:
+                state.tracker.finish()
         if worker is not None:
             worker.stop()
         db.close()
         log_event("app_stopped")
+    return state.wipe
 
 
 def show(state: AppState, address: str, *, window: bool) -> None:
@@ -129,14 +150,17 @@ def show(state: AppState, address: str, *, window: bool) -> None:
     if not window:
         sys.stdout.write(f"{address}\n")
         sys.stdout.flush()
+        closing = threading.Event()
+        state.close_app = closing.set
         with suppress(KeyboardInterrupt):
-            threading.Event().wait()
+            closing.wait()
         return
     desktop = DesktopWindow(address, state.settings.read().window)
     state.desktop = desktop
+    state.close_app = desktop.close
     place = desktop.run()
-    state.desktop = None
-    if place is not None:
+    state.desktop = state.close_app = None
+    if place is not None and state.wipe is None:
         state.settings.write(window=place.model_dump())
 
 
@@ -153,6 +177,7 @@ def run_doctor(folders: AppFolders) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     options = read_options(sys.argv[1:] if argv is None else argv)
+    folders = AppFolders.default()
     try:
         if options.engine and options.mode != "standalone":
             raise ConfigError("Sample data needs --mode standalone.")
@@ -173,18 +198,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             show_message("Job Helper is already open, but it does not answer. Please restart it.")
             return 1
         try:
-            run_app(options, folders, instance)
+            wipe = run_app(options, folders, instance)
         finally:
             instance.release()
-    except (ConfigError, WindowError) as error:
+        if wipe is not None:
+            close_logging()  # Windows does not delete files that are in use.
+            show_message(wipe.run())
+    except (ConfigError, WindowError, StartError) as error:
         show_message(str(error))
         return 2
-    except DatabaseTooNewError:
-        show_message("Your data was saved by a newer version of Job Helper. Please update it.")
-        return 2
-    except DatabaseDamagedError:
-        log_event("database_damaged")
-        show_message("Job Helper can't read its data. Nothing was deleted. Ask your Helper.")
+    except OSError as error:
+        if not is_disk_full(error):
+            raise
+        show_message(full_disk_text(folders))
         return 2
     return 0
 

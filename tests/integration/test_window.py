@@ -93,6 +93,11 @@ class FakeDesktop:
     def keep_on_top(self, job_id: int, on: bool) -> bool:
         return False
 
+    def close_chat(self, job_id: int) -> None: ...
+
+    def close(self) -> None:
+        self.closed.set()
+
 
 @pytest.fixture
 def fake_desktop(monkeypatch: pytest.MonkeyPatch) -> None:

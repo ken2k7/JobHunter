@@ -581,6 +581,21 @@
         "title": "ChatWindow",
         "type": "object"
       },
+      "Confirmed": {
+        "description": "Nothing is deleted by an empty request.",
+        "properties": {
+          "delete_everything": {
+            "const": true,
+            "title": "Delete Everything",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "delete_everything"
+        ],
+        "title": "Confirmed",
+        "type": "object"
+      },
       "ConnectionInfo": {
         "properties": {
           "can_change": {
@@ -761,6 +776,74 @@
           "name_found"
         ],
         "title": "ContactInfo",
+        "type": "object"
+      },
+      "DataInfo": {
+        "description": "What there is, so that Dad sees what would be deleted.",
+        "properties": {
+          "chats": {
+            "title": "Chats",
+            "type": "integer"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "files_folder": {
+            "title": "Files Folder",
+            "type": "string"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "last_backup_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Backup At"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "shared_files": {
+            "title": "Shared Files",
+            "type": "integer"
+          },
+          "shared_folder_found": {
+            "title": "Shared Folder Found",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "files_folder",
+          "last_backup_at",
+          "jobs",
+          "chats",
+          "questions",
+          "files",
+          "shared_files",
+          "shared_folder_found"
+        ],
+        "title": "DataInfo",
+        "type": "object"
+      },
+      "Done": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "title": "Done",
         "type": "object"
       },
       "Education": {
@@ -1301,6 +1384,23 @@
         "title": "Fit",
         "type": "object"
       },
+      "FolderToOpen": {
+        "properties": {
+          "what": {
+            "enum": [
+              "files",
+              "backups"
+            ],
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what"
+        ],
+        "title": "FolderToOpen",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "ok": {
@@ -1360,6 +1460,44 @@
           "updated_at"
         ],
         "title": "JobChange",
+        "type": "object"
+      },
+      "JobDeletion": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "more_files": {
+            "title": "More Files",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder",
+          "files",
+          "more_files",
+          "questions"
+        ],
+        "title": "JobDeletion",
         "type": "object"
       },
       "JobDetails": {
@@ -2700,6 +2838,18 @@
             "title": "Mode",
             "type": "string"
           },
+          "restored_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restored From"
+          },
           "sample_data": {
             "title": "Sample Data",
             "type": "boolean"
@@ -2723,6 +2873,10 @@
             ],
             "title": "Setup Step",
             "type": "string"
+          },
+          "space_needed_mb": {
+            "title": "Space Needed Mb",
+            "type": "integer"
           },
           "text_size": {
             "enum": [
@@ -2749,7 +2903,9 @@
           "helper_state",
           "chat_ready",
           "has_window",
-          "can_make_pdf"
+          "can_make_pdf",
+          "space_needed_mb",
+          "restored_from"
         ],
         "title": "SessionInfo",
         "type": "object"
@@ -2786,6 +2942,12 @@
             "default": "",
             "maxLength": 40,
             "title": "Helper Name",
+            "type": "string"
+          },
+          "restored_from": {
+            "const": "",
+            "default": "",
+            "title": "Restored From",
             "type": "string"
           },
           "seen_batch": {
@@ -3118,6 +3280,24 @@
         "title": "StatusList",
         "type": "object"
       },
+      "SupportReport": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ],
+        "title": "SupportReport",
+        "type": "object"
+      },
       "ToOpen": {
         "description": "Only the kind of thing. The address or file comes from the database.",
         "properties": {
@@ -3280,6 +3460,34 @@
           }
         },
         "summary": "Read Batch"
+      }
+    },
+    "/api/chats": {
+      "delete": {
+        "operationId": "delete_all_chats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Delete All Chats"
       }
     },
     "/api/chats/{job_id}": {
@@ -3530,6 +3738,111 @@
           }
         },
         "summary": "Save Contact"
+      }
+    },
+    "/api/data": {
+      "get": {
+        "operationId": "read_data",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Data"
+      }
+    },
+    "/api/data/delete-all": {
+      "post": {
+        "description": "The app closes first, because Windows does not delete files that are in use.",
+        "operationId": "delete_everything",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirmed"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Delete Everything"
+      }
+    },
+    "/api/data/open": {
+      "post": {
+        "operationId": "open_data_folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderToOpen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Open Data Folder"
       }
     },
     "/api/employers": {
@@ -4119,6 +4432,43 @@
       }
     },
     "/api/jobs/{job_id}": {
+      "delete": {
+        "operationId": "delete_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Delete Job"
+      },
       "get": {
         "operationId": "read_job",
         "parameters": [
@@ -4202,6 +4552,45 @@
           }
         },
         "summary": "Change Job"
+      }
+    },
+    "/api/jobs/{job_id}/deletion": {
+      "get": {
+        "operationId": "read_job_deletion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDeletion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Job Deletion"
       }
     },
     "/api/jobs/{job_id}/open": {
@@ -5067,6 +5456,34 @@
           }
         },
         "summary": "Change Status"
+      }
+    },
+    "/api/support/report": {
+      "post": {
+        "operationId": "make_report",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Make Report"
       }
     },
     "/api/windows/chat": {

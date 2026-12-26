@@ -6,7 +6,6 @@ Each check says in simple words what is right, or how to fix it.
 from __future__ import annotations
 
 import platform
-import shutil
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -14,9 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 from jobhelper import __version__
-
-LITTLE_SPACE = 2_000_000_000
-TOO_LITTLE_SPACE = 300_000_000
+from jobhelper.shared.space import LITTLE_SPACE, TOO_LITTLE_SPACE, free_space
 
 
 @dataclass(frozen=True)
@@ -35,11 +32,8 @@ def check_version(name: str) -> Check:
 
 
 def check_space(folder: Path) -> Check:
-    while not folder.exists() and folder != folder.parent:
-        folder = folder.parent
-    try:
-        free = shutil.disk_usage(folder).free
-    except OSError:
+    free = free_space(folder)
+    if free is None:
         return Check("Free space", "note", "It could not be checked.")
     text = f"{free / 1_000_000_000:.1f} GB."
     if free >= LITTLE_SPACE:
