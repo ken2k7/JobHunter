@@ -654,9 +654,9 @@ export const copy = {
     checkName: (name: string) => `Check this company: ${name}`,
     manual: "This website can't be checked for you. Please look at it yourself.",
     open: "Open jobs page",
-    openName: (name: string) => `Open the jobs page of ${name}`,
+    openName: (name: string) => `Open jobs page: ${name}`,
     openSite: "Open website",
-    openSiteName: (name: string) => `Open the website of ${name}`,
+    openSiteName: (name: string) => `Open website: ${name}`,
   },
 
   setup: {

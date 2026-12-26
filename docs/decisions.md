@@ -480,3 +480,14 @@ A company that uses a switched-off system is shown as "needs manual check".
   data, and the Helper's laptop removes it within 14 days.
 - The problem report is a text file that Dad can read before he sends it. It has counts, codes and
   the newest log lines, without names, paths, jobs, notes or chats.
+
+## 2026-12-26: End-to-end and accessibility tests
+
+- `tests/e2e` starts the real programs and uses them in Edge (Chrome on a Mac). The browser can only
+  reach this computer. The tests need `npm --prefix ui run build` first and are skipped without it,
+  except in GitHub Actions.
+- One test runs Dad's app and the worker as two programs that share only a folder, and checks that
+  no contact detail is in that folder.
+- Every screen is checked with axe (WCAG 2.2 AA) at 100%, 150% and 200% scale on a 1366 x 768 screen
+  with Extra large text. The main flow is also done with only the keyboard.
+- Still to check by hand: Windows Narrator, and the windows of the installed programs.
