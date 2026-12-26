@@ -34,6 +34,7 @@ worker = [
     "playwright>=1.66.1",
     "pystray>=0.19.5",
     "python-jobspy>=1.5.0",
+    "pywebview>=6.2.1",
     "trafilatura>=2.4.0",
 ]
 
@@ -86,7 +87,7 @@ mypy_path = "src"
 
 [[tool.mypy.overrides]]
 # "System" is .NET. These parts of it and of pywin32 only exist on Windows.
-module = ["docxtpl", "extruct", "System", "System.*", "pythoncom", "win32com.*"]
+module = ["docxtpl", "extruct", "pystray", "System", "System.*", "pythoncom", "win32com.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

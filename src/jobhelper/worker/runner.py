@@ -18,6 +18,7 @@ from jobhelper.shared.engines.base import (
     AIEngine,
     CancelToken,
     EngineError,
+    EngineHealth,
 )
 from jobhelper.shared.exchange import (
     KEEP_AFTER_ACK,
@@ -33,15 +34,23 @@ from jobhelper.shared.models import (
     RequestEnvelope,
     StatusFile,
     utc_now,
+    utc_text,
 )
 from jobhelper.shared.paths import WorkerFolders, write_atomic
-from jobhelper.worker.checkpoint import Checkpoint, delete_old_checkpoints
+from jobhelper.worker.checkpoint import (
+    Checkpoint,
+    delete_old_checkpoints,
+    engine_of_checkpoint,
+    mixes_samples,
+)
 from jobhelper.worker.context import Context, LimitReachedError
 from jobhelper.worker.power import stay_awake
 
 HEARTBEAT_SECONDS = 60
 PAUSE_FOR = timedelta(minutes=30)
 RATE_LIMIT_PAUSE = timedelta(minutes=15)
+
+LAST_SUCCESS = "last-success.json"
 
 FinalState = Literal["ready", "partial", "failed", "cancelled"]
 
@@ -78,6 +87,8 @@ class Pause:
 
 @dataclass
 class Worker:
+    """Belongs to one event loop. Other threads must hand their calls to that loop."""
+
     exchange: WorkerExchange
     folders: WorkerFolders
     config: WorkerConfig
@@ -91,6 +102,14 @@ class Worker:
     pause: Pause | None = field(default=None, init=False)
     accepting: bool = field(default=True, init=False)
     engine_ready: bool = field(default=False, init=False)
+    health: EngineHealth | None = field(default=None, init=False)
+    progress: StatusFile | None = field(default=None, init=False)
+    ended: int = field(default=0, init=False)  # Requests that stopped, finished or not.
+    retired: bool = field(default=False, init=False)
+    started: set[str] = field(default_factory=set, init=False)  # By hand, with Start.
+    refused: set[str] = field(default_factory=set, init=False)  # Cancelled on this laptop.
+    _wake: asyncio.Event = field(default_factory=asyncio.Event, init=False)
+    _news: asyncio.Event = field(default_factory=asyncio.Event, init=False)
 
     # --- Main loop ------------------------------------------------------------------------
 
@@ -98,7 +117,8 @@ class Worker:
         self.exchange.set_up()
         heartbeat = asyncio.ensure_future(self._heartbeat_loop())
         try:
-            while True:
+            while not self.retired:
+                self._wake.clear()
                 try:
                     worked = await self.run_next()
                     self.clean_up()
@@ -107,7 +127,7 @@ class Worker:
                     log_event("exchange_unavailable", error=error)
                     worked = False
                 if not worked:
-                    await self.sleep(POLL_SECONDS)
+                    await self._rest(POLL_SECONDS, self._wake)
         finally:
             heartbeat.cancel()
             with suppress(asyncio.CancelledError):
@@ -115,13 +135,26 @@ class Worker:
 
     async def _heartbeat_loop(self) -> None:
         while True:
+            self._news.clear()
             with suppress(OSError):
                 await self.beat()
-            await self.sleep(HEARTBEAT_SECONDS)
+            await self._rest(HEARTBEAT_SECONDS, self._news)
+
+    async def _rest(self, seconds: float, signal: asyncio.Event) -> None:
+        """Wait, but only until the signal comes."""
+        waits = [asyncio.ensure_future(self.sleep(seconds)), asyncio.ensure_future(signal.wait())]
+        try:
+            await asyncio.wait(waits, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for wait in waits:
+                wait.cancel()
+            await asyncio.gather(*waits, return_exceptions=True)
 
     async def beat(self) -> None:
-        if self.current is None:
-            self.engine_ready = (await self.engine.check()).ready
+        # A request can start before the first check, for example after a restart.
+        if self.current is None or self.health is None:
+            self.health = await self.engine.check()
+            self.engine_ready = self.health.ready
         paused = self.pause is not None or not self.accepting
         self.exchange.write_heartbeat(
             Heartbeat(
@@ -134,11 +167,71 @@ class Worker:
             )
         )
 
+    # --- What the Helper can do -----------------------------------------------------------
+
+    def look_now(self) -> None:
+        """Do not wait for the next look at the folder, and tell Dad's app the news."""
+        self._wake.set()
+        self._news.set()
+
     def resume(self) -> None:
         """The Helper fixed the problem, or wants to try again now."""
         self.pause = None
+        self.look_now()
+
+    def accept(self, on: bool) -> None:
+        """Off means that no request starts. A request that is running goes on."""
+        self.accepting = on
+        self.look_now()
+
+    def start(self, request_id: str) -> None:
+        """Run a waiting request, also when automatic starting is off."""
+        self.started.add(request_id)
+        self.look_now()
+
+    def cancel(self, request_id: str) -> None:
+        """Stop this request, running or waiting. Its checkpoint stays for 14 days."""
+        self.refused.add(request_id)
+        if self.current and self.current.request.request_id == request_id:
+            self.current.cancel.cancel()
+        self.look_now()
+
+    def retire(self) -> None:
+        """End ``run_forever`` after the current request, so that new settings can start."""
+        self.retired = True
+        self.look_now()
 
     # --- Choosing work --------------------------------------------------------------------
+
+    def _is_open(self, request: RequestEnvelope) -> bool:
+        status = self.exchange.read_status(request.request_id)
+        if status and status.state in FINISHED_STATES:
+            return False
+        return self.exchange.acknowledgement(request.request_id) is None
+
+    def _is_cancelled(self, request: RequestEnvelope) -> bool:
+        request_id = request.request_id
+        return request_id in self.refused or self.exchange.is_cancelled(request_id)
+
+    def starts_alone(self, request: RequestEnvelope) -> bool:
+        """``False`` means that the Helper has to press Start."""
+        if self.config.automatic or request.request_id in self.started:
+            return True
+        # Work that has begun always goes on, as the window promises before it closes. But a real
+        # search must not go on with sample data.
+        begun_with = engine_of_checkpoint(self.folders.work, request.request_id)
+        return begun_with is not None and not mixes_samples(begun_with, self.engine.name)
+
+    def waiting(self) -> list[RequestEnvelope]:
+        """Requests that have not run yet or are paused, oldest first."""
+        running = self.current.request.request_id if self.current else None
+        return [
+            request
+            for request in self.exchange.requests()
+            if request.request_id != running
+            and self._is_open(request)
+            and not self._is_cancelled(request)
+        ]
 
     async def run_next(self) -> bool:
         """Handle one request. ``False`` means there was nothing to do."""
@@ -147,15 +240,12 @@ class Worker:
         for request in self.exchange.requests():
             if self._handle_repackage(request):
                 return True
-            status = self.exchange.read_status(request.request_id)
-            if status and status.state in FINISHED_STATES:
+            if not self._is_open(request):
                 continue
-            if self.exchange.acknowledgement(request.request_id):
-                continue
-            if self.exchange.is_cancelled(request.request_id):
+            if self._is_cancelled(request):
                 self._finish(request, "cancelled", "This search was cancelled.")
                 return True
-            if self.pause or not self.accepting or not self.config.automatic:
+            if self.pause or not self.accepting or not self.starts_alone(request):
                 continue
             if self._over_daily_limit(request):
                 self._finish(
@@ -195,8 +285,8 @@ class Worker:
             started = list(saved["requests"]) if saved["date"] == today else []
         except (OSError, ValueError, KeyError, TypeError):
             started = []
-        resuming = (self.folders.work / request.request_id / "state.json").is_file()
-        if request.request_id in started or resuming:
+        begun = engine_of_checkpoint(self.folders.work, request.request_id) is not None
+        if request.request_id in started or begun:
             return False
         if len(started) >= self.config.limits.batches_per_day:
             return True
@@ -209,8 +299,10 @@ class Worker:
 
     async def run_request(self, request: RequestEnvelope) -> None:
         plan = self.plans[request.type]
-        checkpoint = Checkpoint.open(self.folders.work, request, self.clock())
-        cancel = CancelToken(lambda: self.exchange.is_cancelled(request.request_id))
+        checkpoint = Checkpoint.open(
+            self.folders.work, request, self.clock(), engine=self.engine.name
+        )
+        cancel = CancelToken(lambda: self._is_cancelled(request))
         context = Context(
             request=request,
             config=self.config,
@@ -225,8 +317,14 @@ class Worker:
         self.current = context
         log_event("request_started", request_id=request.request_id, type=request.type)
         try:
+            context.save()  # From here on the request has begun.
             with stay_awake():
                 await self._run_stages(context, plan)
+        except asyncio.CancelledError:
+            # The worker closes. The next start goes on from here.
+            with suppress(OSError):
+                context.save()
+            raise
         except EngineError as error:
             if error.code == "cancelled":
                 self._finish(request, "cancelled", "This search was cancelled.", context=context)
@@ -254,6 +352,9 @@ class Worker:
             )
         finally:
             self.current = None
+            self.progress = None
+            self.ended += 1
+            self._news.set()  # Dad's app should not wait a minute to see that this is over.
 
     async def _run_stages(self, context: Context, plan: Plan) -> None:
         state = context.checkpoint.state
@@ -302,19 +403,18 @@ class Worker:
         message: str,
     ) -> None:
         saved = context.checkpoint.state
-        self.exchange.write_status(
-            StatusFile(
-                request_id=context.request.request_id,
-                state=state,
-                stage=stage[0] if stage else None,
-                stage_number=stage[1] if stage else None,
-                stage_count=total,
-                message=message,
-                counts=saved.counts,
-                warnings=saved.warnings,
-                updated_at=self.clock(),
-            )
+        self.progress = StatusFile(
+            request_id=context.request.request_id,
+            state=state,
+            stage=stage[0] if stage else None,
+            stage_number=stage[1] if stage else None,
+            stage_count=total,
+            message=message,
+            counts=saved.counts,
+            warnings=saved.warnings,
+            updated_at=self.clock(),
         )
+        self.exchange.write_status(self.progress)
 
     def _pause(self, context: Context, error: EngineError) -> None:
         """Keep the request and its checkpoint. Work continues later from the same stage."""
@@ -358,7 +458,15 @@ class Worker:
         if saved:
             status.counts, status.warnings = saved.counts, saved.warnings
         self.exchange.write_status(status)
+        self.refused.discard(request.request_id)
         log_event("request_finished", request_id=request.request_id, state=state)
+        if state in ("ready", "partial"):
+            success = {
+                "at": utc_text(self.clock()),
+                "type": request.type,
+                "engine": self.engine.name,
+            }
+            write_atomic(self.folders.root / LAST_SUCCESS, json.dumps(success).encode())
 
     # --- Tidying --------------------------------------------------------------------------
 
