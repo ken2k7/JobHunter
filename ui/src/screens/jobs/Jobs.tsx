@@ -6,6 +6,7 @@ import { useBatches, useStatuses } from "../../app/data";
 import { useJobFilters, useJobs } from "../../app/jobs";
 import { useStartSearch } from "../../app/search";
 import { Button } from "../../components/Button";
+import { ExcelNotes } from "../../components/ExcelNotes";
 import { FinishQuestion } from "../../components/FinishQuestion";
 import { ErrorBanner } from "../../components/Messages";
 import { Page } from "../../components/Page";
@@ -138,6 +139,7 @@ export function Jobs() {
         }
       >
         {start.error && <SearchProblem error={start.error} />}
+        <ExcelNotes />
         {batches.error && (
           <ErrorBanner
             error={batches.error}

@@ -28,6 +28,7 @@
               "requests",
               "batches",
               "jobs",
+              "excel",
               "open"
             ],
             "title": "Topic",
@@ -800,6 +801,44 @@
           "retryable"
         ],
         "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ExcelInfo": {
+        "properties": {
+          "kept_copy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept Copy"
+          },
+          "new_statuses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "New Statuses",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "open",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "new_statuses",
+          "kept_copy"
+        ],
+        "title": "ExcelInfo",
         "type": "object"
       },
       "Experience": {
@@ -2597,6 +2636,24 @@
         "title": "Status",
         "type": "object"
       },
+      "StatusAnswer": {
+        "properties": {
+          "add": {
+            "title": "Add",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "add"
+        ],
+        "title": "StatusAnswer",
+        "type": "object"
+      },
       "StatusChange": {
         "additionalProperties": false,
         "description": "Fields that are left out stay as they are.",
@@ -3094,6 +3151,101 @@
           }
         },
         "summary": "Events"
+      }
+    },
+    "/api/excel": {
+      "get": {
+        "operationId": "read_excel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExcelInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Excel"
+      }
+    },
+    "/api/excel/open": {
+      "post": {
+        "operationId": "open_excel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExcelInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Open Excel"
+      }
+    },
+    "/api/excel/statuses": {
+      "post": {
+        "description": "A word that Dad typed as a status becomes a real one only when he says so.",
+        "operationId": "answer_new_status",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExcelInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Answer New Status"
       }
     },
     "/api/files/tree": {

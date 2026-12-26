@@ -163,11 +163,16 @@ function Posting({ job, onOpen }: { job: JobDetails; onOpen: () => void }) {
 
 function History({ job }: { job: JobDetails }) {
   const statuses = useStatuses().data?.statuses ?? [];
-  const label = (id: string | null) => statuses.find((status) => status.id === id)?.label ?? "";
+  // A word from Excel that Dad did not want as a status has no label. It is shown as it was.
+  const label = (id: string | null) =>
+    statuses.find((status) => status.id === id)?.label ?? id ?? "";
   const text = (event: Schema["JobEvent"]): string => {
     const { kind, old_value: before, new_value: now } = event;
     switch (kind) {
       case "status":
+        if (event.origin === "system") {
+          return words.events.keptStatus(label(now));
+        }
         return words.events.status(label(before), label(now));
       case "note":
         return now ? words.events.note(now) : words.events.noteRemoved;

@@ -482,7 +482,7 @@ class Files:
         path = full_path(self.root, self._known_file(file_id)["path"])
         if not path.exists():
             raise ApiError("file_missing", "This file was moved or deleted.", status=404)
-        self._show(path, in_folder=in_folder)
+        self.show(path, in_folder=in_folder)
 
     def create_again(self, file_id: int) -> None:
         """Puts a missing file back. A file that Dad has edited stays, and a new one gets " v2"."""
@@ -544,7 +544,7 @@ class Files:
     # --- Opening --------------------------------------------------------------------------
 
     def open(self, job_id: int, what: Literal["resume", "notes", "folder"]) -> None:
-        self._show(self._find(job_id, what))
+        self.show(self._find(job_id, what))
 
     def open_pdf(self, job_id: int) -> None:
         """Makes a PDF beside the resume, unless there is one of the same resume already."""
@@ -569,7 +569,7 @@ class Files:
                 status=500,
                 retryable=True,
             ) from error
-        self._show(pdf)
+        self.show(pdf)
 
     def _find(self, job_id: int, what: Literal["resume", "notes", "folder"]) -> Path:
         with self._db.reading() as connection:
@@ -606,7 +606,7 @@ class Files:
             status=404,
         )
 
-    def _show(self, path: Path, *, in_folder: bool = False) -> None:
+    def show(self, path: Path, *, in_folder: bool = False) -> None:
         try:
             (self._show_in_folder if in_folder else self._open_path)(path)
         except (OSError, subprocess.SubprocessError) as error:

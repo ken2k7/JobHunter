@@ -1,6 +1,6 @@
 /** The folders and files as they are on the disk (SPEC.md Section 17.6). */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Folder, FolderOpen } from "lucide-react";
+import { FileSpreadsheet, FileText, Folder, FolderOpen } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
@@ -8,6 +8,7 @@ import { api, type Schema } from "../api/client";
 import { keys } from "../app/data";
 import { resultText } from "../app/search";
 import { Button } from "../components/Button";
+import { ExcelNotes } from "../components/ExcelNotes";
 import { ErrorBanner } from "../components/Messages";
 import { Page } from "../components/Page";
 import { ToastProvider, useToast } from "../components/Toast";
@@ -236,6 +237,25 @@ function FolderPage({ title, children }: { title: string; children: ReactNode })
   );
 }
 
+function TrackerButton() {
+  const toast = useToast();
+  const open = useMutation({
+    mutationFn: () => api("post", "/api/excel/open"),
+    onError: toast.error,
+  });
+  return (
+    <Button
+      busy={open.isPending}
+      icon={<FileSpreadsheet size="1.2em" aria-hidden="true" />}
+      onClick={() => {
+        open.mutate();
+      }}
+    >
+      {copy.excel.openTracker}
+    </Button>
+  );
+}
+
 export function Batches() {
   const { batchId, jobId } = useParams();
   const tree = useQuery({
@@ -249,18 +269,19 @@ export function Batches() {
   const chosen = batchId ? batches.find((b) => String(b.batch_id) === batchId) : batches[0];
   const job = chosen?.jobs.find((folder) => String(folder.job_id) === jobId);
   return (
-    <Page title={words.title}>
-      {tree.error && !tree.data && (
-        <ErrorBanner
-          error={tree.error}
-          onRetry={() => {
-            void tree.refetch();
-          }}
-        />
-      )}
-      {tree.data && !batches.length && <p className="empty">{words.empty}</p>}
-      {batches.length > 0 && (
-        <ToastProvider>
+    <ToastProvider>
+      <Page title={words.title} actions={batches.length > 0 && <TrackerButton />}>
+        <ExcelNotes />
+        {tree.error && !tree.data && (
+          <ErrorBanner
+            error={tree.error}
+            onRetry={() => {
+              void tree.refetch();
+            }}
+          />
+        )}
+        {tree.data && !batches.length && <p className="empty">{words.empty}</p>}
+        {batches.length > 0 && (
           <div className="folder-view">
             <Folders batches={batches} chosen={{ batch: chosen, job }} />
             {!chosen && <p className="muted">{words.choose}</p>}
@@ -270,8 +291,8 @@ export function Batches() {
               </FolderPage>
             )}
           </div>
-        </ToastProvider>
-      )}
-    </Page>
+        )}
+      </Page>
+    </ToastProvider>
   );
 }

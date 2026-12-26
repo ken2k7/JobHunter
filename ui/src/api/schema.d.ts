@@ -127,6 +127,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/excel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Excel */
+        get: operations["read_excel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/excel/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Excel */
+        post: operations["open_excel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/excel/statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer New Status
+         * @description A word that Dad typed as a status becomes a real one only when he says so.
+         */
+        post: operations["answer_new_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/tree": {
         parameters: {
             query?: never;
@@ -570,7 +624,7 @@ export interface components {
              * Topic
              * @enum {string}
              */
-            topic: "everything" | "session" | "settings" | "profile" | "contact" | "preferences" | "employers" | "requests" | "batches" | "jobs" | "open";
+            topic: "everything" | "session" | "settings" | "profile" | "contact" | "preferences" | "employers" | "requests" | "batches" | "jobs" | "excel" | "open";
         };
         /** BatchCounts */
         BatchCounts: {
@@ -839,6 +893,18 @@ export interface components {
             message: string;
             /** Retryable */
             retryable: boolean;
+        };
+        /** ExcelInfo */
+        ExcelInfo: {
+            /** Kept Copy */
+            kept_copy: string | null;
+            /** New Statuses */
+            new_statuses: string[];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "open" | "failed";
         };
         /**
          * Experience
@@ -1485,6 +1551,13 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** StatusAnswer */
+        StatusAnswer: {
+            /** Add */
+            add: boolean;
+            /** Label */
+            label: string;
+        };
         /**
          * StatusChange
          * @description Fields that are left out stay as they are.
@@ -1882,6 +1955,97 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_excel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExcelInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    open_excel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExcelInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    answer_new_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExcelInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

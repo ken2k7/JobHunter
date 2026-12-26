@@ -19,6 +19,7 @@ from jobhelper.app.errors import ErrorBody, add_error_handlers
 from jobhelper.app.instance import OPEN_PATH
 from jobhelper.app.routes import (
     batches,
+    excel,
     files,
     instance,
     jobs,
@@ -52,7 +53,18 @@ def create_app(
     )
     app.state.jobhelper = state
     add_error_handlers(app)
-    for routes in (session, settings, profile, search, requests, batches, jobs, files, instance):
+    for routes in (
+        session,
+        settings,
+        profile,
+        search,
+        requests,
+        batches,
+        jobs,
+        files,
+        excel,
+        instance,
+    ):
         app.include_router(routes.router, prefix="/api")
     _add_interface(app, interface or resource_folder("ui") / "dist", style_nonce)
     return app

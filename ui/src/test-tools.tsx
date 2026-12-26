@@ -111,6 +111,7 @@ export function openApp(path: string, replies: Record<string, Reply> = {}) {
     "GET /api/batches": { batches: [], seen_batch: 0 },
     "GET /api/jobs": { jobs: [], matching: 0, next_offset: null, counts: {} },
     "GET /api/statuses": { statuses },
+    "GET /api/excel": { state: "ready", new_statuses: [], kept_copy: null },
     ...replies,
   });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
