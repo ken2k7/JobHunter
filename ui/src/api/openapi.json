@@ -495,6 +495,10 @@
       },
       "ChatSettings": {
         "properties": {
+          "key_saved": {
+            "title": "Key Saved",
+            "type": "boolean"
+          },
           "model": {
             "title": "Model",
             "type": "string"
@@ -509,9 +513,59 @@
         },
         "required": [
           "model",
-          "models"
+          "models",
+          "key_saved"
         ],
         "title": "ChatSettings",
+        "type": "object"
+      },
+      "ChatTest": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_signed_in",
+                  "not_installed",
+                  "rate_limited",
+                  "usage_exhausted",
+                  "blocked_by_admin",
+                  "timeout",
+                  "invalid_output",
+                  "network",
+                  "cancelled",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "model_missing": {
+            "default": false,
+            "title": "Model Missing",
+            "type": "boolean"
+          },
+          "models": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready"
+        ],
+        "title": "ChatTest",
         "type": "object"
       },
       "ChatWindow": {
@@ -578,13 +632,27 @@
       },
       "ConnectionTest": {
         "properties": {
+          "chat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatTest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "exchange": {
-            "$ref": "#/components/schemas/ConnectionInfo"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "required": [
-          "exchange"
-        ],
         "title": "ConnectionTest",
         "type": "object"
       },
@@ -1851,6 +1919,22 @@
           "name"
         ],
         "title": "NewEmployer",
+        "type": "object"
+      },
+      "NewKey": {
+        "properties": {
+          "key": {
+            "format": "password",
+            "maxLength": 400,
+            "title": "Key",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "NewKey",
         "type": "object"
       },
       "NewMessage": {
@@ -4729,9 +4813,96 @@
         "summary": "Choose Exchange Folder"
       }
     },
+    "/api/settings/gemini-key": {
+      "delete": {
+        "operationId": "delete_gemini_key",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Delete Gemini Key"
+      },
+      "post": {
+        "description": "The key goes into the password store of Windows. No answer ever contains it.",
+        "operationId": "save_gemini_key",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Save Gemini Key"
+      }
+    },
     "/api/settings/test-connections": {
       "post": {
-        "operationId": "test_connections",
+        "operationId": "check_connections",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "only",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "exchange",
+                    "chat"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Only"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -4754,7 +4925,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "Test Connections"
+        "summary": "Check Connections"
       }
     },
     "/api/spend": {

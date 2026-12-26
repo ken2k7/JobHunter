@@ -302,6 +302,45 @@ export const copy = {
       unknown: "Something went wrong with the answer. Your question is saved. Please try again.",
     },
   },
+  chatKey: {
+    connected: "The chat is connected. Windows keeps the key safe, and it is never shown.",
+    notConnected: (name: string) =>
+      `The chat isn't connected yet. ${askHelper(name)} to add a Gemini key. Job Helper works without it.`,
+    sample: "Sample data uses sample answers, so no key is needed.",
+    howTitle: "How to get a key",
+    how: [
+      "Open aistudio.google.com/api-keys in your browser. Sign in with a personal Google account.",
+      "Press Create API key and copy the key.",
+      "Paste the key here.",
+    ],
+    dataUse:
+      "With Google's free service, Google may use the questions and answers to improve its products, and people may read them. Google says that it doesn't do this with the paid service. Read Google's terms before you choose.",
+    key: "Gemini key",
+    save: "Save key",
+    change: "Use another key",
+    changeTitle: "Use another key?",
+    changeText: "The chat stops working if the new key is wrong.",
+    remove: "Remove key",
+    removeTitle: "Remove the key?",
+    removeText:
+      "The chat stops working until a new key is added. Your questions and answers stay on this laptop.",
+    keep: "Keep this key",
+    test: "Test the chat",
+    works: "The chat works.",
+    model: (models: readonly string[]) =>
+      models.length > 0
+        ? `This key can't use the chosen AI model. Under For Helper, choose ${models.join(" or ")}.`
+        : "This key can't use the AI models that Job Helper knows. A newer version of Job Helper could help.",
+    problems: {
+      not_signed_in: "Google doesn't accept this key. Copy it again, or make a new one.",
+      network: "I can't reach Google. Check the internet and test it again.",
+      timeout: "Google didn't answer in time. Please test it again.",
+      rate_limited: "Google is busy, or the free limit is reached. Please test it again later.",
+      usage_exhausted: "The limit of this key is reached. Look at it in Google AI Studio.",
+      blocked_by_admin: "This Google account can't use Gemini. Use a personal account.",
+      other: "The chat doesn't work now. Please test it again later.",
+    } as Record<string, string>,
+  },
   spend: {
     title: "AI chat",
     used: (used: string, stop: string) =>
@@ -603,8 +642,7 @@ export const copy = {
     companies: { title: "Companies to check" },
     chat: {
       title: "AI chat",
-      text: (name: string) =>
-        `Later you can ask questions about a job in a chat. ${askHelper(name)} to connect it in Settings. Job Helper works without it.`,
+      text: "In a chat you can ask questions about a job, such as how to answer a question in an application form.",
       skip: "Skip for now",
     },
     ready: {

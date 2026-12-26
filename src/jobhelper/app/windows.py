@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -271,6 +272,28 @@ class DesktopWindow:
     def choose_folder(self) -> Path | None:
         chosen = self._window.create_file_dialog(self._webview.FileDialog.FOLDER)
         return Path(chosen[0]) if chosen else None
+
+
+NO_VERSION = "0.0.0.0"  # noqa: S104 - What Edge writes after it was removed, not an address.
+
+
+def has_webview() -> bool:
+    """Windows 11 always has WebView2. On Windows 10 it can be missing."""
+    if sys.platform != "win32":
+        return True
+    import winreg
+
+    client = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+    places = (
+        (winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\WOW6432Node\{client}"),
+        (winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\{client}"),
+        (winreg.HKEY_CURRENT_USER, rf"Software\{client}"),
+    )
+    for root, path in places:
+        with suppress(OSError), winreg.OpenKey(root, path) as key:
+            if str(winreg.QueryValueEx(key, "pv")[0]) not in {"", NO_VERSION}:
+                return True
+    return False
 
 
 def show_message(text: str) -> None:

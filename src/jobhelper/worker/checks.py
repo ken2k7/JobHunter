@@ -6,17 +6,14 @@ Each check says in simple words what is right, or how to fix it.
 from __future__ import annotations
 
 import asyncio
-import platform
-import shutil
 import sys
 import uuid
-from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from collections.abc import Iterator
 from itertools import islice
 from pathlib import Path
 from typing import Literal
 
-from jobhelper import __version__
+from jobhelper.shared.checks import Check, check_space, check_version
 from jobhelper.shared.config import ConfigError, WorkerConfig
 from jobhelper.shared.engines.base import AIEngine, EngineHealth
 from jobhelper.shared.exchange import ExchangeError, WorkerExchange
@@ -28,8 +25,6 @@ from jobhelper.worker.verify.browser import BROWSER_NAMES, installed_channel
 
 ENGINE_NAMES = {"mock": "Sample data", "codex": "Codex", "gemini": "Gemini"}
 ENGINE_SECONDS = 60
-LITTLE_SPACE = 2_000_000_000
-TOO_LITTLE_SPACE = 300_000_000
 FILES_LOOKED_AT = 500
 
 # Windows and macOS mark files that are still only in the cloud.
@@ -60,15 +55,6 @@ def engine_problem(engine: str, code: str | None) -> str:
     fixes = _GEMINI_FIXES if engine == "gemini" else _CODEX_FIXES
     name = ENGINE_NAMES.get(engine, engine)
     return fixes.get(code or "", f"{name} does not work now. Try again, or look in the log.")
-
-
-@dataclass(frozen=True)
-class Check:
-    """``problem`` must be fixed. The worker can also run with a ``note``."""
-
-    name: str
-    state: Literal["ok", "note", "problem"]
-    text: str
 
 
 # --- Shared folder ------------------------------------------------------------------------
@@ -233,26 +219,6 @@ def _check_sources(config: WorkerConfig) -> Check:
     return Check("Sources", "problem", 'Turn on at least one source under "Sources".')
 
 
-def _check_space(folder: Path) -> Check:
-    while not folder.exists() and folder != folder.parent:
-        folder = folder.parent
-    try:
-        free = shutil.disk_usage(folder).free
-    except OSError:
-        return Check("Free space", "note", "It could not be checked.")
-    text = f"{free / 1_000_000_000:.1f} GB."
-    if free >= LITTLE_SPACE:
-        return Check("Free space", "ok", text)
-    text += " Delete files that you do not need, so that there are at least 2 GB."
-    return Check("Free space", "problem" if free < TOO_LITTLE_SPACE else "note", text)
-
-
-def _version() -> str:
-    system = {"darwin": "macOS", "win32": "Windows"}.get(sys.platform, platform.system())
-    release = platform.mac_ver()[0] if sys.platform == "darwin" else platform.release()
-    return f"Job Helper Worker {__version__} on {system} {release}."
-
-
 async def run_checks(config: WorkerConfig, folders: WorkerFolders) -> list[Check]:
     """Leaves nothing behind in the shared folder. The test file is deleted again."""
 
@@ -263,7 +229,7 @@ async def run_checks(config: WorkerConfig, folders: WorkerFolders) -> list[Check
         except ConfigError as error:
             return error
 
-    checks = [Check("Version", "ok", _version())]
+    checks = [check_version("Job Helper Worker")]
     if config.engine.name == "mock":
         text = "Sample data is on. All jobs are made up. Choose Codex for real searches."
         checks.append(Check("AI", "note", text))
@@ -276,15 +242,5 @@ async def run_checks(config: WorkerConfig, folders: WorkerFolders) -> list[Check
         checks += await _check_codex(config, engine("codex"))
     checks.append(_check_browser(installed_channel()))
     checks.append(_check_sources(config))
-    checks.append(_check_space(folders.root))
+    checks.append(check_space(folders.root))
     return checks
-
-
-def all_right(checks: Sequence[Check]) -> bool:
-    return not any(check.state == "problem" for check in checks)
-
-
-def report(checks: Sequence[Check]) -> str:
-    """One line for each check, for the terminal."""
-    words = {"ok": "OK", "note": "NOTE", "problem": "FIX"}
-    return "\n".join(f"{words[c.state]:5}{c.name}: {c.text}" for c in checks)

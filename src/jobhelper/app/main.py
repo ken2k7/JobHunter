@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import sys
 import threading
 from collections.abc import Sequence
@@ -10,6 +11,7 @@ from contextlib import suppress
 from pathlib import Path
 
 from jobhelper import __version__
+from jobhelper.app.checks import run_checks
 from jobhelper.app.db.connection import DatabaseDamagedError, DatabaseTooNewError
 from jobhelper.app.db.store import Database
 from jobhelper.app.instance import Instance, is_link, job_from_link
@@ -20,6 +22,7 @@ from jobhelper.app.standalone import LocalWorker
 from jobhelper.app.state import AppState
 from jobhelper.app.tour import OPTION, fill_tour
 from jobhelper.app.windows import DesktopWindow, WindowError, show_message
+from jobhelper.shared.checks import all_right, report
 from jobhelper.shared.config import ConfigError, load_app_config
 from jobhelper.shared.logging import configure_logging, log_event, set_private_details
 from jobhelper.shared.models import utc_now
@@ -28,6 +31,12 @@ from jobhelper.shared.paths import AppFolders
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="jobhelper", description="Job Helper")
+    parser.add_argument(
+        "command",
+        nargs="?",
+        choices=["doctor"],
+        help="doctor: check the setup, say how to fix each problem, then stop",
+    )
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--mode", choices=["dad", "standalone"], default="dad")
     parser.add_argument("--engine", choices=["mock"], help="AI engine for standalone mode")
@@ -131,6 +140,17 @@ def show(state: AppState, address: str, *, window: bool) -> None:
         state.settings.write(window=place.model_dump())
 
 
+def run_doctor(folders: AppFolders) -> int:
+    checks = run_checks(folders)
+    if sys.stdout is None:  # An installed app has no terminal.
+        show_message(report(checks))
+    else:
+        if isinstance(sys.stdout, io.TextIOWrapper):  # A folder name can have any letters.
+            sys.stdout.reconfigure(errors="replace")
+        sys.stdout.write(f"{report(checks)}\n")
+    return 0 if all_right(checks) else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     options = read_options(sys.argv[1:] if argv is None else argv)
     try:
@@ -144,6 +164,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             tour=options.look_around,
         )
         configure_logging(folders.logs, "app.log")
+        if options.command == "doctor":
+            return run_doctor(folders)
         instance = Instance(folders.data_root)
         if not instance.acquire():
             if instance.hand_over(options.open_job):

@@ -16,6 +16,7 @@ from jobhelper.app.documents.word import MicrosoftWord, WordProgram
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.batches import Batches
 from jobhelper.app.services.chat import Chats
+from jobhelper.app.services.chat_key import ChatKey, KeyStore
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.employers import Employers
@@ -33,6 +34,7 @@ from jobhelper.app.windows import Desktop, open_path, show_in_folder
 from jobhelper.shared.config import GeminiConfig
 from jobhelper.shared.engines.base import ChatEngine
 from jobhelper.shared.engines.mock import MockChatEngine
+from jobhelper.shared.keys import GeminiKey
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
 
@@ -55,6 +57,7 @@ class AppState:
     open_link: Callable[[str], bool] = webbrowser.open  # Dad's normal browser.
     open_path: Callable[[Path], None] = open_path  # The program that Dad normally uses.
     show_in_folder: Callable[[Path], None] = show_in_folder
+    key_store: KeyStore = field(default_factory=lambda: GeminiKey("JobHelper"))
     _sample_chat: ChatEngine = field(default_factory=MockChatEngine)
     word: WordProgram = field(default_factory=MicrosoftWord)
     settings: Settings = field(init=False)
@@ -70,6 +73,7 @@ class AppState:
     statuses: Statuses = field(init=False)
     tracker: Tracker = field(init=False)
     spending: Spending = field(init=False)
+    chat_key: ChatKey = field(init=False)
     chats: Chats = field(init=False)
 
     def __post_init__(self) -> None:
@@ -124,11 +128,17 @@ class AppState:
         )
 
         self.spending = Spending(self.db, self.settings, self.gemini, self.clock)
-        self.chats = Chats(self.db, self.contacts, self.chat_engine, self.clock)
+        self.chat_key = ChatKey(self.key_store, self.spending)
+        self.chats = Chats(
+            self.db, self.contacts, self.chat_engine, self.is_chat_connected, self.clock
+        )
 
     def chat_engine(self) -> ChatEngine | None:
         """Sample data never calls a real AI."""
-        return self._sample_chat if self.sample_data else None
+        return self._sample_chat if self.sample_data else self.chat_key.engine()
+
+    def is_chat_connected(self) -> bool:
+        return self.sample_data or self.chat_key.is_saved()
 
     def notify(self, text: str) -> None:
         """Only while the window is open. Otherwise the jobs screen says it at the next start."""

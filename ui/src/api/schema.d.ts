@@ -606,6 +606,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/gemini-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Gemini Key
+         * @description The key goes into the password store of Windows. No answer ever contains it.
+         */
+        post: operations["save_gemini_key"];
+        /** Delete Gemini Key */
+        delete: operations["delete_gemini_key"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/test-connections": {
         parameters: {
             query?: never;
@@ -615,8 +636,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Test Connections */
-        post: operations["test_connections"];
+        /** Check Connections */
+        post: operations["check_connections"];
         delete?: never;
         options?: never;
         head?: never;
@@ -907,10 +928,29 @@ export interface components {
         };
         /** ChatSettings */
         ChatSettings: {
+            /** Key Saved */
+            key_saved: boolean;
             /** Model */
             model: string;
             /** Models */
             models: string[];
+        };
+        /** ChatTest */
+        ChatTest: {
+            /** Code */
+            code?: ("not_signed_in" | "not_installed" | "rate_limited" | "usage_exhausted" | "blocked_by_admin" | "timeout" | "invalid_output" | "network" | "cancelled" | "unknown") | null;
+            /**
+             * Model Missing
+             * @default false
+             */
+            model_missing?: boolean;
+            /**
+             * Models
+             * @default []
+             */
+            models?: string[];
+            /** Ready */
+            ready: boolean;
         };
         /** ChatWindow */
         ChatWindow: {
@@ -935,7 +975,8 @@ export interface components {
         };
         /** ConnectionTest */
         ConnectionTest: {
-            exchange: components["schemas"]["ConnectionInfo"];
+            chat?: components["schemas"]["ChatTest"] | null;
+            exchange?: components["schemas"]["ConnectionInfo"] | null;
         };
         /** ContactDetails */
         ContactDetails: {
@@ -1358,6 +1399,14 @@ export interface components {
             careers_url?: string;
             /** Name */
             name: string;
+        };
+        /** NewKey */
+        NewKey: {
+            /**
+             * Key
+             * Format: password
+             */
+            key: string;
         };
         /** NewMessage */
         NewMessage: {
@@ -3211,9 +3260,73 @@ export interface operations {
             };
         };
     };
-    test_connections: {
+    save_gemini_key: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_gemini_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    check_connections: {
+        parameters: {
+            query?: {
+                only?: ("exchange" | "chat") | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

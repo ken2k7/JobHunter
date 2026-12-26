@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, SecretStr
 
 from jobhelper.app.errors import ApiError
+from jobhelper.app.services.chat_key import ChatTest
 from jobhelper.app.services.connection import ConnectionInfo
 from jobhelper.app.services.settings import SettingsChange, TextSize
 from jobhelper.app.state import State
@@ -16,6 +19,7 @@ router = APIRouter(prefix="/settings")
 class ChatSettings(BaseModel):
     model: str
     models: list[str]  # The ones with a known price.
+    key_saved: bool
 
 
 class SettingsInfo(BaseModel):
@@ -26,8 +30,13 @@ class SettingsInfo(BaseModel):
     chat: ChatSettings
 
 
+class NewKey(BaseModel):
+    key: SecretStr = Field(max_length=400)
+
+
 class ConnectionTest(BaseModel):
-    exchange: ConnectionInfo
+    exchange: ConnectionInfo | None = None
+    chat: ChatTest | None = None  # ``None`` when no key is saved.
 
 
 def _info(state: State) -> SettingsInfo:
@@ -37,7 +46,11 @@ def _info(state: State) -> SettingsInfo:
         helper_name=saved.helper_name,
         files_folder=str(state.folders.files_root),
         connection=state.connection.info(),
-        chat=ChatSettings(model=state.spending.model, models=state.spending.models),
+        chat=ChatSettings(
+            model=state.spending.model,
+            models=state.spending.models,
+            key_saved=not state.sample_data and state.chat_key.is_saved(),
+        ),
     )
 
 
@@ -72,6 +85,38 @@ def choose_exchange_folder(state: State) -> SettingsInfo:
     return _info(state)
 
 
+def _key_changed(state: State) -> SettingsInfo:
+    state.events.publish("settings")
+    state.events.publish("session")
+    return _info(state)
+
+
+def _refuse_sample(state: State) -> None:
+    if state.sample_data:
+        raise ApiError("not_available", "Sample data needs no key.", status=409)
+
+
+@router.post("/gemini-key")
+def save_gemini_key(new: NewKey, state: State) -> SettingsInfo:
+    """The key goes into the password store of Windows. No answer ever contains it."""
+    _refuse_sample(state)
+    state.chat_key.save(new.key)
+    return _key_changed(state)
+
+
+@router.delete("/gemini-key")
+def delete_gemini_key(state: State) -> SettingsInfo:
+    _refuse_sample(state)
+    state.chat_key.delete()
+    return _key_changed(state)
+
+
 @router.post("/test-connections")
-def test_connections(state: State) -> ConnectionTest:
-    return ConnectionTest(exchange=state.connection.info())
+def check_connections(
+    state: State, only: Literal["exchange", "chat"] | None = None
+) -> ConnectionTest:
+    has_chat = only != "exchange" and not state.sample_data
+    return ConnectionTest(
+        exchange=None if only == "chat" else state.connection.info(),
+        chat=state.chat_key.test() if has_chat else None,
+    )

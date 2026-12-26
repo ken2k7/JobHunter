@@ -448,3 +448,16 @@ A company that uses a switched-off system is shown as "needs manual check".
   manual check.
 - Gemini starts only with a saved key and a monthly limit above 0 QAR. Its use is kept in
   `usage.json`. If that file is damaged, paid calls stop instead of starting again from zero.
+
+## 2026-12-26: Setup and connection checks
+
+- Both programs have a `doctor` command: `jobhelper doctor` and `jobhelper-worker doctor`. Each line
+  says what is right or how to fix it. The app only looks; nothing is changed or sent.
+- `POST /settings/test-connections` can test only the folder or only the chat, so the folder test
+  does not wait for Google. `DELETE /settings/gemini-key` was added, because Section 19.5 needs it.
+- The test asks Google only for the list of models, which is free. If the chosen model is gone, the
+  app shows the models that the key can use and whose price it knows.
+- The key form says what Google's free service may do with the text (checked on 2026-12-26). The
+  Helper chooses the tier under For Helper.
+- Sample data never reads, saves or removes the real key.
+- With sample data the chat answers with sample text, so no key form is shown.

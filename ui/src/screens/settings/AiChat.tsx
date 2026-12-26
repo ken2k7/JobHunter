@@ -3,8 +3,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api, type Schema } from "../../api/client";
-import { keys, useSpend } from "../../app/data";
+import { keys, useSession, useSpend } from "../../app/data";
 import { Button } from "../../components/Button";
+import { ChatKey } from "../../components/ChatKey";
 import { ConfirmDialog } from "../../components/Dialog";
 import { Field } from "../../components/Field";
 import { Banner, ErrorBanner, SaveNote } from "../../components/Messages";
@@ -154,18 +155,24 @@ function Limits({ spend, settings }: { spend: Spend; settings: Settings }) {
 
 export function AiChat({ settings }: { settings: Settings }) {
   const spend = useSpend();
+  const session = useSession();
   return (
     <section className="section stack">
       <h2>{words.title}</h2>
+      <ChatKey settings={settings} />
       {spend.error && <ErrorBanner error={spend.error} />}
-      {spend.data && (
+      {spend.data && session.data?.sample_data === false && (
         <>
-          <p>
-            {spend.data.is_free
-              ? words.free(spend.data.questions)
-              : words.used(money(spend.data.used_qar), money(spend.data.stop_qar))}
-          </p>
-          <SpendNote spend={spend.data} />
+          {settings.chat.key_saved && (
+            <>
+              <p>
+                {spend.data.is_free
+                  ? words.free(spend.data.questions)
+                  : words.used(money(spend.data.used_qar), money(spend.data.stop_qar))}
+              </p>
+              <SpendNote spend={spend.data} />
+            </>
+          )}
           <Limits spend={spend.data} settings={settings} />
         </>
       )}

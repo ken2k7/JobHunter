@@ -5,12 +5,14 @@ from __future__ import annotations
 import argparse
 import asyncio
 import ctypes
+import io
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 from jobhelper import __version__
+from jobhelper.shared.checks import all_right, report
 from jobhelper.shared.config import ConfigError, load_worker_config
 from jobhelper.shared.engines.mock import SCENARIOS, MockEngine
 from jobhelper.shared.exchange import ExchangeError
@@ -21,6 +23,7 @@ from jobhelper.shared.paths import WorkerFolders
 from jobhelper.worker.build import make_services as make_services
 from jobhelper.worker.build import make_worker as make_worker
 from jobhelper.worker.build import run_worker as run_worker
+from jobhelper.worker.checks import run_checks
 from jobhelper.worker.instance import Instance
 from jobhelper.worker.runner import Worker
 from jobhelper.worker.sample_batch import describe_result, send_sample_batch
@@ -31,6 +34,12 @@ ALREADY_OPEN = "Job Helper Worker is already open on this computer."
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="jobhelper-worker", description="Job Helper Worker")
+    parser.add_argument(
+        "command",
+        nargs="?",
+        choices=["doctor"],
+        help="doctor: check the setup, say how to fix each problem, then stop",
+    )
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument(
         "--engine", choices=["mock", "codex", "gemini"], help="AI engine for this run"
@@ -67,6 +76,17 @@ def run_sample_batch(worker: Worker) -> int:
     asyncio.run(run_worker(worker, once=True))
     sys.stdout.write(describe_result(worker.exchange.root, request_id) + "\n")
     return 0
+
+
+def run_doctor(folders: WorkerFolders, changes: dict[str, Any]) -> int:
+    checks = asyncio.run(run_checks(load_worker_config(folders.config, changes), folders))
+    if sys.stdout is None:
+        tell(report(checks))
+    else:
+        if isinstance(sys.stdout, io.TextIOWrapper):  # A folder name can have any letters.
+            sys.stdout.reconfigure(errors="replace")
+        sys.stdout.write(f"{report(checks)}\n")
+    return 0 if all_right(checks) else 1
 
 
 def run_in_terminal(
@@ -123,6 +143,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     instance = Instance(folders.root)
     try:
         configure_logging(folders.logs, "worker.log")
+        if options.command == "doctor":
+            return run_doctor(folders, changes)
         if not instance.acquire():
             if in_terminal or not (options.hidden or instance.show_first()):
                 tell(ALREADY_OPEN)
