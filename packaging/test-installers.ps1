@@ -8,10 +8,20 @@ function Confirm-That([bool] $Condition, [string] $What) {
     Write-Host "ok  $What"
 }
 
+# What the programs and Windows know, when something does not happen.
+function Show-State {
+    Get-Process JobHelper* -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, Responding, MainWindowTitle | Out-String | Write-Host
+    Get-ChildItem $env:LOCALAPPDATA\JobHelper*\logs\*.log | ForEach-Object { Write-Host $_.Name; Get-Content $_ -Tail 30 | Write-Host }
+    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2 } -MaxEvents 3 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message | Out-String | Write-Host
+}
+
 function Wait-For([scriptblock] $Condition, [string] $What, [int] $Seconds = 60) {
     $limit = (Get-Date).AddSeconds($Seconds)
     while (-not (& $Condition)) {
-        if ((Get-Date) -gt $limit) { throw "This did not happen in $Seconds seconds: $What" }
+        if ((Get-Date) -gt $limit) {
+            Show-State
+            throw "This did not happen in $Seconds seconds: $What"
+        }
         Start-Sleep -Milliseconds 300
     }
     Write-Host "ok  $What"
@@ -61,7 +71,7 @@ foreach ($exe in $app, $worker) {
 Write-Host '== The installed programs with sample data'
 $env:JOBHELPER_PROGRAM = $app
 $env:JOBHELPER_WORKER = $worker
-uv run --no-sync pytest tests/e2e/test_accessibility.py tests/e2e/test_two_laptops.py
+uv run --no-sync pytest tests/e2e/test_accessibility.py tests/e2e/test_two_laptops.py tests/e2e/test_worker_window.py
 Confirm-That ($LASTEXITCODE -eq 0) 'the tests with the installed programs pass'
 
 Write-Host '== The real window'
