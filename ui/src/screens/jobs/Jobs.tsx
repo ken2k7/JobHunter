@@ -1,0 +1,128 @@
+import { Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Outlet } from "react-router";
+
+import { useBatches, useStatuses } from "../../app/data";
+import { useJobFilters, useJobs } from "../../app/jobs";
+import { useStartSearch } from "../../app/search";
+import { Button } from "../../components/Button";
+import { ErrorBanner } from "../../components/Messages";
+import { Page } from "../../components/Page";
+import { SearchPanel, SearchProblem, SearchResult } from "../../components/Search";
+import { ToastProvider } from "../../components/Toast";
+import { copy } from "../../copy";
+import { JobFilters, StatusCounts } from "./JobFilters";
+import { JobTable, openButtonId } from "./JobTable";
+
+function JobList({ isSearching }: { isSearching: boolean }) {
+  const filters = useJobFilters();
+  const jobs = useJobs(filters.values);
+  const statuses = useStatuses();
+  const pages = jobs.data?.pages;
+  const rows = useMemo(() => pages?.flatMap((page) => page.jobs) ?? [], [pages]);
+  const firstNew = useRef<number | null>(null);
+  useEffect(() => {
+    const job = firstNew.current === null ? undefined : rows[firstNew.current];
+    if (job) {
+      // The button moved down or went away. The first new job is where Dad wants to be.
+      firstNew.current = null;
+      document.getElementById(openButtonId(job.id))?.focus();
+    }
+  }, [rows]);
+  const first = pages?.[0];
+  const problem = jobs.error ?? statuses.error;
+  if (problem) {
+    return (
+      <ErrorBanner
+        error={problem}
+        onRetry={() => {
+          void jobs.refetch();
+          void statuses.refetch();
+        }}
+      />
+    );
+  }
+  if (!first || !statuses.data) {
+    return null;
+  }
+  const all = Object.values(first.counts).reduce((sum, count) => sum + count, 0);
+  if (all === 0) {
+    return isSearching ? null : <p className="empty">{copy.jobs.empty}</p>;
+  }
+  return (
+    <>
+      <StatusCounts counts={first.counts} filters={filters} />
+      <JobFilters filters={filters} matching={first.matching} all={all} />
+      {rows.length ? (
+        <JobTable
+          jobs={rows}
+          sort={filters.values.sort}
+          onSort={(sort) => {
+            filters.set({ sort: sort === "best" ? "" : sort });
+          }}
+        />
+      ) : (
+        <p className="empty">{copy.jobs.noMatch}</p>
+      )}
+      {jobs.hasNextPage && (
+        <Button
+          busy={jobs.isFetchingNextPage}
+          onClick={() => {
+            firstNew.current = rows.length;
+            void jobs.fetchNextPage();
+          }}
+        >
+          {copy.jobs.more}
+        </Button>
+      )}
+    </>
+  );
+}
+
+export function Jobs() {
+  const batches = useBatches();
+  const start = useStartSearch();
+  const newest = batches.data?.batches[0];
+  const running = newest?.outcome === "running";
+  const [sawRunning, setSawRunning] = useState(false);
+  if (running && !sawRunning) {
+    setSawRunning(true);
+  }
+  return (
+    <ToastProvider>
+      <Page
+        title={copy.jobs.title}
+        actions={
+          <Button
+            kind="primary"
+            icon={<Search size="1.25em" aria-hidden="true" />}
+            busy={start.isPending}
+            unavailable={running}
+            title={running ? copy.search.alreadyRunning : undefined}
+            onClick={() => {
+              start.mutate();
+            }}
+          >
+            {copy.jobs.find}
+          </Button>
+        }
+      >
+        {start.error && <SearchProblem error={start.error} />}
+        {batches.error && (
+          <ErrorBanner
+            error={batches.error}
+            onRetry={() => {
+              void batches.refetch();
+            }}
+          />
+        )}
+        {newest && running && <SearchPanel request={newest.request} />}
+        {newest && !running && newest.id > (batches.data?.seen_batch ?? 0) && (
+          <SearchResult key={newest.id} batch={newest} announce={sawRunning} />
+        )}
+        {batches.data && <JobList isSearching={running} />}
+      </Page>
+      <Outlet />
+    </ToastProvider>
+  );
+}

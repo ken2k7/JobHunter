@@ -33,6 +33,23 @@ export const settings: Schema["SettingsInfo"] = {
   },
 };
 
+export const statuses: Schema["Status"][] = (
+  [
+    ["to_apply", "To apply", "blue"],
+    ["applying", "Applying", "amber"],
+    ["applied", "Applied", "teal"],
+    ["interview", "Interview", "purple"],
+    ["closed", "Closed", "grey"],
+  ] as const
+).map(([id, label, color]) => ({
+  id,
+  label,
+  color,
+  is_builtin: true,
+  is_archived: false,
+  job_count: 0,
+}));
+
 export const problem = (
   code: string,
   message: string,
@@ -76,7 +93,7 @@ export class PretendServer {
       body: text && (JSON.parse(text) as unknown),
     };
     this.calls.push(call);
-    const reply = this.replies[`${call.method} ${path}`];
+    const reply = this.replies[`${call.method} ${path.replace(/\?.*/, "")}`];
     if (!reply) {
       throw new Error(`The test has no answer for ${call.method} ${path}`);
     }
@@ -91,6 +108,8 @@ export function openApp(path: string, replies: Record<string, Reply> = {}) {
     "GET /api/session": session,
     "GET /api/settings": settings,
     "GET /api/batches": { batches: [], seen_batch: 0 },
+    "GET /api/jobs": { jobs: [], matching: 0, next_offset: null, counts: {} },
+    "GET /api/statuses": { statuses },
     ...replies,
   });
   const router = createMemoryRouter(routes, { initialEntries: [path] });

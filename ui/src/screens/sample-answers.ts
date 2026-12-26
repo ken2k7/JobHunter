@@ -60,3 +60,23 @@ export const batch: Schema["BatchInfo"] = {
   websites_failed: false,
   request: { ...request, type: "batch" },
 };
+
+const [supervisor, manager, coordinator] = [
+  ["Operations Supervisor", "Example Logistics", "strong"],
+  ["Warehouse Manager", "Sample Stores", "good"],
+  ["Fleet Coordinator", "Demo Delivery Co", "stretch"],
+].map(([title, company, fit_label], index): Schema["JobRow"] => ({
+  id: index + 1,
+  batch_id: 1,
+  title: title ?? "",
+  company: company ?? "",
+  location: "Doha, Qatar",
+  fit_label: fit_label as "strong",
+  is_verified: true,
+  status_id: "to_apply",
+  applied_on: null,
+  follow_up_on: null,
+  updated_at: "2026-12-26T09:00:00Z",
+})) as [Schema["JobRow"], Schema["JobRow"], Schema["JobRow"]];
+
+export const jobs = { supervisor, manager, coordinator };

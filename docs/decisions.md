@@ -254,3 +254,25 @@ A company that uses a switched-off system is shown as "needs manual check".
   folder. Sample jobs never enter Dad's own database.
 - `POST /requests/{id}/retry` uses today's profile and preferences. For a resume it is refused,
   because Dad has to read the text again before it is sent.
+
+## 2026-12-26: jobs table and statuses
+
+- The default order is To apply and Applying first, then Strong, Good and Stretch, then the
+  newest search, then the score. A press on a heading sorts by it, a second press turns the
+  order around and a third press goes back to the default order.
+- Rows keep their places while Dad changes a status. The order is right again the next time the
+  list is read, so a job never jumps away under the mouse.
+- The filters are part of the address. They are still there after a job was open.
+- Each change sends the version (`updated_at`, with microseconds) that Dad saw. If the job was
+  changed somewhere else, for example in Excel, nothing is overwritten: Dad sees a message and
+  the newest version.
+- Undo puts back the status and the applied date. The history shows both changes.
+- In the status list of a row, arrow keys and letters open the list first. On Windows they would
+  otherwise save every status on the way.
+- Notes saved within ten minutes are one line in the history.
+- Statuses that Dad made can be archived and used again, but not deleted, also when no job has
+  them. Section 10.3 lists no delete for Dad, and an archived status does no harm.
+- The colors of a status can be chosen from the pairs in Section 10.3. Two built-in statuses
+  share grey, so there are seven pairs.
+- Until the later commits, "Ask about this job" says that chat isn't connected, and "Open resume"
+  and "Show folder" say that the files have not been made yet.

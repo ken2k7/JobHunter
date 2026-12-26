@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -28,6 +29,8 @@ class ErrorDetail(BaseModel):
     message: str
     retryable: bool
     fields: list[FieldProblem] = []
+    # The newest version, when an old one was changed. All other errors are sent without it.
+    latest: dict[str, Any] | None = None
 
 
 class ErrorBody(BaseModel):
@@ -43,16 +46,23 @@ class ApiError(Exception):
         status: int = 400,
         retryable: bool = False,
         fields: Sequence[FieldProblem] = (),
+        latest: BaseModel | None = None,
     ) -> None:
         super().__init__(code)
         self.status = status
         self.detail = ErrorDetail(
-            code=code, message=message, retryable=retryable, fields=list(fields)
+            code=code,
+            message=message,
+            retryable=retryable,
+            fields=list(fields),
+            latest=latest.model_dump(mode="json") if latest else None,
         )
 
 
 def error_response(status: int, detail: ErrorDetail) -> JSONResponse:
-    return JSONResponse(ErrorBody(error=detail).model_dump(mode="json"), status_code=status)
+    unused = {"error": {"latest"}} if detail.latest is None else None
+    body = ErrorBody(error=detail).model_dump(mode="json", exclude=unused)
+    return JSONResponse(body, status_code=status)
 
 
 _NOT_SAFE = "Remove your own contact details here. They must stay on this laptop."

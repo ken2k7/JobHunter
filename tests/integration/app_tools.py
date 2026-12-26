@@ -24,11 +24,12 @@ ADDRESS = f"http://127.0.0.1:{PORT}"
 class AppUnderTest:
     def __init__(self, root: Path, **options: Any) -> None:
         self.root = root
+        self.opened: list[str] = []  # Tests never open a real browser.
         self.folders = AppFolders(root / "app", root / "files")
         self.state = AppState(
             folders=self.folders,
             db=Database(self.folders.database, self.folders.backups),
-            **options,
+            **{"open_link": self._open_link, **options},
         )
         self.access = Access(port=PORT)
         self.interface = root / "interface"
@@ -38,6 +39,10 @@ class AppUnderTest:
         (self.interface / "assets" / "app.js").write_text("1", encoding="utf-8")
         self.api = create_app(self.state, self.interface, self.access.style_nonce)
         self.client = self.new_client(Authorization=f"Bearer {self.access.token}")
+
+    def _open_link(self, url: str) -> bool:
+        self.opened.append(url)
+        return True
 
     def new_client(self, **headers: str) -> TestClient:
         return TestClient(

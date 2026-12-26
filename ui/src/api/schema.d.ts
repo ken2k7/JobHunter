@@ -144,6 +144,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Jobs */
+        get: operations["read_jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Job */
+        get: operations["read_job"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Job */
+        patch: operations["change_job"];
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Job Item */
+        post: operations["open_job_item"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/look-around": {
         parameters: {
             query?: never;
@@ -394,6 +446,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Statuses */
+        get: operations["read_statuses"];
+        put?: never;
+        /** Add Status */
+        post: operations["add_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/statuses/{status_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Status */
+        patch: operations["change_status"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -639,6 +726,10 @@ export interface components {
              * @default []
              */
             fields?: components["schemas"]["FieldProblem"][];
+            /** Latest */
+            latest?: {
+                [key: string]: unknown;
+            } | null;
             /** Message */
             message: string;
             /** Retryable */
@@ -689,6 +780,22 @@ export interface components {
             /** Problem */
             problem: string;
         };
+        /** Fit */
+        Fit: {
+            /** Check First */
+            check_first: string[];
+            /** Gaps */
+            gaps: string[];
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "strong" | "good" | "stretch";
+            /** Reasons */
+            reasons: string[];
+            /** Score */
+            score: number;
+        };
         /** Health */
         Health: {
             /**
@@ -696,6 +803,151 @@ export interface components {
              * @default true
              */
             ok?: boolean;
+        };
+        /**
+         * JobChange
+         * @description Fields that are left out stay as they are.
+         */
+        JobChange: {
+            /** Applied On */
+            applied_on?: string | null;
+            /** Follow Up On */
+            follow_up_on?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Status Id
+             * @default
+             */
+            status_id?: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** JobDetails */
+        JobDetails: {
+            /** Applied On */
+            applied_on: string | null;
+            /** Batch Id */
+            batch_id: number;
+            /** Closes On */
+            closes_on: string | null;
+            /** Company */
+            company: string;
+            /** Events */
+            events: components["schemas"]["JobEvent"][];
+            /**
+             * Files State
+             * @enum {string}
+             */
+            files_state: "pending" | "ready" | "failed";
+            fit: components["schemas"]["Fit"];
+            /**
+             * Fit Label
+             * @enum {string}
+             */
+            fit_label: "strong" | "good" | "stretch";
+            /** Follow Up On */
+            follow_up_on: string | null;
+            /** Found At */
+            found_at: string;
+            /** Id */
+            id: number;
+            /** Is Verified */
+            is_verified: boolean;
+            /** Location */
+            location: string | null;
+            /** Note */
+            note: string;
+            notes: components["schemas"]["JobNotes"];
+            /** Posted On */
+            posted_on: string | null;
+            /** Posting Text */
+            posting_text: string;
+            /** Posting Url */
+            posting_url: string;
+            /** Salary Text */
+            salary_text: string | null;
+            /** Source */
+            source: string;
+            /** Status Id */
+            status_id: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
+            verification: components["schemas"]["Verification"];
+        };
+        /** JobEvent */
+        JobEvent: {
+            /** Created At */
+            created_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "created" | "status" | "note" | "opened_posting" | "opened_resume" | "follow_up";
+            /** New Value */
+            new_value: string | null;
+            /** Old Value */
+            old_value: string | null;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "app" | "excel" | "system";
+        };
+        /** JobList */
+        JobList: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Jobs */
+            jobs: components["schemas"]["JobRow"][];
+            /** Matching */
+            matching: number;
+            /** Next Offset */
+            next_offset: number | null;
+        };
+        /** JobNotes */
+        JobNotes: {
+            /** Company */
+            company: string;
+            /** Position */
+            position: string;
+            /** Sources */
+            sources: components["schemas"]["SourceLink"][];
+        };
+        /** JobRow */
+        JobRow: {
+            /** Applied On */
+            applied_on: string | null;
+            /** Batch Id */
+            batch_id: number;
+            /** Company */
+            company: string;
+            /**
+             * Fit Label
+             * @enum {string}
+             */
+            fit_label: "strong" | "good" | "stretch";
+            /** Follow Up On */
+            follow_up_on: string | null;
+            /** Id */
+            id: number;
+            /** Is Verified */
+            is_verified: boolean;
+            /** Location */
+            location: string | null;
+            /** Status Id */
+            status_id: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
         };
         /** Language */
         Language: {
@@ -731,6 +983,17 @@ export interface components {
             careers_url?: string;
             /** Name */
             name: string;
+        };
+        /** NewStatus */
+        NewStatus: {
+            /**
+             * Color
+             * @default grey
+             * @enum {string}
+             */
+            color?: "blue" | "amber" | "teal" | "purple" | "green" | "red" | "grey";
+            /** Label */
+            label: string;
         };
         /** Preferences */
         Preferences: {
@@ -924,6 +1187,14 @@ export interface components {
             /** File Name */
             file_name: string;
         };
+        /** SavedJob */
+        SavedJob: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            job: components["schemas"]["JobDetails"];
+        };
         /** SessionInfo */
         SessionInfo: {
             /** Helper Name */
@@ -1016,6 +1287,86 @@ export interface components {
             reason: string;
             /** Source */
             source: string;
+        };
+        /** SourceLink */
+        SourceLink: {
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** Status */
+        Status: {
+            /**
+             * Color
+             * @enum {string}
+             */
+            color: "blue" | "amber" | "teal" | "purple" | "green" | "red" | "grey";
+            /** Id */
+            id: string;
+            /** Is Archived */
+            is_archived: boolean;
+            /** Is Builtin */
+            is_builtin: boolean;
+            /** Job Count */
+            job_count: number;
+            /** Label */
+            label: string;
+        };
+        /**
+         * StatusChange
+         * @description Fields that are left out stay as they are.
+         */
+        StatusChange: {
+            /**
+             * Color
+             * @default grey
+             * @enum {string}
+             */
+            color?: "blue" | "amber" | "teal" | "purple" | "green" | "red" | "grey";
+            /**
+             * Is Archived
+             * @default false
+             */
+            is_archived?: boolean;
+            /**
+             * Label
+             * @default -
+             */
+            label?: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position?: number;
+        };
+        /** StatusList */
+        StatusList: {
+            /** Statuses */
+            statuses: components["schemas"]["Status"][];
+        };
+        /**
+         * ToOpen
+         * @description Only the kind of thing. The address or file comes from the database.
+         */
+        ToOpen: {
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "posting" | "resume" | "notes" | "folder";
+        };
+        /** Verification */
+        Verification: {
+            /** Checked At */
+            checked_at: string;
+            /** Evidence */
+            evidence: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "confirmed_open" | "unverified" | "closed";
         };
     };
     responses: never;
@@ -1379,6 +1730,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_jobs: {
+        parameters: {
+            query?: {
+                search?: string;
+                status?: string;
+                match?: ("strong" | "good" | "stretch") | "";
+                batch?: number | null;
+                sort?: "best" | "company" | "-company" | "match" | "-match" | "status" | "-status";
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobList"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetails"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedJob"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    open_job_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToOpen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedJob"];
                 };
             };
             /** @description Default Response */
@@ -1894,6 +2382,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectionTest"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_statuses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusList"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    add_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewStatus"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusList"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                status_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusList"];
                 };
             };
             /** @description Default Response */

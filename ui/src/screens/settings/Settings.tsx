@@ -1,14 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api, type Schema } from "../api/client";
-import { keys, useSession, useSettings } from "../app/data";
-import { OneChoice } from "../components/Choices";
-import { Field } from "../components/Field";
-import { FolderChoice } from "../components/FolderChoice";
-import { ErrorBanner, SaveNote, type SaveState } from "../components/Messages";
-import { Page } from "../components/Page";
-import { copy } from "../copy";
+import { api, type Schema } from "../../api/client";
+import { keys, useSession, useSettings } from "../../app/data";
+import { OneChoice } from "../../components/Choices";
+import { Field } from "../../components/Field";
+import { FolderChoice } from "../../components/FolderChoice";
+import { ErrorBanner, SaveNote, type SaveState } from "../../components/Messages";
+import { Page } from "../../components/Page";
+import { copy } from "../../copy";
+import { Statuses } from "./Statuses";
 
 type Info = Schema["SettingsInfo"];
 type Session = Schema["SessionInfo"];
@@ -113,6 +114,7 @@ export function Settings() {
             <p>{copy.settings.filesFolder}</p>
             <p>{settings.data.files_folder}</p>
           </section>
+          <Statuses />
           <Connection settings={settings.data} session={session.data} />
           <section className="section stack">
             <h2>{copy.settings.about}</h2>

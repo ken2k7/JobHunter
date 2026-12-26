@@ -687,6 +687,18 @@
             "title": "Fields",
             "type": "array"
           },
+          "latest": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
           "message": {
             "title": "Message",
             "type": "string"
@@ -834,6 +846,59 @@
         "title": "FieldProblem",
         "type": "object"
       },
+      "Fit": {
+        "additionalProperties": false,
+        "properties": {
+          "check_first": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Check First",
+            "type": "array"
+          },
+          "gaps": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "label": {
+            "enum": [
+              "strong",
+              "good",
+              "stretch"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 45.0,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "label",
+          "reasons",
+          "gaps",
+          "check_first"
+        ],
+        "title": "Fit",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "ok": {
@@ -843,6 +908,461 @@
           }
         },
         "title": "Health",
+        "type": "object"
+      },
+      "JobChange": {
+        "additionalProperties": false,
+        "description": "Fields that are left out stay as they are.",
+        "properties": {
+          "applied_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied On"
+          },
+          "follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up On"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 10000,
+            "title": "Note",
+            "type": "string"
+          },
+          "status_id": {
+            "default": "",
+            "title": "Status Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "updated_at"
+        ],
+        "title": "JobChange",
+        "type": "object"
+      },
+      "JobDetails": {
+        "properties": {
+          "applied_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied On"
+          },
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "integer"
+          },
+          "closes_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes On"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/JobEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "files_state": {
+            "enum": [
+              "pending",
+              "ready",
+              "failed"
+            ],
+            "title": "Files State",
+            "type": "string"
+          },
+          "fit": {
+            "$ref": "#/components/schemas/Fit"
+          },
+          "fit_label": {
+            "enum": [
+              "strong",
+              "good",
+              "stretch"
+            ],
+            "title": "Fit Label",
+            "type": "string"
+          },
+          "follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up On"
+          },
+          "found_at": {
+            "title": "Found At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_verified": {
+            "title": "Is Verified",
+            "type": "boolean"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "notes": {
+            "$ref": "#/components/schemas/JobNotes"
+          },
+          "posted_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posted On"
+          },
+          "posting_text": {
+            "title": "Posting Text",
+            "type": "string"
+          },
+          "posting_url": {
+            "title": "Posting Url",
+            "type": "string"
+          },
+          "salary_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Text"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status_id": {
+            "title": "Status Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "verification": {
+            "$ref": "#/components/schemas/Verification"
+          }
+        },
+        "required": [
+          "id",
+          "batch_id",
+          "company",
+          "title",
+          "location",
+          "fit_label",
+          "is_verified",
+          "status_id",
+          "applied_on",
+          "follow_up_on",
+          "updated_at",
+          "note",
+          "posting_url",
+          "source",
+          "posted_on",
+          "closes_on",
+          "salary_text",
+          "posting_text",
+          "verification",
+          "fit",
+          "notes",
+          "files_state",
+          "found_at",
+          "events"
+        ],
+        "title": "JobDetails",
+        "type": "object"
+      },
+      "JobEvent": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "created",
+              "status",
+              "note",
+              "opened_posting",
+              "opened_resume",
+              "follow_up"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "new_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Value"
+          },
+          "old_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Value"
+          },
+          "origin": {
+            "enum": [
+              "app",
+              "excel",
+              "system"
+            ],
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "old_value",
+          "new_value",
+          "origin",
+          "created_at"
+        ],
+        "title": "JobEvent",
+        "type": "object"
+      },
+      "JobList": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobRow"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "matching": {
+            "title": "Matching",
+            "type": "integer"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "required": [
+          "jobs",
+          "matching",
+          "next_offset",
+          "counts"
+        ],
+        "title": "JobList",
+        "type": "object"
+      },
+      "JobNotes": {
+        "additionalProperties": false,
+        "properties": {
+          "company": {
+            "minLength": 1,
+            "title": "Company",
+            "type": "string"
+          },
+          "position": {
+            "minLength": 1,
+            "title": "Position",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "company",
+          "position",
+          "sources"
+        ],
+        "title": "JobNotes",
+        "type": "object"
+      },
+      "JobRow": {
+        "properties": {
+          "applied_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied On"
+          },
+          "batch_id": {
+            "title": "Batch Id",
+            "type": "integer"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "fit_label": {
+            "enum": [
+              "strong",
+              "good",
+              "stretch"
+            ],
+            "title": "Fit Label",
+            "type": "string"
+          },
+          "follow_up_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up On"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_verified": {
+            "title": "Is Verified",
+            "type": "boolean"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "status_id": {
+            "title": "Status Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "batch_id",
+          "company",
+          "title",
+          "location",
+          "fit_label",
+          "is_verified",
+          "status_id",
+          "applied_on",
+          "follow_up_on",
+          "updated_at"
+        ],
+        "title": "JobRow",
         "type": "object"
       },
       "Language": {
@@ -934,6 +1454,36 @@
           "name"
         ],
         "title": "NewEmployer",
+        "type": "object"
+      },
+      "NewStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "default": "grey",
+            "enum": [
+              "blue",
+              "amber",
+              "teal",
+              "purple",
+              "green",
+              "red",
+              "grey"
+            ],
+            "title": "Color",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "NewStatus",
         "type": "object"
       },
       "Preferences": {
@@ -1461,6 +2011,26 @@
         "title": "ResumeInfo",
         "type": "object"
       },
+      "SavedJob": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobDetails"
+          }
+        },
+        "required": [
+          "job",
+          "counts"
+        ],
+        "title": "SavedJob",
+        "type": "object"
+      },
       "SessionInfo": {
         "properties": {
           "helper_name": {
@@ -1672,6 +2242,180 @@
           "reason"
         ],
         "title": "SourceFailure",
+        "type": "object"
+      },
+      "SourceLink": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 4000,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "SourceLink",
+        "type": "object"
+      },
+      "Status": {
+        "properties": {
+          "color": {
+            "enum": [
+              "blue",
+              "amber",
+              "teal",
+              "purple",
+              "green",
+              "red",
+              "grey"
+            ],
+            "title": "Color",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_archived": {
+            "title": "Is Archived",
+            "type": "boolean"
+          },
+          "is_builtin": {
+            "title": "Is Builtin",
+            "type": "boolean"
+          },
+          "job_count": {
+            "title": "Job Count",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "color",
+          "is_builtin",
+          "is_archived",
+          "job_count"
+        ],
+        "title": "Status",
+        "type": "object"
+      },
+      "StatusChange": {
+        "additionalProperties": false,
+        "description": "Fields that are left out stay as they are.",
+        "properties": {
+          "color": {
+            "default": "grey",
+            "enum": [
+              "blue",
+              "amber",
+              "teal",
+              "purple",
+              "green",
+              "red",
+              "grey"
+            ],
+            "title": "Color",
+            "type": "string"
+          },
+          "is_archived": {
+            "default": false,
+            "title": "Is Archived",
+            "type": "boolean"
+          },
+          "label": {
+            "default": "-",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "position": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "title": "StatusChange",
+        "type": "object"
+      },
+      "StatusList": {
+        "properties": {
+          "statuses": {
+            "items": {
+              "$ref": "#/components/schemas/Status"
+            },
+            "title": "Statuses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "statuses"
+        ],
+        "title": "StatusList",
+        "type": "object"
+      },
+      "ToOpen": {
+        "description": "Only the kind of thing. The address or file comes from the database.",
+        "properties": {
+          "what": {
+            "enum": [
+              "posting",
+              "resume",
+              "notes",
+              "folder"
+            ],
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what"
+        ],
+        "title": "ToOpen",
+        "type": "object"
+      },
+      "Verification": {
+        "additionalProperties": false,
+        "properties": {
+          "checked_at": {
+            "title": "Checked At",
+            "type": "string"
+          },
+          "evidence": {
+            "minLength": 1,
+            "title": "Evidence",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "confirmed_open",
+              "unverified",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "checked_at",
+          "evidence"
+        ],
+        "title": "Verification",
         "type": "object"
       }
     }
@@ -2093,6 +2837,260 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "operationId": "read_jobs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "strong",
+                    "good",
+                    "stretch"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "",
+                  "type": "string"
+                }
+              ],
+              "default": "",
+              "title": "Match"
+            }
+          },
+          {
+            "in": "query",
+            "name": "batch",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Batch"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "best",
+              "enum": [
+                "best",
+                "company",
+                "-company",
+                "match",
+                "-match",
+                "status",
+                "-status"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Jobs"
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "operationId": "read_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetails"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Job"
+      },
+      "patch": {
+        "operationId": "change_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Change Job"
+      }
+    },
+    "/api/jobs/{job_id}/open": {
+      "post": {
+        "operationId": "open_job_item",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToOpen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Open Job Item"
       }
     },
     "/api/look-around": {
@@ -2641,6 +3639,119 @@
           }
         },
         "summary": "Test Connections"
+      }
+    },
+    "/api/statuses": {
+      "get": {
+        "operationId": "read_statuses",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Read Statuses"
+      },
+      "post": {
+        "operationId": "add_status",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewStatus"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Add Status"
+      }
+    },
+    "/api/statuses/{status_id}": {
+      "patch": {
+        "operationId": "change_status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "status_id",
+            "required": true,
+            "schema": {
+              "title": "Status Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Change Status"
       }
     }
   }

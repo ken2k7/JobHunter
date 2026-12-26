@@ -455,6 +455,20 @@ def test_searches_are_numbered_again_each_day(app: AppUnderTest, clock: Clock) -
     assert first[0] == second[0] < third[0]
 
 
+async def test_company_checks_do_not_depend_on_the_second_they_were_saved(
+    app: AppUnderTest, clock: Clock
+) -> None:
+    clock.now -= timedelta(seconds=30)  # The app has one clock for companies and searches.
+    for employer in EMPLOYERS:
+        body = {"name": employer["name"], "careers_url": employer["careers_url"] or ""}
+        assert app.client.post("/api/employers", json=body).status_code == 200
+    start(app)
+    assert await make(app).run_next()
+    app.state.requests.poll()
+    checked = app.client.get("/api/employers").json()["employers"]
+    assert "ok" in {employer["last_result"] for employer in checked}
+
+
 def test_a_company_changed_during_the_search_keeps_the_new_page(app: AppUnderTest) -> None:
     [employer] = app.client.post(
         "/api/employers", json={"name": "Changed", "careers_url": "old.example.com"}

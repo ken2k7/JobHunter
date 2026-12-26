@@ -2,10 +2,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import type { Schema } from "../api/client";
-import { copy } from "../copy";
-import { expectAccessible, openApp, problem, session } from "../test-tools";
-import { batch, profile } from "./sample-answers";
+import type { Schema } from "../../api/client";
+import { copy } from "../../copy";
+import { expectAccessible, openApp, problem, session } from "../../test-tools";
+import { batch, profile } from "../sample-answers";
 
 type Batches = Schema["BatchesInfo"];
 type Batch = Schema["BatchInfo"];

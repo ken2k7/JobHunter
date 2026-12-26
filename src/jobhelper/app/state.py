@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import webbrowser
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -16,10 +17,12 @@ from jobhelper.app.services.batches import Batches
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.employers import Employers
+from jobhelper.app.services.jobs import Jobs
 from jobhelper.app.services.preferences import PreferenceStore
 from jobhelper.app.services.profile import Profiles
 from jobhelper.app.services.requests import Requests
 from jobhelper.app.services.settings import Settings
+from jobhelper.app.services.statuses import Statuses
 from jobhelper.app.tour import open_tour
 from jobhelper.app.windows import Desktop
 from jobhelper.shared.models import utc_now
@@ -39,6 +42,7 @@ class AppState:
     events: EventHub = field(default_factory=EventHub)
     desktop: Desktop | None = None  # ``None`` when only a browser is used.
     open_tour: Callable[[], None] = open_tour
+    open_link: Callable[[str], bool] = webbrowser.open  # Dad's normal browser.
     settings: Settings = field(init=False)
     connection: Connection = field(init=False)
     contacts: Contacts = field(init=False)
@@ -47,6 +51,8 @@ class AppState:
     preferences: PreferenceStore = field(init=False)
     employers: Employers = field(init=False)
     batches: Batches = field(init=False)
+    jobs: Jobs = field(init=False)
+    statuses: Statuses = field(init=False)
 
     def __post_init__(self) -> None:
         self.settings = Settings(self.db)
@@ -63,7 +69,13 @@ class AppState:
         )
         self.preferences = PreferenceStore(self.db, self.contacts)
         self.employers = Employers(
-            self.db, self.contacts, self.profiles, self.preferences, self.requests, self.events
+            self.db,
+            self.contacts,
+            self.profiles,
+            self.preferences,
+            self.requests,
+            self.events,
+            self.clock,
         )
         self.batches = Batches(
             self.db,
@@ -76,6 +88,8 @@ class AppState:
             self.notify,
             self.clock,
         )
+        self.jobs = Jobs(self.db, self.clock)
+        self.statuses = Statuses(self.db)
 
     def notify(self, text: str) -> None:
         """Only while the window is open. Otherwise the jobs screen says it at the next start."""
