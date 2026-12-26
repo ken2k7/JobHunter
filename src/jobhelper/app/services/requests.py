@@ -107,12 +107,14 @@ class Requests:
         connection: Connection,
         contacts: Contacts,
         events: EventHub,
+        space_needed_mb: Callable[[], int],
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         self._db = db
         self._connection = connection
         self._contacts = contacts
         self._events = events
+        self._space_needed_mb = space_needed_mb
         self._clock = clock
         self.importers: dict[RequestType, Importer] = {}
         #: Called after a request ended by itself, when everything is saved.
@@ -147,6 +149,11 @@ class Requests:
         self, kind: RequestType, payload: BaseModel, save_too: SaveToo | None = None
     ) -> RequestInfo:
         """Save the request here and in the shared folder. Both happen, or neither."""
+        if needed := self._space_needed_mb():
+            text = (
+                f"This laptop is almost full. Delete at least {needed} MB of files. Then try again."
+            )
+            raise ApiError("disk_full", text, status=507, retryable=True)
         exchange = self._connection.require()
         request = build_request(
             str(uuid.uuid4()), kind, payload, self._contacts.require(), self._clock()

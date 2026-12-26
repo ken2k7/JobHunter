@@ -25,6 +25,8 @@ SetupStep = Literal[
     "chat",
     "ready",
 ]
+# Written when a backup is restored (Section 20).
+RESTORED_FROM, EXCEL_IS_NEWER = "restored_from", "excel_is_newer"
 Money = Annotated[float, Field(ge=0, le=1000)]  # QAR for one month.
 HelperName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)]
 
@@ -44,6 +46,7 @@ class StoredSettings(BaseModel):
     setup_step: SetupStep = "welcome"
     setup_complete: bool = False
     seen_batch: int = 0  # Dad closed the message about this search.
+    restored_from: str = ""  # When the backup was made, until Dad has read the message.
     window: WindowPlace | None = None
     # ``None`` means the value in config.toml.
     chat_warning_qar: Money | None = None
@@ -62,6 +65,7 @@ class SettingsChange(BaseModel):
     setup_step: SetupStep = "welcome"
     setup_complete: bool = False
     seen_batch: int = Field(default=0, ge=0)
+    restored_from: Literal[""] = ""  # Dad has read the message.
     chat_warning_qar: Money = 0
     chat_stop_qar: Money = 0
     chat_free_tier: bool = False

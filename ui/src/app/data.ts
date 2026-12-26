@@ -20,6 +20,7 @@ export const keys = {
   statuses: ["statuses"],
   excel: ["excel"],
   spend: ["spend"],
+  data: ["data"],
   chat: (jobId: number) => ["chats", jobId],
 } as const;
 
@@ -82,6 +83,15 @@ export function useSpend() {
     queryFn: () => api("get", "/api/spend"),
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
+  });
+}
+
+/** Counted again each time, because it says what would be deleted. */
+export function useDataInfo() {
+  return useQuery({
+    queryKey: keys.data,
+    queryFn: () => api("get", "/api/data"),
+    refetchOnMount: "always",
   });
 }
 

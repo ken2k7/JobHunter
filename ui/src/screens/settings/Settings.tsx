@@ -11,6 +11,7 @@ import { Page } from "../../components/Page";
 import { copy } from "../../copy";
 import { AiChat } from "./AiChat";
 import { Statuses } from "./Statuses";
+import { DeleteData, FilesAndBackups, ProblemReport } from "./YourData";
 
 type Info = Schema["SettingsInfo"];
 type Session = Schema["SessionInfo"];
@@ -110,18 +111,16 @@ export function Settings() {
       {settings.data && session.data && (
         <>
           <TextSize settings={settings.data} />
-          <section className="section stack">
-            <h2>{copy.settings.files}</h2>
-            <p>{copy.settings.filesFolder}</p>
-            <p>{settings.data.files_folder}</p>
-          </section>
+          <FilesAndBackups folder={settings.data.files_folder} />
           <Statuses />
           <AiChat settings={settings.data} />
           <Connection settings={settings.data} session={session.data} />
           <section className="section stack">
             <h2>{copy.settings.about}</h2>
             <p>{copy.settings.version(session.data.version)}</p>
+            <ProblemReport />
           </section>
+          <DeleteData hasKey={settings.data.chat.key_saved} />
         </>
       )}
     </Page>

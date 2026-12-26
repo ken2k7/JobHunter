@@ -461,3 +461,22 @@ A company that uses a switched-off system is shown as "needs manual check".
   Helper chooses the tier under For Helper.
 - Sample data never reads, saves or removes the real key.
 - With sample data the chat answers with sample text, so no key form is shown.
+
+## 2026-12-26: Recovery and deleting data
+
+- If the records can't be read at the start, the app looks for the newest backup that passes a full
+  check, says its time and asks before it uses it. The damaged file is kept beside it.
+- A full disk or a blocked file is never called damage, because an older backup would then lose
+  Dad's newest work.
+- After a repair, the old Excel file is kept beside the new one and is not read. Its job numbers
+  could belong to other jobs after the next search.
+- Below 300 MB of free space, new searches and new files wait until 500 MB are free. Small changes
+  still work.
+- Deleting one job shows every file in its folder first, also files that Dad put there. The files go
+  to the Recycle Bin before the record is removed. If one is open, nothing changes.
+- "Delete all" runs after the app has closed, because Windows does not delete files in use. Only
+  files that this app made are removed from Documents. Anything that could not be removed is named.
+- For a search that is still running, a cancel file stays in the shared folder. It has no personal
+  data, and the Helper's laptop removes it within 14 days.
+- The problem report is a text file that Dad can read before he sends it. It has counts, codes and
+  the newest log lines, without names, paths, jobs, notes or chats.

@@ -4,6 +4,7 @@ import { Navigate, NavLink, Outlet, useLocation, useMatch, useNavigate } from "r
 
 import { ApiError, type Schema } from "../api/client";
 import { Button } from "../components/Button";
+import { DataNotes } from "../components/DataNotes";
 import { Banner, ErrorBanner } from "../components/Messages";
 import { copy } from "../copy";
 import { useLiveEvents, useSession } from "./data";
@@ -132,6 +133,7 @@ export function Layout() {
       <main className="main" id="content" tabIndex={-1}>
         <div className="stack">
           {session.sample_data && <Banner>{copy.sampleData}</Banner>}
+          <DataNotes session={session} />
           {!session.setup_complete && (
             <Banner
               action={

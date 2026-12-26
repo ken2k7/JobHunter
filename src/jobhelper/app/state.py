@@ -11,12 +11,14 @@ from typing import Annotated, Literal, cast
 
 from fastapi import Depends, Request
 
+from jobhelper.app.bin import move_to_bin
 from jobhelper.app.db.store import Database
 from jobhelper.app.documents.word import MicrosoftWord, WordProgram
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.batches import Batches
 from jobhelper.app.services.chat import Chats
 from jobhelper.app.services.chat_key import ChatKey, KeyStore
+from jobhelper.app.services.cleanup import Cleanup, Wipe
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.employers import Employers
@@ -37,6 +39,7 @@ from jobhelper.shared.engines.mock import MockChatEngine
 from jobhelper.shared.keys import GeminiKey
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
+from jobhelper.shared.space import space_needed_mb
 
 Mode = Literal["dad", "standalone"]
 
@@ -57,6 +60,9 @@ class AppState:
     open_link: Callable[[str], bool] = webbrowser.open  # Dad's normal browser.
     open_path: Callable[[Path], None] = open_path  # The program that Dad normally uses.
     show_in_folder: Callable[[Path], None] = show_in_folder
+    move_to_bin: Callable[[Path], None] = move_to_bin
+    close_app: Callable[[], None] | None = None  # Set while the app can close itself.
+    wipe: Wipe | None = None  # Dad chose to delete everything, once the app is closed.
     key_store: KeyStore = field(default_factory=lambda: GeminiKey("JobHelper"))
     _sample_chat: ChatEngine = field(default_factory=MockChatEngine)
     word: WordProgram = field(default_factory=MicrosoftWord)
@@ -75,12 +81,15 @@ class AppState:
     spending: Spending = field(init=False)
     chat_key: ChatKey = field(init=False)
     chats: Chats = field(init=False)
+    cleanup: Cleanup = field(init=False)
 
     def __post_init__(self) -> None:
         self.settings = Settings(self.db)
         self.connection = Connection(self.settings, self.clock, self.own_exchange)
         self.contacts = Contacts(self.db)
-        self.requests = Requests(self.db, self.connection, self.contacts, self.events, self.clock)
+        self.requests = Requests(
+            self.db, self.connection, self.contacts, self.events, self.space_needed_mb, self.clock
+        )
         self.profiles = Profiles(
             self.db,
             self.contacts,
@@ -107,6 +116,7 @@ class AppState:
             self.word,
             self.open_path,
             self.show_in_folder,
+            self.space_needed_mb,
             self.clock,
         )
         self.batches = Batches(
@@ -132,6 +142,9 @@ class AppState:
         self.chats = Chats(
             self.db, self.contacts, self.chat_engine, self.is_chat_connected, self.clock
         )
+        self.cleanup = Cleanup(
+            self.db, self.folders, self.chats, self.connection, self.events, self.move_to_bin
+        )
 
     def chat_engine(self) -> ChatEngine | None:
         """Sample data never calls a real AI."""
@@ -139,6 +152,10 @@ class AppState:
 
     def is_chat_connected(self) -> bool:
         return self.sample_data or self.chat_key.is_saved()
+
+    def space_needed_mb(self) -> int:
+        """0 while there is enough room for new files."""
+        return space_needed_mb(self.folders.data_root, self.folders.files_root)
 
     def notify(self, text: str) -> None:
         """Only while the window is open. Otherwise the jobs screen says it at the next start."""

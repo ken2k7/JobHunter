@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import aclosing
+from datetime import datetime
 
 from fastapi import APIRouter
 from fastapi.sse import EventSourceResponse
@@ -35,6 +36,8 @@ class SessionInfo(BaseModel):
     chat_ready: bool
     has_window: bool  # ``False`` in a normal browser, which has no window to keep on top.
     can_make_pdf: bool  # Microsoft Word is on this laptop.
+    space_needed_mb: int  # 0 while there is enough room for new files.
+    restored_from: datetime | None  # The time of the backup that is used since a repair.
 
 
 @router.get("/health")
@@ -57,6 +60,10 @@ def session(state: State) -> SessionInfo:
         has_window=state.desktop is not None,
         chat_ready=state.chats.is_connected(),
         can_make_pdf=state.word.is_installed(),
+        space_needed_mb=state.space_needed_mb(),
+        restored_from=datetime.fromisoformat(settings.restored_from)
+        if settings.restored_from
+        else None,
     )
 
 

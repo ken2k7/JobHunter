@@ -36,7 +36,7 @@ from jobhelper.app.excel.workbook import (
 )
 from jobhelper.app.services.importing import StoredSummary
 from jobhelper.app.services.jobs import Jobs
-from jobhelper.app.services.settings import read_value, write_value
+from jobhelper.app.services.settings import EXCEL_IS_NEWER, read_value, write_value
 from jobhelper.app.services.statuses import NewStatus, Statuses, read_statuses
 from jobhelper.shared.logging import log_event
 from jobhelper.shared.models import utc_now, utc_text
@@ -96,6 +96,7 @@ class Tracker:
         self._refused: set[str] = set()
         self._state: State = "ready"
         self._kept_copy: str | None = None
+        self._may_be_too_new = True  # Asked once after each start.
 
     # --- What the interface needs -----------------------------------------------------------
 
@@ -132,6 +133,8 @@ class Tracker:
 
     def look(self) -> None:
         with self._lock:
+            if self._is_too_new():
+                return
             now = self._clock()
             if self._db.changes != self._changes:
                 self._changes = self._db.changes
@@ -146,7 +149,26 @@ class Tracker:
     def finish(self) -> None:
         """Before the app closes, and before Dad opens the file. Does not wait for anything."""
         with self._lock:
-            self._guarded(self._update)
+            if not self._is_too_new():
+                self._guarded(self._update)
+
+    def _is_too_new(self) -> bool:
+        """After a backup was restored, the file has numbers of jobs that are gone. New jobs would
+        get the same numbers, and with them the wrong status. So a new file is made."""
+        if not self._may_be_too_new:
+            return False
+        with self._db.reading() as connection:
+            self._may_be_too_new = bool(read_value(connection, EXCEL_IS_NEWER))
+        if not self._may_be_too_new:
+            return False
+        if self._path.exists():
+            self._guarded(lambda: self._put_aside("before the backup"))
+            if self._path.exists():  # Excel has it open. Look again later.
+                return True
+        with self._db.writing() as connection:
+            write_value(connection, EXCEL_IS_NEWER, False)
+        self._may_be_too_new = False
+        return False
 
     def _guarded(self, step: Callable[[], None]) -> None:
         state: State = "ready"
@@ -209,9 +231,9 @@ class Tracker:
         self._take(rows)
         return book
 
-    def _put_aside(self) -> None:
+    def _put_aside(self, why: str = "damaged") -> None:
         now = self._clock().astimezone()
-        name = f"{self._path.stem} (damaged {now:%Y-%m-%d %H%M})"
+        name = f"{self._path.stem} ({why} {now:%Y-%m-%d %H%M})"
         copy = unique_path(self._path.parent, name, self._path.suffix)
         self._path.rename(copy)
         self._kept_copy = copy.name

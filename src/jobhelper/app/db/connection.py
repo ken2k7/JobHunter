@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import re
 import sqlite3
 from collections.abc import Iterator
@@ -10,20 +11,65 @@ from dataclasses import dataclass
 from datetime import date
 from importlib import resources
 from pathlib import Path
+from typing import Literal
 
 from jobhelper.shared.models import utc_now, utc_text
 
 BACKUPS_KEPT = 14
 _MIGRATION_NAME = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
 _DAILY_NAME = re.compile(r"^jobhelper-\d{4}-\d{2}-\d{2}\.db$")
+_UPDATE_NAME = re.compile(r"^before-update-\d{4}-\d{8}T\d{6}Z\.db$")
 
 
 class DatabaseDamagedError(RuntimeError):
     """The database file cannot be read. It is left untouched so it can be recovered."""
 
 
+class DatabaseUnavailableError(RuntimeError):
+    """The file is probably fine, but this laptop cannot use it now."""
+
+    def __init__(self, reason: Literal["disk_full", "blocked"]) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
 class DatabaseTooNewError(RuntimeError):
     """The database was made by a newer version of Job Helper."""
+
+
+_BLOCKED = {
+    sqlite3.SQLITE_PERM,
+    sqlite3.SQLITE_BUSY,
+    sqlite3.SQLITE_LOCKED,
+    sqlite3.SQLITE_NOMEM,
+    sqlite3.SQLITE_READONLY,
+    sqlite3.SQLITE_IOERR,
+    sqlite3.SQLITE_CANTOPEN,
+}
+
+
+def is_disk_full(error: BaseException) -> bool:
+    if isinstance(error, sqlite3.Error):
+        return _code(error) == sqlite3.SQLITE_FULL
+    # 112 and 39 are ERROR_DISK_FULL and ERROR_HANDLE_DISK_FULL of Windows.
+    full = {errno.ENOSPC, errno.EDQUOT}
+    return isinstance(error, OSError) and (
+        error.errno in full or getattr(error, "winerror", None) in (39, 112)
+    )
+
+
+def _code(error: sqlite3.Error) -> int | None:
+    code: int | None = getattr(error, "sqlite_errorcode", None)
+    return None if code is None else code & 0xFF  # The rest says more about the same problem.
+
+
+def _explain(error: sqlite3.DatabaseError, path: Path) -> RuntimeError:
+    """Only real damage may lead to an older backup."""
+    if is_disk_full(error):
+        return DatabaseUnavailableError("disk_full")
+    if _code(error) in _BLOCKED:
+        return DatabaseUnavailableError("blocked")
+    return DatabaseDamagedError(str(path))
 
 
 @dataclass(frozen=True)
@@ -46,7 +92,10 @@ def load_migrations() -> list[Migration]:
 
 def connect(path: Path) -> sqlite3.Connection:
     """Open the database with the settings every connection needs."""
-    connection = sqlite3.connect(path, isolation_level=None, timeout=5)
+    try:
+        connection = sqlite3.connect(path, isolation_level=None, timeout=5)
+    except sqlite3.DatabaseError as error:
+        raise _explain(error, path) from error
     try:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA busy_timeout = 5000")
@@ -54,7 +103,7 @@ def connect(path: Path) -> sqlite3.Connection:
         connection.execute("PRAGMA journal_mode = WAL")
     except sqlite3.DatabaseError as error:
         connection.close()
-        raise DatabaseDamagedError(str(path)) from error
+        raise _explain(error, path) from error
     return connection
 
 
@@ -127,7 +176,7 @@ def open_database(path: Path, backup_folder: Path) -> sqlite3.Connection:
         migrate(connection, backup_folder)
     except sqlite3.DatabaseError as error:
         connection.close()
-        raise DatabaseDamagedError(str(path)) from error
+        raise _explain(error, path) from error
     except BaseException:
         connection.close()
         raise
@@ -167,6 +216,22 @@ def daily_backups(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
     return sorted((p for p in folder.iterdir() if _DAILY_NAME.match(p.name)), reverse=True)
+
+
+def newest_backup(folder: Path) -> Path | None:
+    """The newest copy that can really be read. Copies from before an update count too."""
+    if not folder.is_dir():
+        return None
+    found = [p for p in folder.iterdir() if _DAILY_NAME.match(p.name) or _UPDATE_NAME.match(p.name)]
+    for path in sorted(found, key=lambda p: p.stat().st_mtime, reverse=True):
+        try:
+            with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as copy:
+                check_integrity(copy)
+                if schema_version(copy) > 0:
+                    return path
+        except sqlite3.DatabaseError:
+            continue
+    return None
 
 
 def restore(backup_file: Path, database: Path) -> Path | None:

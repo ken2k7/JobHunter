@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sqlite3
 from collections.abc import Sequence
 from typing import Any
 
@@ -12,6 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
+from jobhelper.app.db.connection import is_disk_full
 from jobhelper.shared.exchange import ExchangeError
 from jobhelper.shared.logging import log_event
 from jobhelper.shared.privacy import PrivacyError
@@ -111,6 +113,21 @@ def add_error_handlers(app: FastAPI) -> None:
         code = {404: "not_found", 405: "not_allowed"}.get(error.status_code, "http_error")
         detail = ErrorDetail(code=code, message="This isn't available.", retryable=False)
         return error_response(error.status_code, detail)
+
+    async def storage(_: Request, error: Exception) -> JSONResponse:
+        log_event("storage_error", error=error)
+        code, status = "unexpected", 500
+        text = "Something went wrong. Your saved work is safe. Please try again."
+        if is_disk_full(error):
+            code, status = "disk_full", 507
+            text = (
+                "This laptop has no space left. Delete files that you don't need. Then try again."
+            )
+        detail = ErrorDetail(code=code, message=text, retryable=True)
+        return error_response(status, detail)
+
+    app.add_exception_handler(sqlite3.Error, storage)
+    app.add_exception_handler(OSError, storage)
 
     @app.exception_handler(Exception)
     async def unexpected(_: Request, error: Exception) -> JSONResponse:

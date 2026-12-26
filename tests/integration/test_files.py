@@ -78,6 +78,7 @@ def restart(app: AppUnderTest) -> None:
         state.word,
         state.open_path,
         state.show_in_folder,
+        state.space_needed_mb,
         state.clock,
     )
     again.look()

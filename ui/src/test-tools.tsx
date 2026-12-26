@@ -21,6 +21,19 @@ export const session: Schema["SessionInfo"] = {
   has_window: true,
   setup_step: "welcome",
   setup_complete: true,
+  space_needed_mb: 0,
+  restored_from: null,
+};
+
+export const dataInfo: Schema["DataInfo"] = {
+  files_folder: "C:\\Users\\Sam\\Documents\\Job Helper",
+  last_backup_at: "2026-12-20T08:00:00+03:00",
+  jobs: 12,
+  chats: 2,
+  questions: 5,
+  files: 40,
+  shared_files: 3,
+  shared_folder_found: true,
 };
 
 export const settings: Schema["SettingsInfo"] = {
@@ -134,6 +147,7 @@ export function openApp(path: string, replies: Record<string, Reply> = {}) {
     "GET /api/jobs": { jobs: [], matching: 0, next_offset: null, counts: {} },
     "GET /api/statuses": { statuses },
     "GET /api/spend": spend,
+    "GET /api/data": dataInfo,
     "GET /api/excel": { state: "ready", new_statuses: [], kept_copy: null },
     ...replies,
   });
