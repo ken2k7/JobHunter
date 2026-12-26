@@ -147,7 +147,7 @@ def first_visit(page: Page, program: Program) -> None:
         lambda: (found := cells(program)).get("Status") == "Applied" and found,
         what="the update of the Excel file",
     )
-    assert NOTE in shown.values()
+    assert NOTE in shown.values(), f"{shown} {program.log()}"
     change_in_excel(program, "Interview")  # 10
     expect(row.get_by_role("combobox").locator("option:checked")).to_have_text("Interview")
 

@@ -262,7 +262,9 @@ class Tracker:
                     self._must_write = True  # A deleted row comes back.
                     continue
                 own = DadsRow(labels[job["status_id"]], written(job["note"]))
-                old = own if job["seen"] is None else DadsRow(job["status_label"], job["seen"])
+                # Without a record of the row, an empty cell must not delete a note.
+                unseen = DadsRow(own.status, "")
+                old = unseen if job["seen"] is None else DadsRow(job["status_label"], job["seen"])
                 given: dict[str, Any] = {}
                 status = self._new_status(connection, job, row, old, own, offered)
                 if status is not None:
@@ -341,8 +343,8 @@ class Tracker:
             return
         self._path.parent.mkdir(parents=True, exist_ok=True)
         write_atomic(self._path, data)
-        self._stamp = self._look_at_file()
-        self._must_write = False
+        # First of all, remember what is in the file now. Without that, an old cell would look like
+        # a change by Dad and undo what he does in the app next. Anything after this may fail.
         now = utc_text(self._clock())
         with self._db.writing() as connection:
             for job in content.jobs:
@@ -354,6 +356,8 @@ class Tracker:
                 else:
                     _save_snapshot(connection, job.id, DadsRow(job.status, written(job.note)), now)
             write_value(connection, DIGEST, digest)
+        self._must_write = False
+        self._stamp = self._look_at_file()
         log_event("excel_saved", jobs=len(content.jobs))
 
     def _is_same(self) -> bool:

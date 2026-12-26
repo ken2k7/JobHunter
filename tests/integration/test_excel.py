@@ -567,3 +567,51 @@ def test_no_file_before_the_first_search(tmp_path: Path) -> None:
     with running_app(tmp_path) as empty:
         assert empty.client.post("/api/excel/open").status_code == 404
         assert not empty.folders.tracker.exists()
+
+
+@pytest.mark.parametrize("error", [PermissionError(13, "scanned"), OSError(5, "disk")])
+def test_a_note_survives_when_saving_stops_after_the_file_was_written(
+    app: AppUnderTest, later: Later, monkeypatch: pytest.MonkeyPatch, error: OSError
+) -> None:
+    """Windows can refuse a file for a moment, for example while an antivirus program reads it."""
+    write = excel_module.write_atomic
+    look = app.state.tracker._look_at_file
+    broken: list[bool] = []
+
+    def write_and_break(path: Path, data: bytes) -> None:
+        write(path, data)
+        broken.append(True)
+
+    def refuse_once() -> Any:
+        if broken == [True]:
+            broken.append(False)
+            raise error
+        return look()
+
+    monkeypatch.setattr(excel_module, "write_atomic", write_and_break)
+    monkeypatch.setattr(app.state.tracker, "_look_at_file", refuse_once)
+    later(3)
+    assert app.folders.tracker.exists()
+    assert len(broken) == 2
+    monkeypatch.undo()
+    job = app.client.get("/api/jobs/1").json()
+    change = {"note": "Call on Sunday", "status_id": "applied", "updated_at": job["updated_at"]}
+    assert app.client.patch("/api/jobs/1", json=change).is_success
+    later(45)
+    job = app.client.get("/api/jobs/1").json()
+    assert (job["note"], job["status_id"]) == ("Call on Sunday", "applied")
+    assert value(app.folders.tracker, 1, "Status") == "Applied"
+
+
+def test_an_old_file_without_a_record_never_deletes_a_note(
+    app: AppUnderTest, tracker: Path, later: Later
+) -> None:
+    """After a power cut, the file can be newer than what the app remembers about it."""
+    with app.state.db.writing() as connection:
+        connection.execute("DELETE FROM excel_snapshot")
+    change_in_app(app, note="Call on Sunday")
+    set_value(tracker, 2, "My notes", "Written in Excel")
+    later()
+    assert job_in_app(app, 1)["note"] == "Call on Sunday"
+    assert job_in_app(app, 2)["note"] == "Written in Excel"
+    assert value(tracker, 1, "My notes") == "Call on Sunday"

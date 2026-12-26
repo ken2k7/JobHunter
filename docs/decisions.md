@@ -538,3 +538,11 @@ who choose it. The two separate installers stay as they were.
 - `jobhelper --one-laptop` does the same from the source code, for tests and for a Mac.
 - In this mode, the setup has no step for the folder, and no text speaks of another laptop.
 - The worker also reads the newest PATH of Windows, so it finds Codex without a restart.
+
+## 2026-12-26: a lost note
+
+The complete flow failed once on Windows: the note was missing in Excel. A test then showed that a short
+refusal by Windows, right after the file was written, made the app forget what it had written. The old
+empty cell then looked like a change by Dad, and his new note and status in the app were undone. Now
+the app remembers the content of the file first, and an empty cell deletes a note only when the app
+knows that the note was in the file. It is not proven that this was the reason for the failed run.

@@ -77,6 +77,11 @@ class Program:
         assert found, f"the program did not start: {line} {self.problems()}"
         self.address = found[0]
 
+    def log(self) -> str:
+        """The last lines. Tests only use made-up people."""
+        lines = [line for path in self._data.rglob("app.log") for line in path.open("r")]
+        return "".join(lines[-40:])
+
     def problems(self) -> str:
         return self._errors.read_text(encoding="utf-8") if self._errors.exists() else ""
 
