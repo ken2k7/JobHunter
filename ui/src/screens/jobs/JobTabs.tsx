@@ -60,6 +60,64 @@ function Overview({ job }: { job: JobDetails }) {
   );
 }
 
+type Change = Schema["ResumeChange"];
+
+/** The words themselves, with a label as well as a colour. */
+function Wording({ label, kind, lines }: { label?: string; kind: string; lines: string[] }) {
+  return (
+    <div className={`wording ${kind}`}>
+      {label && <strong className="small">{label}</strong>}
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  );
+}
+
+function ChangeCard({ change }: { change: Change }) {
+  const isRewritten = change.before.length > 0 && change.after.length > 0;
+  return (
+    <li className="change-card">
+      <p className="badge">{words.kinds[change.kind]}</p>
+      <h3>{change.what}</h3>
+      {isRewritten ? (
+        <>
+          <Wording label={words.before} kind="before" lines={change.before} />
+          <Wording label={words.after} kind="after" lines={change.after} />
+        </>
+      ) : (
+        <Wording kind="same" lines={[...change.after, ...change.before]} />
+      )}
+      {change.why && (
+        <p>
+          <strong>{words.why}:</strong> {change.why}
+        </p>
+      )}
+      {change.requirement && (
+        <p className="muted small">
+          {words.requirement}: {change.requirement}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function Changes({ job }: { job: JobDetails }) {
+  if (!job.resume_changes.length) {
+    return <p>{words.noChanges}</p>;
+  }
+  return (
+    <div className="stack">
+      <p className="muted">{words.changesExplain}</p>
+      <ol className="change-list">
+        {job.resume_changes.map((change, index) => (
+          <ChangeCard key={`${String(index)} ${change.what}`} change={change} />
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function Posting({ job, onOpen }: { job: JobDetails; onOpen: () => void }) {
   const facts: [string, string | null][] = [
     [words.found, momentAlone(job.found_at)],
@@ -140,7 +198,7 @@ export function JobTabs({ job, onOpenPosting }: { job: JobDetails; onOpenPosting
       label={words.tabs}
       tabs={[
         { id: "overview", label: words.overview, content: () => <Overview job={job} /> },
-        { id: "changes", label: words.changes, content: () => <p>{words.noChanges}</p> },
+        { id: "changes", label: words.changes, content: () => <Changes job={job} /> },
         {
           id: "posting",
           label: words.posting,

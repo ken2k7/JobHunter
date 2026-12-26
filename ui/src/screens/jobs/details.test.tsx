@@ -289,6 +289,14 @@ test("dates save themselves and can be removed", async () => {
 
 // --- Tabs ---
 
+test("a resume without changes says so", async () => {
+  const jobs = new PretendJobs();
+  jobs.change(1, { resume_changes: [] });
+  const { user } = await openJob(jobs);
+  await user.click(panel().getByRole("tab", { name: words.changes }));
+  expect(panel().getByText(words.noChanges)).toBeTruthy();
+});
+
 test("the tabs work with the arrow keys", async () => {
   const jobs = new PretendJobs();
   jobs.change(1, { status_id: "applied" });
@@ -297,7 +305,16 @@ test("the tabs work with the arrow keys", async () => {
   await user.click(tab(words.overview));
   await user.keyboard("{ArrowRight}");
   expect(tab(words.changes).getAttribute("aria-selected")).toBe("true");
-  expect(panel().getByText(words.noChanges)).toBeTruthy();
+  const [moved, reworded] = panel().getAllByRole("listitem");
+  expect(moved?.textContent).toContain("Moved this to the top of your summary");
+  expect(moved?.textContent).toContain(`${words.why}: The posting puts shift leadership first.`);
+  expect(moved?.textContent).not.toContain(words.before);
+  // Only the wording has a before and an after, and words say which is which.
+  expect(reworded?.textContent).toContain(
+    `${words.before}Supervised a team of 18 across two shifts.${words.after}Supervised 18 staff`,
+  );
+  expect(reworded?.textContent).not.toContain(words.why);
+  await expectAccessible();
   await user.keyboard("{ArrowRight}");
   expect(document.activeElement).toBe(tab(words.posting));
   expect(panel().getByRole("tabpanel").textContent).toContain(

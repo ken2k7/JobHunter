@@ -1084,6 +1084,13 @@
             "title": "Posting Url",
             "type": "string"
           },
+          "resume_changes": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeChange"
+            },
+            "title": "Resume Changes",
+            "type": "array"
+          },
           "resume_path": {
             "anyOf": [
               {
@@ -1148,6 +1155,7 @@
           "verification",
           "fit",
           "notes",
+          "resume_changes",
           "files_state",
           "resume_path",
           "found_at",
@@ -2003,6 +2011,69 @@
           "finished_at"
         ],
         "title": "RequestInfo",
+        "type": "object"
+      },
+      "ResumeChange": {
+        "properties": {
+          "after": {
+            "items": {
+              "type": "string"
+            },
+            "title": "After",
+            "type": "array"
+          },
+          "before": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Before",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "moved_up",
+              "reworded",
+              "shortened",
+              "left_out",
+              "highlighted"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "requirement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "required": [
+          "kind",
+          "what",
+          "before",
+          "after"
+        ],
+        "title": "ResumeChange",
         "type": "object"
       },
       "ResumeInfo": {

@@ -25,6 +25,7 @@ from tests.integration.app_tools import AppUnderTest, PretendWord, running_app
 BATCH = "2026-12-26 Batch 01"
 FIRST = "01 - Example Logistics - Operations Supervisor"
 RESUME = "Resume - Sam Rivera - Example Logistics.docx"
+FILES = ["Notes.docx", "Posting.txt", RESUME]
 NOT_READY = "The files for this job have not been made yet."
 
 
@@ -122,14 +123,15 @@ def points(path: Path) -> list[str]:
 
 def test_the_folders_and_names_follow_the_spec(app: AppUnderTest) -> None:
     make(app)
-    jobs = sorted(path.name for path in folder(app).iterdir())
-    assert len(jobs) == 8
-    assert jobs[0] == FIRST
-    assert sorted(path.name for path in folder(app, FIRST).iterdir()) == ["Posting.txt", RESUME]
+    names = sorted(path.name for path in folder(app).iterdir())
+    assert len(names) == 9
+    assert (names[0], names[-1]) == (FIRST, "Batch summary.docx")
+    assert sorted(path.name for path in folder(app, FIRST).iterdir()) == FILES
     assert {column(app, "files_state", n) for n in range(1, 9)} == {"ready"}
     # Saved without the main folder, which can move.
     assert saved_files(app) == [
         ("resume", f"Jobs/{BATCH}/{FIRST}/{RESUME}"),
+        ("notes", f"Jobs/{BATCH}/{FIRST}/Notes.docx"),
         ("posting", f"Jobs/{BATCH}/{FIRST}/Posting.txt"),
     ]
 
@@ -237,7 +239,7 @@ def test_a_full_disk_is_tried_again_later(
     clock.now += timedelta(minutes=1)
     app.state.files.look()
     assert {column(app, "files_state", n) for n in range(1, 9)} == {"ready"}
-    assert sorted(path.name for path in folder(app, FIRST).iterdir()) == ["Posting.txt", RESUME]
+    assert sorted(path.name for path in folder(app, FIRST).iterdir()) == FILES
     for handler in list(logger.handlers):
         logger.removeHandler(handler)
         handler.close()
@@ -278,9 +280,9 @@ def test_the_app_can_close_at_any_moment(
             make(app)
     restart(app)
     assert [path.name for path in app.folders.jobs.iterdir()] == [BATCH]
-    assert len(list(folder(app).iterdir())) == 8
-    assert sorted(path.name for path in folder(app, FIRST).iterdir()) == ["Posting.txt", RESUME]
-    assert [kind for kind, _ in saved_files(app)] == ["resume", "posting"]
+    assert len(list(folder(app).iterdir())) == 9
+    assert sorted(path.name for path in folder(app, FIRST).iterdir()) == FILES
+    assert [kind for kind, _ in saved_files(app)] == ["resume", "notes", "posting"]
 
 
 def test_folders_that_dad_made_are_never_used(app: AppUnderTest) -> None:
@@ -299,7 +301,7 @@ def test_an_edited_resume_is_never_replaced(app: AppUnderTest) -> None:
     update(app, files_state="pending")  # As if the app had closed just before the end.
     restart(app)
     assert path.read_bytes() == b"Dad's own version"
-    assert len(list(path.parent.iterdir())) == 2
+    assert len(list(path.parent.iterdir())) == 3
 
 
 def test_one_bad_job_does_not_stop_the_others(app: AppUnderTest) -> None:
@@ -403,7 +405,6 @@ def test_waiting_files_do_not_open(app: AppUnderTest) -> None:
         answer = open_item(app, what)
         assert (answer.status_code, answer.json()["error"]["message"]) == (409, NOT_READY)
     make(app)
-    assert open_item(app, "notes").status_code == 409  # They come with a later commit.
     assert open_item(app, "resume", 99).status_code == 404
     assert app.shown == []
 
@@ -482,4 +483,113 @@ def test_a_pdf_that_can_not_be_made_leaves_nothing_behind(
     monkeypatch.setattr(word, "save_pdf", broken)
     answer = app.client.post("/api/jobs/1/pdf")
     assert (answer.status_code, answer.json()["error"]["code"]) == (500, "pdf_failed")
-    assert len(list(folder(app, FIRST).iterdir())) == 2
+    assert sorted(path.name for path in folder(app, FIRST).iterdir()) == FILES
+
+
+# --- Notes and the batch summary ---
+
+
+def paragraphs(path: Path) -> list[tuple[str, str]]:
+    return [(p.style.name, p.text) for p in Document(str(path)).paragraphs]
+
+
+def links(path: Path) -> list[str]:
+    parts = Document(str(path)).part.rels.values()
+    return [rel.target_ref for rel in parts if rel.is_external]
+
+
+def test_the_notes_have_the_headings_of_the_spec(app: AppUnderTest) -> None:
+    make(app)
+    notes = folder(app, FIRST, "Notes.docx")
+    lines = paragraphs(notes)
+    assert [text for style, text in lines if style == "Heading 1"] == [
+        "About the company",
+        "About the position",
+        "Why it fits",
+        "Check before applying",
+        "What changed in your resume",
+        "Links",
+    ]
+    text = "\n".join(text for _, text in lines)
+    assert "Example Logistics runs three warehouses" in text
+    assert "May be missing: The pay is not stated" in text
+    assert "so that sentence now comes first." in text
+    assert links(notes) == [
+        "https://example-logistics.example.com/careers/jobs/4101",
+        "https://example-logistics.example.com/careers/jobs/4101?apply=1",
+        "https://example-logistics.example.com",
+    ]
+    assert "sam.rivera" not in text
+
+
+def test_the_notes_and_the_screen_show_the_same_changes(app: AppUnderTest) -> None:
+    make(app)
+    text = "\n".join(text for _, text in paragraphs(folder(app, FIRST, "Notes.docx")))
+    changes = details(app)["resume_changes"]
+    assert len(changes) == 6
+    for change in changes:
+        assert change["what"] in text
+
+
+def test_warnings_are_never_cut_to_fit_one_page(app: AppUnderTest) -> None:
+    fit = json.loads(column(app, "fit_json"))
+    fit["check_first"] = [f"Warning {n}. " + "Read this with care. " * 8 for n in range(12)]
+    update(app, fit_json=json.dumps(fit))
+    make(app)
+    text = "\n".join(text for _, text in paragraphs(folder(app, FIRST, "Notes.docx")))
+    assert all(f"Warning {n}." in text for n in range(12))
+    assert "more changes in Job Helper." in text
+
+
+def test_an_uncertain_job_says_so_once(app: AppUnderTest) -> None:
+    make(app)
+    [name] = [path.name for path in folder(app).iterdir() if path.name.startswith("03")]
+    text = [text for _, text in paragraphs(folder(app, name, "Notes.docx"))]
+    assert [line for line in text if "still open" in line] == [
+        "Check that this job is still open before you apply."
+    ]
+
+
+def test_the_batch_summary_lists_every_job(app: AppUnderTest) -> None:
+    make(app)
+    summary = folder(app, "Batch summary.docx")
+    lines = paragraphs(summary)
+    assert lines[0] == ("Title", BATCH)
+    jobs = [text for style, text in lines if style == "Heading 2"]
+    assert len(jobs) == 8
+    assert jobs[0] == "1. Operations Supervisor"
+    text = "\n".join(text for _, text in lines)
+    assert "Strong match. You have supervised a team of 18 across two shifts." in text
+    assert "Be careful: the contact email does not belong to the company." in text
+    assert "keeps your own words in 2 lines" in text
+    assert len(links(summary)) == 8
+
+
+def test_the_batch_summary_waits_until_every_job_has_its_files(
+    app: AppUnderTest, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    normal = files_module.write_atomic
+
+    def full_disk(path: Path, data: bytes) -> None:
+        if path.name.startswith("Batch") or "Sample Stores" in str(path):
+            raise OSError(28, "No space left on device")
+        normal(path, data)
+
+    monkeypatch.setattr(files_module, "write_atomic", full_disk)
+    make(app)
+    assert not folder(app, "Batch summary.docx").exists()
+    update(app, 2, files_state="ready")
+    make(app)  # Now only the summary itself has no room.
+    assert not folder(app, "Batch summary.docx").exists()
+    monkeypatch.setattr(files_module, "write_atomic", normal)
+    app.state.files.look()  # Too early.
+    assert not folder(app, "Batch summary.docx").exists()
+    clock.now += timedelta(minutes=2)
+    app.state.files.look()
+    assert folder(app, "Batch summary.docx").exists()
+
+
+def test_notes_open_from_the_job(app: AppUnderTest) -> None:
+    make(app)
+    assert open_item(app, "notes").status_code == 200
+    assert app.shown == [folder(app, FIRST, "Notes.docx")]
