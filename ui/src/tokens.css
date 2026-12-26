@@ -19,6 +19,22 @@
   --removed-ink: #8a1c1c;
   --removed-bg: #fdecec;
 
+  /* Section 10.3: one pair for each status. */
+  --blue-ink: #1e4e8c;
+  --blue-bg: #e6effa;
+  --amber-ink: #6b4e00;
+  --amber-bg: #fff3cc;
+  --teal-ink: #0b6153;
+  --teal-bg: #ddf2ec;
+  --purple-ink: #5b2a86;
+  --purple-bg: #f1e8f9;
+  --green-ink: #14532d;
+  --green-bg: #d5f5df;
+  --red-ink: #8a1c1c;
+  --red-bg: #fbe7e7;
+  --grey-ink: #454f4c;
+  --grey-bg: #e9edec;
+
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --text-small: 0.875rem;

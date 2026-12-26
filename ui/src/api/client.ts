@@ -20,20 +20,26 @@ type BodyOf<Op> = Op extends { requestBody: { content: { "application/json": inf
   : never;
 type PathValues<Op> = Op extends { parameters: { path: infer Values } } ? Values : never;
 
+type QueryValues<Op> = Op extends { parameters: { query?: infer Values } } ? Values : never;
+
 type Options<Op> = ([BodyOf<Op>] extends [never] ? { body?: never } : { body: BodyOf<Op> }) &
-  ([PathValues<Op>] extends [never] ? { path?: never } : { path: PathValues<Op> });
+  ([PathValues<Op>] extends [never] ? { path?: never } : { path: PathValues<Op> }) &
+  ([QueryValues<Op>] extends [never] ? { query?: never } : { query?: QueryValues<Op> });
 type Rest<Op> = object extends Options<Op> ? [options?: Options<Op>] : [options: Options<Op>];
 
 export class ApiError extends Error {
   readonly code: string;
   readonly retryable: boolean;
   readonly fields: ErrorDetail["fields"];
+  /** The newest version, when an old one was changed. */
+  readonly latest: ErrorDetail["latest"];
 
   constructor(detail: ErrorDetail) {
     super(detail.message);
     this.code = detail.code;
     this.retryable = detail.retryable;
     this.fields = detail.fields;
+    this.latest = detail.latest;
   }
 }
 
@@ -97,16 +103,28 @@ export async function api<P extends Path, M extends MethodOf<P>>(
   path: P,
   ...rest: Rest<Operation<P, M>>
 ): Promise<Answer<Operation<P, M>>> {
-  const options = rest[0] as { body?: unknown; path?: Record<string, string | number> } | undefined;
+  const options = rest[0] as
+    | {
+        body?: unknown;
+        path?: Record<string, string | number>;
+        query?: Record<string, string | number | null | undefined>;
+      }
+    | undefined;
   const address = path.replace(/\{(\w+)\}/g, (_, name: string) =>
     encodeURIComponent(String(options?.path?.[name] ?? "")),
   );
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(options?.query ?? {})) {
+    if (value !== null && value !== undefined && value !== "") {
+      query.set(name, String(value));
+    }
+  }
   const init: RequestInit = { method: method.toUpperCase() };
   if (options?.body !== undefined) {
     init.body = JSON.stringify(options.body);
     init.headers = { "Content-Type": "application/json" };
   }
-  const response = await send(address, init);
+  const response = await send(query.size ? `${address}?${query.toString()}` : address, init);
   return (await response.json()) as Answer<Operation<P, M>>;
 }
 

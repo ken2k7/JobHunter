@@ -44,6 +44,13 @@ test.each([
   ["warning-ink", "warning-bg"],
   ["added-ink", "added-bg"],
   ["removed-ink", "removed-bg"],
+  ["blue-ink", "blue-bg"],
+  ["amber-ink", "amber-bg"],
+  ["teal-ink", "teal-bg"],
+  ["purple-ink", "purple-bg"],
+  ["green-ink", "green-bg"],
+  ["red-ink", "red-bg"],
+  ["grey-ink", "grey-bg"],
 ])("%s on %s is easy to read", (text, background) => {
   expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
 });

@@ -54,6 +54,70 @@ export const copy = {
     title: "Jobs",
     find: "Find new jobs",
     empty: 'No jobs yet. Press "Find new jobs" to start your first search.',
+    list: "Your jobs",
+    counts: "Show only jobs with this status",
+    search: "Search company or role",
+    status: "Status",
+    batch: "Batch",
+    match: "Match",
+    all: "All",
+    clear: "Clear filters",
+    showing: (shown: number, all: number) =>
+      shown === all
+        ? all === 1
+          ? "1 job"
+          : `${String(all)} jobs`
+        : `Showing ${String(shown)} of ${String(all)} jobs`,
+    noMatch: "No jobs fit these filters.",
+    more: "Show more jobs",
+    company: "Company and role",
+    actions: "Actions",
+    sortBy: (column: string) => `Sort by ${column.toLowerCase()}`,
+    matches: { strong: "Strong match", good: "Good match", stretch: "Stretch" },
+    statusOf: (job: string) => `Status of ${job}`,
+    appliedOn: (day: string) => `Applied ${day}`,
+    followUpOn: (day: string) => `Follow up ${day}`,
+    checkOpen: "Check that this job is still open before you apply.",
+    open: "Open",
+    openName: (job: string) => `Open ${job}`,
+    moreFor: (job: string) => `More for ${job}`,
+    changed: (job: string, status: string) => `${job} is now "${status}".`,
+    undo: "Undo",
+    ask: "Ask about this job",
+    noChat: (name: string) => `Chat isn't connected. ${askHelper(name)} to check Settings.`,
+    openPosting: "Open job posting",
+    openResume: "Open resume",
+    showFolder: "Show folder",
+    changeStatus: "Change status",
+    addNote: "Add note",
+  },
+
+  statuses: {
+    title: "Statuses",
+    explain:
+      "These are the words you can choose for a job. You can add your own. The others can't be changed.",
+    add: "Add a status",
+    name: "Name",
+    color: "Color",
+    colors: {
+      blue: "Blue",
+      amber: "Yellow",
+      teal: "Dark green",
+      purple: "Purple",
+      green: "Green",
+      red: "Red",
+      grey: "Grey",
+    },
+    save: "Save",
+    edit: "Edit",
+    editName: (name: string) => `Edit ${name}`,
+    up: (name: string) => `Move ${name} up`,
+    down: (name: string) => `Move ${name} down`,
+    archive: "Stop using",
+    archiveName: (name: string) => `Stop using ${name}`,
+    restore: "Use again",
+    restoreName: (name: string) => `Use ${name} again`,
+    archived: "Not used any more. Jobs that have it keep it.",
   },
 
   search: {
@@ -98,6 +162,8 @@ export const copy = {
 
   batches: {
     title: "Batches and files",
+    name: (day: string, number: number | null) =>
+      number === null ? day : `${day}, search ${String(number)}`,
     empty: "Nothing here yet. After your first search, you will find your resumes and notes here.",
   },
 
@@ -362,6 +428,7 @@ export const copy = {
     string_pattern_mismatch: "Use a year with four numbers, such as 2019.",
     not_a_link: "Please copy the web address from your browser.",
     duplicate: "This company is already in your list.",
+    duplicate_status: "You already have a status with this name.",
     not_an_email: "Please check this email address.",
     not_a_phone: "Please check this phone number.",
     name: "Your name can't be sent. Please remove it here.",

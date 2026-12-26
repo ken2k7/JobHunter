@@ -7,6 +7,8 @@ import re
 import sqlite3
 import unicodedata
 import uuid
+from collections.abc import Callable
+from datetime import datetime
 from typing import Annotated
 from urllib.parse import urlsplit
 
@@ -96,6 +98,7 @@ class Employers:
         preferences: PreferenceStore,
         requests: Requests,
         events: EventHub,
+        clock: Callable[[], datetime] = utc_now,
     ) -> None:
         self._db = db
         self._contacts = contacts
@@ -103,6 +106,7 @@ class Employers:
         self._preferences = preferences
         self._requests = requests
         self._events = events
+        self._clock = clock
         requests.importers["employer_list"] = self._import
         requests.restarts["employer_list"] = self._ask
 
@@ -128,7 +132,7 @@ class Employers:
             _check_name(existing, employer)
             if len(existing) >= MAX_EMPLOYERS:
                 raise ApiError("too_many", "This list is full. Remove a company first.", status=409)
-            _insert(connection, employer)
+            _insert(connection, employer, self._clock())
         return self._changed()
 
     def change(self, employer_id: str, change: EmployerChange) -> EmployersInfo:
@@ -149,7 +153,7 @@ class Employers:
                 employer.careers_url = url
                 employer.adapter, employer.adapter_config = None, {}
                 employer.last_checked_at, employer.last_result = None, None
-            _update(connection, employer)
+            _update(connection, employer, self._clock())
         return self._changed()
 
     def remove(self, employer_id: str) -> EmployersInfo:
@@ -195,7 +199,8 @@ class Employers:
                 continue
             names.add(name)
             ids.add(employer.id)
-            _insert(connection, employer.model_copy(update={"source": "ai", "enabled": True}))
+            new = employer.model_copy(update={"source": "ai", "enabled": True})
+            _insert(connection, new, self._clock())
             added += 1
         log_event("employers_imported", added=added, received=len(result.employers))
 
@@ -244,26 +249,26 @@ def _read(connection: sqlite3.Connection) -> list[Employer]:
     ]
 
 
-def _values(employer: Employer) -> dict[str, object]:
+def _values(employer: Employer, now: datetime) -> dict[str, object]:
     data = employer.model_dump(mode="json", exclude={"adapter_config"})
-    now = utc_text(utc_now())
-    return data | {"config": json.dumps(employer.adapter_config, sort_keys=True), "now": now}
+    config = json.dumps(employer.adapter_config, sort_keys=True)
+    return data | {"config": config, "now": utc_text(now)}
 
 
-def _insert(connection: sqlite3.Connection, employer: Employer) -> None:
+def _insert(connection: sqlite3.Connection, employer: Employer, now: datetime) -> None:
     connection.execute(
         "INSERT INTO employers (id, name, website, careers_url, country, why, source, adapter, "
         "adapter_config_json, enabled, last_checked_at, last_result, created_at, updated_at) "
         "VALUES (:id, :name, :website, :careers_url, :country, :why, :source, :adapter, "
         ":config, :enabled, :last_checked_at, :last_result, :now, :now)",
-        _values(employer),
+        _values(employer, now),
     )
 
 
-def _update(connection: sqlite3.Connection, employer: Employer) -> None:
+def _update(connection: sqlite3.Connection, employer: Employer, now: datetime) -> None:
     connection.execute(
         "UPDATE employers SET name = :name, careers_url = :careers_url, adapter = :adapter, "
         "adapter_config_json = :config, enabled = :enabled, last_checked_at = :last_checked_at, "
         "last_result = :last_result, updated_at = :now WHERE id = :id",
-        _values(employer),
+        _values(employer, now),
     )

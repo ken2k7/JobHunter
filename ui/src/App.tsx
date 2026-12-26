@@ -4,7 +4,8 @@ import type { createBrowserRouter } from "react-router";
 
 import { FirstScreen, Gate, Layout } from "./app/Layout";
 import { Batches } from "./screens/Batches";
-import { Jobs } from "./screens/Jobs";
+import { JobPanel } from "./screens/jobs/JobPanel";
+import { Jobs } from "./screens/jobs/Jobs";
 import { NotFound, Problem } from "./screens/Problem";
 import { Companies } from "./screens/profile/Companies";
 import { LookingFor } from "./screens/profile/LookingFor";
@@ -14,7 +15,7 @@ import {
   ProfileLayout,
   ResumeDetails,
 } from "./screens/profile/ProfileScreens";
-import { Settings } from "./screens/Settings";
+import { Settings } from "./screens/settings/Settings";
 import { Setup } from "./screens/setup/Setup";
 
 export const routes: RouteObject[] = [
@@ -27,8 +28,11 @@ export const routes: RouteObject[] = [
       {
         element: <Layout />,
         children: [
-          { path: "jobs", element: <Jobs /> },
-          { path: "jobs/:jobId", element: <Jobs /> },
+          {
+            path: "jobs",
+            element: <Jobs />, // The list stays as it is while a job is open beside it.
+            children: [{ path: ":jobId", element: <JobPanel /> }],
+          },
           { path: "batches", element: <Batches /> },
           { path: "profile/resume", element: <NewResume /> },
           {
