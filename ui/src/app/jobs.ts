@@ -3,6 +3,7 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
   type InfiniteData,
   type QueryClient,
@@ -81,6 +82,13 @@ export function useJobs(filters: ReturnType<typeof useJobFilters>["values"]) {
   });
 }
 
+export function useJob(id: number) {
+  return useQuery({
+    queryKey: jobKey(id),
+    queryFn: () => api("get", "/api/jobs/{job_id}", { path: { job_id: id } }),
+  });
+}
+
 // --- Changes ---
 
 /**
@@ -105,36 +113,55 @@ export function showSaved(client: QueryClient, job: JobDetails, counts?: Record<
   void client.invalidateQueries({ queryKey: keys.statuses, refetchType: "none" });
 }
 
-/** The version that Dad sees. The list is always on the screen, so it is the newest. */
-function shownVersion(client: QueryClient, id: number): string {
+/** The job as Dad sees it now. The list is always on the screen, so its row is the newest. */
+function shownJob(client: QueryClient, id: number): Partial<JobDetails> {
+  const details = client.getQueryData<JobDetails>(jobKey(id));
   for (const [, data] of client.getQueriesData<InfiniteData<JobList>>({
     queryKey: LISTS,
     type: "active",
   })) {
     const row = data?.pages.flatMap((page) => page.jobs).find((job) => job.id === id);
     if (row) {
-      return row.updated_at;
+      return { ...details, ...row };
     }
   }
-  return client.getQueryData<JobDetails>(jobKey(id))?.updated_at ?? "";
+  return details ?? {};
 }
+
+export const latestJob = (error: unknown) =>
+  error instanceof ApiError && error.latest ? (error.latest as unknown as JobDetails) : null;
 
 /** Changes to one job wait for each other, so each one knows the version before it. */
 export function useChangeJob(id: number) {
   const client = useQueryClient();
   return useMutation({
     scope: { id: `job-${String(id)}` },
-    mutationFn: (change: Change) =>
-      api("patch", "/api/jobs/{job_id}", {
-        path: { job_id: id },
-        body: { ...change, updated_at: shownVersion(client, id) },
-      }),
+    mutationFn: async (change: Change) => {
+      const send = (updated_at: string) =>
+        api("patch", "/api/jobs/{job_id}", {
+          path: { job_id: id },
+          body: { ...change, updated_at },
+        });
+      const shown = shownJob(client, id);
+      try {
+        return await send(shown.updated_at ?? "");
+      } catch (error) {
+        const latest = latestJob(error);
+        const names = Object.keys(change) as (keyof Change)[];
+        if (latest && names.every((name) => latest[name] === shown[name])) {
+          // Another part of the job was changed. Saving this part loses nothing.
+          return await send(latest.updated_at);
+        }
+        throw error;
+      }
+    },
     onSuccess: ({ job, counts }) => {
       showSaved(client, job, counts);
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.latest) {
-        showSaved(client, error.latest as unknown as JobDetails);
+      const latest = latestJob(error);
+      if (latest) {
+        showSaved(client, latest);
       }
     },
   });
@@ -157,17 +184,12 @@ export function useSetStatus(job: JobRow) {
     }
     const before = { status_id: job.status_id, applied_on: job.applied_on };
     const label = statuses.find((status) => status.id === status_id)?.label ?? "";
-    change.mutate(
-      { status_id },
-      {
-        onSuccess: () => {
-          toast.undo(copy.jobs.changed(jobName(job), label), () => {
-            change.mutate(before, { onError: toast.error });
-          });
-        },
-        onError: toast.error,
-      },
-    );
+    // These also run when the row or the question that asked for it is gone by then.
+    change.mutateAsync({ status_id }).then(() => {
+      toast.undo(copy.jobs.changed(jobName(job), label), () => {
+        change.mutateAsync(before).catch(toast.error);
+      });
+    }, toast.error);
   };
   return { setStatus, shown: (change.isPending && change.variables.status_id) || job.status_id };
 }

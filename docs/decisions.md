@@ -276,3 +276,23 @@ A company that uses a switched-off system is shown as "needs manual check".
   share grey, so there are seven pairs.
 - Until the later commits, "Ask about this job" says that chat isn't connected, and "Open resume"
   and "Show folder" say that the files have not been made yet.
+
+## 2026-12-26: job details
+
+- In a wide window the list stays beside the details and becomes narrower, so Dad can go from job
+  to job. "Wide" depends on the text size: the normal window (1280 pixels) with large text is
+  wide, and with extra large text the details replace the list.
+- "Show folder" and "Application details" are buttons in the details too, because every action
+  must work from both the details and the menu.
+- "Did you finish this application?" comes when the window gets the focus back after the posting
+  was opened, once for each time, and only while the status is Applying. After a restart of the
+  app it is not asked.
+- If a job was changed in Excel and Dad changes another part of it in the app, both changes are
+  kept. If both changed the note, Dad sees both and chooses. A status or date that was changed in
+  both places shows the newest version first.
+- A click on the original link in "Job posting" counts as opening the posting, like the main
+  button. The links under "Where this comes from" are not recorded.
+- "Resume changes", "Open resume", "Show folder" and "Copy resume file location" say that the
+  files have not been made yet. They get their content with the Word files (commits 27 to 29).
+- The company list uses the clock of the app like all other parts. Before this, a check result of
+  a company could be lost in a test when a second passed at the wrong moment.

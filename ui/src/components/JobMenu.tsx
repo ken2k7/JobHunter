@@ -1,7 +1,7 @@
 /** One menu for a right-click, the "..." button and Shift+F10 (Section 17.4). */
 import * as Menu from "@radix-ui/react-context-menu";
 import { Check, ChevronRight, Ellipsis } from "lucide-react";
-import type { ReactElement } from "react";
+import { useRef, type ReactElement } from "react";
 
 import type { useJobActions } from "../app/jobActions";
 import { jobName, useChoices, type JobRow } from "../app/jobs";
@@ -43,6 +43,7 @@ type Props = {
 
 export function JobMenu({ job, actions, children }: Props) {
   const choices = useChoices(actions.status);
+  const wantsNote = useRef(false);
   const items = [
     [copy.jobs.ask, actions.ask],
     [copy.jobs.openPosting, actions.openPosting],
@@ -64,7 +65,19 @@ export function JobMenu({ job, actions, children }: Props) {
         {children}
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content className="menu" collisionPadding={8} aria-label={jobName(job)}>
+        <Menu.Content
+          className="menu"
+          collisionPadding={8}
+          aria-label={jobName(job)}
+          onCloseAutoFocus={(event) => {
+            if (wantsNote.current) {
+              // The menu would give the focus back to the row. The note needs it now.
+              wantsNote.current = false;
+              event.preventDefault();
+              actions.addNote();
+            }
+          }}
+        >
           {items.map(([label, run]) => (
             <Menu.Item key={label} className="menu-item" onSelect={run}>
               {label}
@@ -90,7 +103,12 @@ export function JobMenu({ job, actions, children }: Props) {
               </Menu.SubContent>
             </Menu.Portal>
           </Menu.Sub>
-          <Menu.Item className="menu-item" onSelect={actions.addNote}>
+          <Menu.Item
+            className="menu-item"
+            onSelect={() => {
+              wantsNote.current = true;
+            }}
+          >
             {copy.jobs.addNote}
           </Menu.Item>
         </Menu.Content>

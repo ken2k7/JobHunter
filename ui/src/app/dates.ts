@@ -32,3 +32,9 @@ export function moment(text: string, today = new Date()): string {
         : shortDay(text, today);
   return `${name} at ${time.format(date)}`;
 }
+
+/** The same for a time that stands alone: "Today at 3:10 PM". */
+export function momentAlone(text: string): string {
+  const words = moment(text);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

@@ -1,11 +1,12 @@
 import { Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Outlet } from "react-router";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Outlet, useMatch } from "react-router";
 
 import { useBatches, useStatuses } from "../../app/data";
 import { useJobFilters, useJobs } from "../../app/jobs";
 import { useStartSearch } from "../../app/search";
 import { Button } from "../../components/Button";
+import { FinishQuestion } from "../../components/FinishQuestion";
 import { ErrorBanner } from "../../components/Messages";
 import { Page } from "../../components/Page";
 import { SearchPanel, SearchProblem, SearchResult } from "../../components/Search";
@@ -79,6 +80,35 @@ function JobList({ isSearching }: { isSearching: boolean }) {
   );
 }
 
+/** The list, and beside it the job that is open. */
+function Panels({ children }: { children: ReactNode }) {
+  const open = useMatch("/jobs/:jobId")?.params.jobId;
+  const last = useRef(open);
+  useLayoutEffect(() => {
+    if (last.current && !open) {
+      // Back to where Dad was. A filter can hide the row in the meantime.
+      const row = document.getElementById(openButtonId(Number(last.current)));
+      (row ?? document.querySelector<HTMLElement>("h1"))?.focus();
+    }
+    last.current = open;
+    // The list is narrower beside the panel, so the row can be in another place now.
+    const row = open && document.getElementById(openButtonId(Number(open)))?.closest("tr");
+    if (row) {
+      row.scrollIntoView({ block: "nearest" });
+    }
+  }, [open]);
+  return (
+    <ToastProvider>
+      <FinishQuestion>
+        <div className="panels" data-open={open !== undefined}>
+          {children}
+          <Outlet />
+        </div>
+      </FinishQuestion>
+    </ToastProvider>
+  );
+}
+
 export function Jobs() {
   const batches = useBatches();
   const start = useStartSearch();
@@ -89,7 +119,7 @@ export function Jobs() {
     setSawRunning(true);
   }
   return (
-    <ToastProvider>
+    <Panels>
       <Page
         title={copy.jobs.title}
         actions={
@@ -122,7 +152,6 @@ export function Jobs() {
         )}
         {batches.data && <JobList isSearching={running} />}
       </Page>
-      <Outlet />
-    </ToastProvider>
+    </Panels>
   );
 }
