@@ -1,0 +1,76 @@
+# If something does not work
+
+## First
+
+**On Dad's laptop:** open **Settings** in Job Helper and press **Test the connection**.
+
+**On your laptop:** press **Test connection** in Job Helper Worker.
+
+Each line says what is right, or how to fix it. If the window does not open at all, use PowerShell:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Job Helper\JobHelper.exe" doctor
+```
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Job Helper Worker\JobHelperWorker.exe" doctor
+```
+
+On a Mac: `uv run jobhelper-worker doctor`.
+
+## Installing
+
+| What you see | What to do |
+|---|---|
+| "Windows protected your PC" | Press **More info**, then **Run anyway** |
+| "A part of Microsoft Edge (WebView2) could not be downloaded" | Check the internet and run the setup again. Or install the *Evergreen Bootstrapper* from <https://developer.microsoft.com/microsoft-edge/webview2/> |
+| "Job Helper is open now" | Close Job Helper and press **OK**. For the worker: right-click its icon beside the clock and choose **Quit** |
+| The antivirus program removes a file | Allow the folder `%LOCALAPPDATA%\Programs\Job Helper` in it. Then install again |
+| Setup says that this Windows is too old | Install the Windows updates. Version 1809 or newer is needed |
+
+## Dad's laptop
+
+| What you see | What to do |
+|---|---|
+| "…'s laptop is off" | Turn on your laptop and open Job Helper Worker. The request waits and starts by itself |
+| "The shared folder can't be found" | Open OneDrive or Google Drive and sign in. If it was moved, choose it again in Settings |
+| "… needs to check their laptop" | Open the worker. It says what is wrong, usually the sign-in |
+| "Job Helper needs an update" | Install the newest version on both laptops |
+| "Excel is open. I'll update the file when you close it." | Close the Excel file. Nothing is lost |
+| "This laptop is almost full" | Delete files that are not needed, and empty the Recycle Bin |
+| Job Helper asks to use a backup | Your data is damaged. Press **Yes** to go back to the time that it names. The damaged file is kept |
+| "Google doesn't accept this key" | Copy the key again, or make a new one in Google AI Studio |
+| "AI chat has reached its monthly limit" | It starts again on the 1st. The limits are in **Settings > AI chat > For Helper** |
+| "Open as PDF" is missing | It needs Microsoft Word on the laptop |
+
+## Your laptop
+
+| What you see | What to do |
+|---|---|
+| Codex is not installed | See [setup-helper.md](setup-helper.md), step 2. Close the worker and open it again after that |
+| Codex is not signed in | Run `codex login` in a terminal and choose **Sign in with ChatGPT** |
+| "The ChatGPT workspace does not allow Codex" | The university has switched it off. Ask its IT service, or use Gemini |
+| The use of your account is finished | The worker pauses and goes on when the limit is over. **Retry** tries it now |
+| A search stays in "Waiting requests" | **AI** is on **Sample data**, or **Automatically run requests** is off. Press **Start**, or change it |
+| A search finds few jobs | Look at the warnings in the worker. Then add companies and job titles in Dad's app |
+| One website often fails | Turn it off under **Job websites**. The others go on |
+| Files arrive late | The shared folder must be offline on both laptops. Look at the icon of OneDrive or Google Drive |
+
+If your laptop stops during a search, open the worker again. It goes on from the last finished step.
+
+## Send a problem report
+
+1. In Job Helper, open **Settings** and press **Make a problem report**.
+2. Read it with **Show what is in it**. It has no names, jobs, notes, chats or resume.
+3. Send the file yourself. Job Helper never sends it.
+
+Logs without personal text are in `%LOCALAPPDATA%\JobHelper\logs` and
+`%LOCALAPPDATA%\JobHelperWorker\logs`.
+
+## Move to a new laptop
+
+1. On the old laptop, close Job Helper. Copy these two folders to a USB stick:
+   `Documents\Job Helper` and `%LOCALAPPDATA%\JobHelper`.
+2. Install Job Helper on the new laptop, but do not open it yet.
+3. Copy both folders to the same places. Then open Job Helper.
+4. Choose the shared folder again, and enter the Gemini key again.
