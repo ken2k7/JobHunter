@@ -149,6 +149,8 @@ export const copy = {
       followUp: (day: string) => `Follow up on ${day}.`,
       followUpRemoved: "The follow-up date was removed.",
       inExcel: "Changed in Excel",
+      keptStatus: (kept: string) =>
+        `The status was also changed in the app, so Job Helper kept "${kept}".`,
     },
     copyExplain: "Copy these into the application form. They stay on this laptop.",
     name: "Name",
@@ -245,6 +247,18 @@ export const copy = {
     toSettings: "Go to Settings",
   },
 
+  excel: {
+    openTracker: "Open Excel tracker",
+    open: "Excel is open. I'll update the file when you close it.",
+    failed:
+      "The Excel file could not be saved. Your changes are safe in Job Helper, and it tries again.",
+    keptCopy: (name: string) =>
+      `The Excel file could not be read, so I made a new one. The old file is still there: ${name}`,
+    newStatus: (label: string) =>
+      `You wrote a new status in Excel: "${label}". Add it to your list?`,
+    add: "Yes, add it",
+    refuse: "No, use the old status",
+  },
   batches: {
     title: "Batches and files",
     name: (day: string, number: number | null) =>

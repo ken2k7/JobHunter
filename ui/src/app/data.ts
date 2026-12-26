@@ -18,6 +18,7 @@ export const keys = {
   files: ["files"], // New jobs and new batches both change the folders.
   jobs: ["jobs"],
   statuses: ["statuses"],
+  excel: ["excel"],
 } as const;
 
 export function newQueryClient(): QueryClient {
@@ -66,6 +67,10 @@ export function useBatches() {
 
 export function useStatuses() {
   return useQuery({ queryKey: keys.statuses, queryFn: () => api("get", "/api/statuses") });
+}
+
+export function useExcel() {
+  return useQuery({ queryKey: keys.excel, queryFn: () => api("get", "/api/excel") });
 }
 
 /** The exact text that would be sent. It changes with the resume and the contact details. */

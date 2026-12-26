@@ -193,6 +193,19 @@ class Jobs:
                 self._save(connection, job, {"status_id": "applying"}, "app")
             return self._saved(connection, job_id)
 
+    # --- Changes from Excel, which come inside a transaction of the tracker ---------------
+
+    def change_from_excel(
+        self, connection: sqlite3.Connection, job_id: int, given: dict[str, Any]
+    ) -> None:
+        self._save(connection, _find(connection, job_id), given, "excel")
+
+    def refuse_from_excel(self, connection: sqlite3.Connection, job_id: int, status: str) -> None:
+        """The app keeps its own status. The history shows what was in Excel."""
+        now = _find(connection, job_id)["status_id"]
+        self._event(connection, job_id, "status", now, status, "excel")
+        self._event(connection, job_id, "status", status, now, "system")
+
     def _saved(self, connection: sqlite3.Connection, job_id: int) -> SavedJob:
         counts = connection.execute("SELECT status_id, COUNT(*) FROM jobs GROUP BY status_id")
         return SavedJob(

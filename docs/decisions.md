@@ -355,3 +355,24 @@ A company that uses a switched-off system is shown as "needs manual check".
 - "Create it again" is offered for a missing file. The server also accepts it for a file that Dad
   has edited: that file stays, and the new one gets " v2" (Section 7.3).
 - PDFs are not in this list, because the database does not know them (see "Word resumes").
+
+## 2026-12-26: Excel tracker
+
+- The file is changed in place. Dad's order, column widths, extra columns, extra rows and extra
+  sheets stay. New jobs are added at the bottom.
+- Only text goes into the sheet, never a formula. Links longer than 2,079 letters are shown as
+  text, because Excel would call the file damaged.
+- When both sides changed the status, the history shows the word from Excel first, and then that
+  the app kept its own.
+- When both sides changed the note and one of them is empty, the other one stays.
+- An empty status cell is filled again. A status longer than 30 letters is not offered as a new
+  one; it only goes into the history.
+- A row of a job that was deleted in the app is removed. Other rows without a known Job ID are
+  Dad's own.
+- A file that cannot be read is looked at twice, ten seconds apart, because Excel may still be
+  saving it. Then it is renamed and a new one is made. This also happens when a column of the app
+  or its header is gone, or when cells in the table were merged.
+- `GET /excel`, `POST /excel/open` and `POST /excel/statuses` are new. Section 16 has no address
+  for the messages and the question of Section 15.
+- Charts and pictures that Dad adds to this file are lost at the next update. The library that
+  writes the file cannot keep them.

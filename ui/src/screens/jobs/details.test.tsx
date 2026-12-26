@@ -289,6 +289,25 @@ test("dates save themselves and can be removed", async () => {
 
 // --- Tabs ---
 
+test("the history explains a status that differed in Excel", async () => {
+  const jobs = new PretendJobs();
+  const at = "2026-12-26T09:00:00Z";
+  jobs.change(1, { status_id: "applied" });
+  jobs.change(1, {
+    events: [
+      { kind: "status", old_value: "Hmm", new_value: "applied", origin: "system", created_at: at },
+      { kind: "status", old_value: "applied", new_value: "Hmm", origin: "excel", created_at: at },
+    ],
+  });
+  const { user } = await openJob(jobs);
+  await user.click(panel().getByRole("tab", { name: words.history }));
+  const texts = panel()
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+  expect(texts.some((text) => text.includes(words.events.keptStatus("Applied")))).toBe(true);
+  expect(texts.some((text) => text.includes(words.events.status("Applied", "Hmm")))).toBe(true);
+});
+
 test("a resume without changes says so", async () => {
   const jobs = new PretendJobs();
   jobs.change(1, { resume_changes: [] });

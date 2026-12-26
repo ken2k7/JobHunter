@@ -18,6 +18,7 @@ from jobhelper.app.services.batches import Batches
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.employers import Employers
+from jobhelper.app.services.excel import Tracker
 from jobhelper.app.services.files import Files
 from jobhelper.app.services.jobs import Jobs
 from jobhelper.app.services.preferences import PreferenceStore
@@ -59,6 +60,7 @@ class AppState:
     batches: Batches = field(init=False)
     jobs: Jobs = field(init=False)
     statuses: Statuses = field(init=False)
+    tracker: Tracker = field(init=False)
 
     def __post_init__(self) -> None:
         self.settings = Settings(self.db)
@@ -107,6 +109,9 @@ class AppState:
         )
         self.jobs = Jobs(self.db, self.folders.files_root, self.clock)
         self.statuses = Statuses(self.db)
+        self.tracker = Tracker(
+            self.db, self.jobs, self.statuses, self.events, self.folders.tracker, self.clock
+        )
 
     def notify(self, text: str) -> None:
         """Only while the window is open. Otherwise the jobs screen says it at the next start."""

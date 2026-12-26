@@ -13,8 +13,9 @@ from jobhelper import __version__
 from jobhelper.app.db.connection import DatabaseDamagedError, DatabaseTooNewError
 from jobhelper.app.db.store import Database
 from jobhelper.app.instance import Instance, is_link, job_from_link
-from jobhelper.app.poller import Poller
+from jobhelper.app.poller import Poller, Repeater
 from jobhelper.app.server import LocalServer
+from jobhelper.app.services.excel import LOOK_SECONDS
 from jobhelper.app.standalone import LocalWorker
 from jobhelper.app.state import AppState
 from jobhelper.app.tour import OPTION, fill_tour
@@ -69,6 +70,7 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
     worker: LocalWorker | None = None
     server: LocalServer | None = None
     poller: Poller | None = None
+    excel: Repeater | None = None
     try:
         db.daily_backup(utc_now().astimezone().date())
         standalone = options.mode == "standalone"
@@ -90,6 +92,8 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
         set_private_details(state.contacts.read())
         poller = Poller(state)
         poller.start()
+        excel = Repeater("excel", LOOK_SECONDS, state.tracker.look)
+        excel.start()
         server = LocalServer(state)
         server.start()
         instance.announce(server.access.port, server.instance_token)
@@ -101,6 +105,9 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
             server.stop()
         if poller is not None:
             poller.stop()
+        if excel is not None:
+            excel.stop()
+            state.tracker.finish()
         if worker is not None:
             worker.stop()
         db.close()

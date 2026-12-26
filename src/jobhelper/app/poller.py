@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from datetime import timedelta
 
 from jobhelper.app.state import AppState
@@ -14,15 +15,15 @@ LOCAL_POLL_SECONDS = 0.5  # A folder on this laptop costs nothing to check.
 CLEAN_UP_EVERY = timedelta(hours=12)
 
 
-class Poller:
-    def __init__(self, state: AppState, seconds: float | None = None) -> None:
-        local = state.own_exchange is not None
-        self._seconds = seconds or (LOCAL_POLL_SECONDS if local else POLL_SECONDS)
-        self._state = state
+class Repeater:
+    """Does one thing again and again on a thread of its own."""
+
+    def __init__(self, name: str, seconds: float, look: Callable[[], None]) -> None:
+        self._name = name
+        self._seconds = seconds
+        self._look = look
         self._stop = threading.Event()
-        self._helper: str | None = None
-        self._next_clean_up = utc_now()
-        self._thread = threading.Thread(target=self._run, name="poller", daemon=True)
+        self._thread = threading.Thread(target=self._run, name=name, daemon=True)
 
     def start(self) -> None:
         self._thread.start()
@@ -34,10 +35,21 @@ class Poller:
     def _run(self) -> None:
         while not self._stop.is_set():
             try:
-                self.look()
+                self._look()
             except Exception as error:  # One bad moment must not end all later ones.
-                log_event("poll_failed", error=error)
+                log_event("poll_failed", task=self._name, error=error)
             self._stop.wait(self._seconds)
+
+
+class Poller(Repeater):
+    def __init__(self, state: AppState, seconds: float | None = None) -> None:
+        local = state.own_exchange is not None
+        super().__init__(
+            "poller", seconds or (LOCAL_POLL_SECONDS if local else POLL_SECONDS), self.look
+        )
+        self._state = state
+        self._helper: str | None = None
+        self._next_clean_up = utc_now()
 
     def look(self) -> None:
         self._state.files.look()
