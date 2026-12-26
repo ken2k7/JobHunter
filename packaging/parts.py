@@ -31,19 +31,6 @@ def of_package(name: str, *patterns: str) -> list[tuple[str, str]]:
     return [(path, target.removeprefix("src/")) for path, target in items]
 
 
-def python_parts() -> list[tuple[str, str]]:
-    """Libraries for the stable interface of Python 3.15 need this file. PyInstaller misses it."""
-    if not WINDOWS or sys.version_info < (3, 15):
-        return []
-    base = Path(sys.base_prefix)
-    found = [
-        path for path in (base / "python3t.dll", base / "DLLs" / "python3t.dll") if path.is_file()
-    ]
-    if not found:
-        raise SystemExit(f"python3t.dll was not found in {base}.")
-    return [(str(found[0]), ".")]
-
-
 def icon(name: str) -> str | None:
     if not WINDOWS:
         return None

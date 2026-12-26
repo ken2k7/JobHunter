@@ -93,7 +93,7 @@ A company that uses a switched-off system is shown as "needs manual check".
 
 ## 2026-12-24: opening and checking pages
 
-- `robots.txt` is read with Python's own parser, which follows RFC 9309 from Python 3.15. A
+- `robots.txt` is read with Python's own parser, which follows RFC 9309 in 3.14 and 3.15. A
   missing file allows everything. A refused or broken one allows nothing.
 - **Expected effect, to check in live testing:** large job boards often forbid automatic
   visitors in `robots.txt`. A job that is only on such a board then stays "unverified", and
@@ -511,3 +511,10 @@ A company that uses a switched-off system is shown as "needs manual check".
 SPEC.md Section 3 asks for a private repository. The Helper chose to keep it public. It has code and
 made-up sample data only. Before the first push, the whole history was searched for keys, real names
 and local paths. GitHub Actions repeats the search for keys on every push.
+
+## 2026-12-26: Python 3.14 instead of 3.15
+
+On Windows, some libraries for Python 3.15 need `python3t.dll`. PyInstaller 6.22 does not package it, and
+it is missing in the Python of GitHub Actions, so the installed worker could not load JobSpy. With
+Python 3.14, the same library versions use the older `python3.dll`, which is packaged correctly. The
+project now develops, tests and ships with 3.14 (`.python-version`). The code also works with 3.15.
