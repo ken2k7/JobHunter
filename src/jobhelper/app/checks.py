@@ -8,6 +8,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from jobhelper.app.companion import worker_command
 from jobhelper.app.db.connection import (
     DatabaseDamagedError,
     DatabaseTooNewError,
@@ -37,6 +38,16 @@ _HELPER: dict[HelperState, tuple[str, str]] = {
     ),
     "working": ("ok", "The Helper's laptop is working on a search."),
     "ready": ("ok", "The Helper's laptop is ready."),
+}
+# When the worker is beside this app. Everything else means the same.
+_HERE: dict[HelperState, tuple[str, str]] = {
+    "off": ("note", "Job Helper Worker is not running. Opening Job Helper starts it."),
+    "needs_help": (
+        "note",
+        'Open Job Helper Worker in the Start menu and press "Test connection".',
+    ),
+    "working": ("ok", "A search is running."),
+    "ready": ("ok", "Ready to search."),
 }
 _CHAT = {
     "not_signed_in": "Google does not accept the key. Paste a new one in Settings > AI chat.",
@@ -85,11 +96,13 @@ def _check_records(state: AppState) -> list[Check]:
         checks.append(Check("Setup", "ok", "Finished."))
     else:
         checks.append(Check("Setup", "note", "Not finished yet. Open Job Helper to continue."))
-    kind, text = _HELPER[state.connection.state()]
+    here = state.own_exchange is not None
+    now = state.connection.state()
+    kind, text = (_HERE.get(now) if here else None) or _HELPER[now]
     folder = state.connection.folder
     if folder is not None and folder.is_dir() and not can_write(folder):
         kind, text = "problem", "Files cannot be saved in the shared folder. Check its rights."
-    checks.append(Check("Shared folder", kind, text))  # type: ignore[arg-type]
+    checks.append(Check("Searching" if here else "Shared folder", kind, text))  # type: ignore[arg-type]
     checks.append(_check_chat(state, state.chat_key.test()))
     return checks
 
@@ -121,7 +134,8 @@ def run_checks(folders: AppFolders) -> list[Check]:
             try:
                 checks.append(Check("Your data", "ok", "It can be read."))
                 gemini = load_app_config(folders.config).gemini
-                state = AppState(folders=folders, db=db, gemini=gemini)
+                own = folders.data_root / "exchange" if worker_command() else None
+                state = AppState(folders=folders, db=db, gemini=gemini, own_exchange=own)
                 checks += _check_records(state)
                 checks.append(_check_word(state))
             finally:

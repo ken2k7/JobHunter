@@ -10,6 +10,7 @@ applications. It is a private family project made of two Windows programs:
 
 The two laptops exchange files through a private synced folder. There is no server.
 
+- [Everything on Dad's laptop](docs/setup-one-laptop.md): one installer, no shared folder
 - [Setup for the Helper](docs/setup-helper.md): the shared folder, the AI account and the worker
 - [Setup on Dad's laptop](docs/setup-dad.md): Windows 10 and Windows 11
 - [If something does not work](docs/troubleshooting.md)

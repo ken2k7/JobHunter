@@ -87,6 +87,20 @@ def save_settings(user_file: Path, changes: dict[str, Any]) -> WorkerConfig:
     return config
 
 
+def join_app(user_file: Path, exchange: Path) -> None:
+    """The app on the same laptop brings its own folder, and the first time also Codex.
+
+    Later the AI stays as the Helper chose it. Sample data is the default, so it is not in the file.
+    """
+    saved = read_settings(user_file)
+    if saved.get("exchange_folder") == str(exchange):
+        return
+    changes: dict[str, Any] = {"exchange_folder": str(exchange)}
+    if "name" not in saved.get("engine", {}):
+        changes["engine"] = {"name": "codex"}
+    save_settings(user_file, changes)
+
+
 # The shared folder is missing here on purpose. Only the folder dialog can choose it.
 _CHANGED_IN_WINDOW = {
     *("automatic", "engine.name", "gemini.stop_qar"),

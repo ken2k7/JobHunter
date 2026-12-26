@@ -68,7 +68,7 @@ class WorkerWindow:
         log_event("window_opens", screens=len(screens))
         self._service = service
         self._instance = instance
-        self._minimized = self._leaving = False
+        self._minimized = self._leaving = self._must_quit = False
         self._told = ""
         self._closed = threading.Event()
         self._window: Any = None  # The icon can be clicked before the window is there.
@@ -131,7 +131,7 @@ class WorkerWindow:
         if self._window is None:
             return
         self._leaving = True
-        if self._service.is_working:
+        if self._service.is_working and not self._must_quit:
             self.show()  # The question belongs to a window that can be seen.
         self._window.destroy()
         self._leaving = False  # Only matters when the Helper chose Cancel.
@@ -148,7 +148,7 @@ class WorkerWindow:
             self._window.hide()
             return False
         # The system's own question box. It works with a keyboard and a screen reader.
-        self._window.confirm_close = self._service.is_working
+        self._window.confirm_close = self._service.is_working and not self._must_quit
         return True
 
     def _shown(self) -> None:
@@ -170,6 +170,10 @@ class WorkerWindow:
 
     def look(self) -> None:
         """A second start wants this window, or the worker needs the Helper (Section 20)."""
+        if self._instance.is_asked_to_quit():
+            self._must_quit = True  # An update or the deletion of all data. Nobody can answer.
+            self.leave()
+            return
         if self._instance.is_asked_to_show():
             self.show()
         now = self._service.snapshot

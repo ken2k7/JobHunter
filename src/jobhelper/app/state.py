@@ -12,6 +12,7 @@ from typing import Annotated, Literal, cast
 from fastapi import Depends, Request
 
 from jobhelper.app.bin import move_to_bin
+from jobhelper.app.companion import Companion
 from jobhelper.app.db.store import Database
 from jobhelper.app.documents.word import MicrosoftWord, WordProgram
 from jobhelper.app.events import EventHub
@@ -50,7 +51,8 @@ class AppState:
     db: Database
     mode: Mode = "dad"
     sample_data: bool = False
-    own_exchange: Path | None = None  # Standalone mode uses its own folder.
+    own_exchange: Path | None = None  # This laptop also does the searching.
+    companion: Companion | None = None  # The worker beside this app, if there is one.
     clock: Callable[[], datetime] = utc_now
     gemini: GeminiConfig = field(default_factory=GeminiConfig)  # Models, prices and limits.
     events: EventHub = field(default_factory=EventHub)

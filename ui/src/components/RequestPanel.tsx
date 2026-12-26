@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api, type Schema } from "../api/client";
 import { useSession } from "../app/data";
+import { helperOf } from "../app/helper";
 import { copy } from "../copy";
 import { Button } from "./Button";
 import { ErrorBanner } from "./Messages";
@@ -19,7 +20,7 @@ export function RequestPanel(props: { request: Schema["RequestInfo"]; title: str
   const waiting = request.state === "queued";
   const offline = waiting && !["ready", "working"].includes(session.data?.helper_state ?? "");
   const text = offline
-    ? copy.requests.offline(session.data?.helper_name ?? "")
+    ? copy.requests.offline(helperOf(session.data))
     : waiting
       ? copy.requests.waiting
       : request.message || copy.requests.running;

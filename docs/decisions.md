@@ -518,3 +518,23 @@ On Windows, some libraries for Python 3.15 need `python3t.dll`. PyInstaller 6.22
 it is missing in the Python of GitHub Actions, so the installed worker could not load JobSpy. With
 Python 3.14, the same library versions use the older `python3.dll`, which is packaged correctly. The
 project now develops, tests and ships with 3.14 (`.python-version`). The code also works with 3.15.
+
+## 2026-12-26: everything on one laptop
+
+The Helper does not want a shared folder and wants searches to work without the second laptop. So
+there is a third installer, `JobHelper-OneLaptop-Setup`. This changes D2 and D5 of SPEC.md for people
+who choose it. The two separate installers stay as they were.
+
+- The Helper decided to sign in to their own ChatGPT account on Dad's laptop, after hearing the risks:
+  the terms for the account, and that others who use the laptop can use it. The app never sees the
+  sign-in. It belongs to Codex, as before.
+- The worker stays a program of its own beside the app (`worker\JobHelperWorker.exe`), so a search goes
+  on after Dad closes the window. Dad's program still contains no searching and no Codex.
+- The app starts the worker without a window, with an exchange folder in its own data. The protocol
+  and the privacy check before every request are the same as with two laptops.
+- `--beside-app FOLDER` gives the worker that folder, and Codex if no AI was chosen yet. `--quit` stops
+  it without a question. Setup, removing and "Delete all data" use it. "Delete all data" also deletes the
+  settings and working copies of the worker.
+- `jobhelper --one-laptop` does the same from the source code, for tests and for a Mac.
+- In this mode, the setup has no step for the folder, and no text speaks of another laptop.
+- The worker also reads the newest PATH of Windows, so it finds Codex without a restart.

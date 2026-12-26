@@ -1852,6 +1852,8 @@ export interface components {
             chat_ready: boolean;
             /** Has Window */
             has_window: boolean;
+            /** Helper Here */
+            helper_here: boolean;
             /** Helper Name */
             helper_name: string;
             /**

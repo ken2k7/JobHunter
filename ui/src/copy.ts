@@ -1,11 +1,15 @@
 /** Every word Dad sees lives here and follows SPEC.md Section 17.8. */
 
 /** "the Helper's laptop", or "Alex's laptop" when a name is set in Settings. */
-const laptop = (name: string) => (name ? `${name}'s laptop` : "the Helper's laptop");
+/** The name of the Helper, or `null` when this laptop does the searching itself. */
+export type Helper = string | null;
+
+const laptop = (name: Helper) =>
+  name === null ? "this laptop" : name ? `${name}'s laptop` : "the Helper's laptop";
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const count = (number: number, thing: string) =>
   `${String(number)} ${thing}${number === 1 ? "" : "s"}`;
-const askHelper = (name: string) => (name ? `Ask ${name}` : "Ask your Helper");
+const askHelper = (name: Helper) => (name ? `Ask ${name}` : "Ask your Helper");
 
 export const copy = {
   appName: "Job Helper",
@@ -45,8 +49,12 @@ export const copy = {
   helper: {
     ready: "Ready to search",
     working: "Searching now",
-    off: (name: string) => `${name || "Helper"}'s laptop is off`,
-    needsHelp: (name: string) => `${name || "Your Helper"} needs to check their laptop`,
+    off: (name: Helper) =>
+      name === null ? "Searching is not running" : `${name || "Helper"}'s laptop is off`,
+    needsHelp: (name: Helper) =>
+      name === null
+        ? "Searching needs to be checked"
+        : `${name || "Your Helper"} needs to check their laptop`,
     notConnected: "The shared folder is not connected yet",
     folderMissing: "The shared folder can't be found",
     updateNeeded: "Job Helper needs an update",
@@ -86,7 +94,7 @@ export const copy = {
     changed: (job: string, status: string) => `${job} is now "${status}".`,
     undo: "Undo",
     ask: "Ask about this job",
-    noChat: (name: string) => `Chat isn't connected. ${askHelper(name)} to check Settings.`,
+    noChat: (name: Helper) => `Chat isn't connected. ${askHelper(name)} to check Settings.`,
     openPosting: "Open job posting",
     openResume: "Open resume",
     openNotes: "Open notes",
@@ -349,6 +357,7 @@ export const copy = {
         `${count(files, "file")} in ${folder}: resumes, notes, your original resume, backups and the Excel file. They go to the Recycle Bin if Windows allows it`,
       key: "The saved Gemini key",
       shared: (files: number) => `${count(files, "file")} about your searches in the shared folder`,
+      worker: "The settings and working files of the search program on this laptop",
       sharedMissing: "The shared folder can't be found now, so its files will stay there",
       ai: "What was already sent to an AI service stays in that account. Your Helper can delete it there.",
       helper: "Your Helper's laptop keeps its working copies for up to 14 days.",
@@ -359,7 +368,7 @@ export const copy = {
   },
   chatKey: {
     connected: "The chat is connected. Windows keeps the key safe, and it is never shown.",
-    notConnected: (name: string) =>
+    notConnected: (name: Helper) =>
       `The chat isn't connected yet. ${askHelper(name)} to add a Gemini key. Job Helper works without it.`,
     sample: "Sample data uses sample answers, so no key is needed.",
     howTitle: "How to get a key",
@@ -461,8 +470,10 @@ export const copy = {
 
   requests: {
     waiting: "Waiting to start",
-    offline: (name: string) =>
-      `Your request is saved. It will start when ${laptop(name)} is on and online.`,
+    offline: (name: Helper) =>
+      name === null
+        ? "Your request is saved, but searching does not work now. Close Job Helper and open it again. If that does not help, ask your Helper."
+        : `Your request is saved. It will start when ${laptop(name)} is on and online.`,
     running: "Working on it",
     cancel: "Stop",
   },
@@ -493,8 +504,8 @@ export const copy = {
 
   preview: {
     label: "The text that will be sent",
-    explain: (name: string) =>
-      `This is exactly what will be sent to ${laptop(name)} and its AI. ` +
+    explain: (name: Helper) =>
+      `This is exactly what will be sent to ${name === null ? "the AI" : `${laptop(name)} and its AI`}. ` +
       "Your name, phone, email, address and links are replaced with words in brackets.",
     canIdentify: "Your work history can still show who you are.",
     correct:
@@ -678,15 +689,15 @@ export const copy = {
         "Your notes and the status of each job",
       ],
       leavesTitle: "What is sent when you search",
-      leaves: (name: string) => [
-        `Your work history without your contact details, to ${laptop(name)} and its AI`,
+      leaves: (name: Helper) => [
+        `Your work history without your contact details, to ${name === null ? "the AI" : `${laptop(name)} and its AI`}`,
         "The kind of work, places and companies you are interested in",
       ],
       askFirst: "You see your resume text and agree before it is sent the first time.",
     },
     folder: {
       title: "Connect the shared folder",
-      text: (name: string) =>
+      text: (name: Helper) =>
         `This laptop and ${laptop(name)} exchange files through one shared folder. ${askHelper(name)} which folder to choose.`,
     },
     resume: { title: "Add your resume" },
@@ -736,22 +747,24 @@ export const copy = {
     textSizes: { normal: "Normal", large: "Large", extra_large: "Extra large" },
     helperName: "Who helps you with Job Helper?",
     helperNameHint: "Their name is then used in messages. You can leave this empty.",
-    connection: (name: string) => `Connection to ${laptop(name)}`,
+    connection: (name: Helper) => (name === null ? "Searching" : `Connection to ${laptop(name)}`),
     sharedFolder: "Shared folder",
     noFolder: "Not chosen yet",
     chooseFolder: "Choose folder",
     changeFolder: "Choose another folder",
     changeFolderTitle: "Choose another shared folder?",
-    changeFolderText: (name: string) =>
+    changeFolderText: (name: Helper) =>
       `Searches only work when both laptops use the same folder. ${askHelper(name)} before you change it.`,
-    folderNew: (name: string) =>
+    folderNew: (name: Helper) =>
       `${sentence(laptop(name))} has not used this folder yet. Check that it is the right one.`,
     folderWorks: "This folder works.",
-    folderFails: (name: string) =>
+    folderFails: (name: Helper) =>
       `Job Helper can't save files in this folder. ${askHelper(name)} to check it.`,
     ownFolder: "This laptop also does the searching, so no shared folder is needed.",
     testConnection: "Test the connection",
-    offline: (name: string) =>
+    checkHere:
+      'You can still use your saved jobs. For new searches, close Job Helper and open it again. If that does not help, your Helper can open "Job Helper Worker" in the Start menu and press "Test connection".',
+    offline: (name: Helper) =>
       `You can still use your saved jobs. New searches start when ${laptop(name)} is on and online.`,
     files: "Files and backups",
     filesFolder: "Your resumes and notes are saved here:",

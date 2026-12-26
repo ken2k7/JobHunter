@@ -111,3 +111,37 @@ foreach ($one in $both) {
 Confirm-That (-not (Test-Path $link)) 'its links are removed'
 Confirm-That (-not (Get-ItemProperty $start).PSObject.Properties['JobHelperWorker']) 'it does not start with Windows any more'
 Confirm-That (Test-Path (Join-Path $data 'data\jobhelper.db')) "Dad's records are still there"
+
+Write-Host '== Everything on one laptop'
+Remove-Item "$env:LOCALAPPDATA\JobHelperWorker" -Recurse -Force -ErrorAction SilentlyContinue
+$setup = (Get-ChildItem dist\installers\JobHelper-OneLaptop-Setup-*.exe).FullName
+$quiet = '/VERYSILENT', '/SUPPRESSMSGBOXES'
+$done = Start-Process $setup -ArgumentList $quiet -Wait -PassThru
+Confirm-That ($done.ExitCode -eq 0) 'one installer installs both programs'
+$worker = Join-Path $programs 'Job Helper\worker\JobHelperWorker.exe'
+Confirm-That (Test-Path $worker) 'the worker is beside the app'
+Confirm-That (Test-Path (Join-Path $menu 'Job Helper Worker.lnk')) 'the Helper finds it in the Start menu'
+
+$env:JOBHELPER_WORKER = $worker
+uv run --no-sync pytest tests/e2e/test_one_laptop.py tests/e2e/test_worker_window.py
+Confirm-That ($LASTEXITCODE -eq 0) 'the tests with both programs pass'
+
+Start-Process $app
+Wait-For { (Get-Process JobHelper -ErrorAction SilentlyContinue).MainWindowTitle -match 'Job Helper' } 'the app opens'
+Wait-For { Test-Path (Join-Path $data 'exchange\worker\heartbeat.json') } 'searching is there by itself'
+Confirm-That (-not (Get-Process JobHelperWorker).MainWindowTitle) 'the worker shows no window'
+$settings = Get-Content "$env:LOCALAPPDATA\JobHelperWorker\config.toml" -Raw
+Confirm-That ($settings -match 'name = "codex"') 'it uses the ChatGPT account'
+$null = (Get-Process JobHelper).CloseMainWindow()
+Wait-For { -not (Get-Process JobHelper -ErrorAction SilentlyContinue) } 'the app closes'
+Start-Sleep -Seconds 3
+Confirm-That ([bool](Get-Process JobHelperWorker -ErrorAction SilentlyContinue)) 'a search would go on'
+$done = Start-Process $setup -ArgumentList $quiet -Wait -PassThru
+Confirm-That ($done.ExitCode -eq 0) 'an update stops the worker by itself'
+Start-Process $worker -ArgumentList '--hidden'
+Wait-For { Get-Process JobHelperWorker -ErrorAction SilentlyContinue } 'the worker is open'
+Start-Process (Join-Path $programs 'Job Helper\unins000.exe') -ArgumentList $quiet -Wait
+Wait-For { -not (Test-Path $worker) -and -not (Test-Path $app) } 'both programs are removed'
+Confirm-That (-not (Get-Process JobHelperWorker -ErrorAction SilentlyContinue)) 'nothing is left running'
+Confirm-That (-not (Test-Path (Join-Path $menu 'Job Helper Worker.lnk'))) 'the Start menu is clean'
+Confirm-That (Test-Path (Join-Path $data 'data\jobhelper.db')) "Dad's records are still there"

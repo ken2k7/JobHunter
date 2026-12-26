@@ -5,14 +5,14 @@ import { useState } from "react";
 import { api, type Schema } from "../api/client";
 import { keys } from "../app/data";
 import { HelperState } from "../app/HelperState";
-import { copy } from "../copy";
+import { copy, type Helper } from "../copy";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./Dialog";
 import { Banner, ErrorBanner } from "./Messages";
 
 /** Shows the shared folder, lets a person choose it in a Windows dialog, and tests it. */
-export function FolderChoice(props: { connection: Schema["ConnectionInfo"]; helperName: string }) {
-  const { connection, helperName } = props;
+export function FolderChoice(props: { connection: Schema["ConnectionInfo"]; helper: Helper }) {
+  const { connection, helper } = props;
   const client = useQueryClient();
   const [asking, setAsking] = useState(false);
   const choose = useMutation({
@@ -29,8 +29,11 @@ export function FolderChoice(props: { connection: Schema["ConnectionInfo"]; help
   });
   return (
     <>
-      <HelperState state={connection.state} name={helperName} />
-      {connection.state === "off" && <p>{copy.settings.offline(helperName)}</p>}
+      <HelperState state={connection.state} name={helper} />
+      {helper !== null && connection.state === "off" && <p>{copy.settings.offline(helper)}</p>}
+      {helper === null && ["off", "needs_help"].includes(connection.state) && (
+        <p>{copy.settings.checkHere}</p>
+      )}
       {connection.can_change ? (
         <div className="stack">
           <div>
@@ -54,7 +57,7 @@ export function FolderChoice(props: { connection: Schema["ConnectionInfo"]; help
           <ConfirmDialog
             open={asking}
             title={copy.settings.changeFolderTitle}
-            text={copy.settings.changeFolderText(helperName)}
+            text={copy.settings.changeFolderText(helper)}
             confirm={copy.settings.changeFolder}
             onClose={() => {
               setAsking(false);
@@ -70,10 +73,10 @@ export function FolderChoice(props: { connection: Schema["ConnectionInfo"]; help
         <p>{copy.settings.ownFolder}</p>
       )}
       {connection.folder && !connection.folder_works && (
-        <Banner kind="warning">{copy.settings.folderFails(helperName)}</Banner>
+        <Banner kind="warning">{copy.settings.folderFails(helper)}</Banner>
       )}
-      {connection.folder_works && !connection.folder_known && (
-        <Banner kind="warning">{copy.settings.folderNew(helperName)}</Banner>
+      {connection.can_change && connection.folder_works && !connection.folder_known && (
+        <Banner kind="warning">{copy.settings.folderNew(helper)}</Banner>
       )}
       {connection.folder && (
         <div className="row">

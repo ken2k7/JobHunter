@@ -257,13 +257,28 @@ async def _stop_tree(process: asyncio.subprocess.Process) -> None:
         await asyncio.wait_for(process.communicate(), STOP_SECONDS)
 
 
+def _newest_windows_path() -> list[Path]:
+    """A program that is open keeps its old PATH, so ask Windows for the one of today."""
+    if sys.platform != "win32":
+        return []
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+            saved = winreg.ExpandEnvironmentStrings(str(winreg.QueryValueEx(key, "Path")[0]))
+    except OSError:
+        return []
+    return [Path(part) for part in saved.split(";") if part.strip()]
+
+
 def _usual_folders() -> list[Path]:
     """Where installers put programs. An app started from Finder gets a very short PATH, and on
     Windows a program that was installed a moment ago is not on it yet."""
     home = Path.home()
     if sys.platform == "win32":
         programs = os.environ.get("PROGRAMFILES", r"C:\Program Files")
-        return [home / "AppData" / "Roaming" / "npm", Path(programs, "nodejs")]
+        npm = home / "AppData" / "Roaming" / "npm"
+        return [*_newest_windows_path(), npm, Path(programs, "nodejs")]
 
     def version(folder: Path) -> list[int]:
         return [int(part) for part in re.findall(r"\d+", folder.parent.name)]

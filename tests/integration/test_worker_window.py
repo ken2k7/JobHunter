@@ -19,6 +19,7 @@ from jobhelper.shared.logging import configure_logging
 from jobhelper.worker import main as worker_main
 from jobhelper.worker.instance import Instance
 from jobhelper.worker.main import main
+from jobhelper.worker.service import WorkerService
 from jobhelper.worker.startup import StartWithWindows
 from jobhelper.worker.window import desktop, tray
 from jobhelper.worker.window.bridge import NAMES, Bridge, Endpoint
@@ -503,6 +504,27 @@ def test_windows_can_still_shut_down(bench: Bench, web: FakeWebview) -> None:
             event = SimpleNamespace(CloseReason=reason, Cancel=True)
             window._windows_shuts_down(None, event)
             assert event.Cancel is stopped
+
+
+def test_an_update_stops_a_busy_worker_without_a_question(
+    bench: Bench, web: FakeWebview, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(WorkerService, "is_working", True)
+    web.answer_cancel = True  # Nobody is there to press the other button.
+    first = Instance(bench.folders.root)
+    assert first.acquire()
+    with bench.service() as service:
+        window = open_window(service, bench, icon=True, hidden=True)
+
+        def run() -> None:
+            window.run()
+            first.release()
+
+        runner = threading.Thread(target=run)
+        runner.start()
+        assert Instance(bench.folders.root).stop_first(15)
+        runner.join(10)
+    assert web.did == []
 
 
 def test_a_second_start_and_a_problem_reach_the_helper(bench: Bench, web: FakeWebview) -> None:

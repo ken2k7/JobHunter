@@ -12,9 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from jobhelper.shared.config import ConfigError
+from jobhelper.shared.config import ConfigError, load_worker_config
 from jobhelper.worker import keys, power
 from jobhelper.worker.instance import Instance
+from jobhelper.worker.settings import join_app, save_settings
 from jobhelper.worker.startup import StartWithWindows, start_command
 from tests.integration.worker_tools import KEY, FakeRegistry, MemoryKeyring, memory_keyring
 
@@ -124,6 +125,46 @@ def test_a_second_start_shows_the_first_window(tmp_path: Path) -> None:
     assert not Instance(tmp_path).show_first(0.2), "a worker in a terminal has no window"
     assert not first.is_asked_to_show()
     first.release()
+
+
+def test_the_open_worker_can_be_stopped(tmp_path: Path) -> None:
+    first = Instance(tmp_path)
+    assert first.acquire()
+    assert not Instance(tmp_path).stop_first(0.3), "a worker in a terminal does not look"
+    assert not first.is_asked_to_quit()
+    answers: list[bool] = []
+    second = threading.Thread(target=lambda: answers.append(Instance(tmp_path).stop_first(10)))
+    second.start()
+    while not first.is_asked_to_quit():
+        assert second.is_alive()
+    first.release()
+    second.join(10)
+    assert answers == [True]
+    assert Instance(tmp_path).stop_first(0), "nothing is open"
+    assert first.acquire()
+    assert not first.is_asked_to_quit(), "an old wish does not stop the next worker"
+    first.release()
+
+
+# --- One laptop for everything ---
+
+
+def test_the_app_brings_its_folder_and_the_helper_keeps_the_ai(tmp_path: Path) -> None:
+    file = tmp_path / "config.toml"
+    join_app(file, tmp_path / "exchange")
+    config = load_worker_config(file)
+    assert (config.engine.name, config.exchange_folder) == ("codex", str(tmp_path / "exchange"))
+    save_settings(file, {"engine": {"name": "gemini"}, "limits": {"batches_per_day": 3}})
+    before = file.read_bytes()
+    join_app(file, tmp_path / "exchange")
+    assert file.read_bytes() == before
+    join_app(file, tmp_path / "other")
+    config = load_worker_config(file)
+    assert (config.engine.name, config.limits.batches_per_day) == ("gemini", 3)
+    assert config.exchange_folder == str(tmp_path / "other")
+    save_settings(file, {"engine": {"name": "mock"}})
+    join_app(file, tmp_path / "other")
+    assert load_worker_config(file).engine.name == "mock", "sample data is a choice, too"
 
 
 def test_a_crash_does_not_block_the_next_start(tmp_path: Path) -> None:

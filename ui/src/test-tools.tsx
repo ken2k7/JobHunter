@@ -16,6 +16,7 @@ export const session: Schema["SessionInfo"] = {
   text_size: "large",
   helper_name: "",
   helper_state: "ready",
+  helper_here: false,
   can_make_pdf: false,
   chat_ready: false,
   has_window: true,

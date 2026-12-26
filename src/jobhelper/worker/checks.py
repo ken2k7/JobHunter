@@ -36,8 +36,10 @@ _ONLY_IN_CLOUD_WINDOWS = 0x1000 | 0x40000 | 0x400000  # Offline, recall on open 
 _ONLY_IN_CLOUD_MAC = 0x40000000  # SF_DATALESS
 
 _CODEX_FIXES = {
-    "not_installed": 'Install Node.js. Then open a terminal and run "npm install -g '
-    '@openai/codex".',
+    "not_installed": "Open PowerShell and run: "
+    'powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"'
+    if sys.platform == "win32"
+    else 'Open Terminal and run "brew install --cask codex".',
     "not_signed_in": 'Open a terminal, run "codex login" and choose "Sign in with ChatGPT".',
     "usage_exhausted": "The Codex use of your account is finished for now. Try again later.",
     "rate_limited": "Codex is busy. Wait a few minutes and try again.",

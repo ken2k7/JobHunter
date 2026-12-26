@@ -1,4 +1,4 @@
-# Builds both installers on Windows. Run it from any folder:
+# Builds the installers on Windows: one for each program, and one with both for a single laptop. Run it from any folder:
 #   powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 # It needs uv, Node.js 22 and Inno Setup 6. The result is in dist\installers.
 $ErrorActionPreference = 'Stop'
@@ -47,7 +47,7 @@ $env:UV_PROJECT_ENVIRONMENT = 'build\env-app'
 $version = uv run --no-sync python -c 'import jobhelper; print(jobhelper.__version__)'
 $env:UV_PROJECT_ENVIRONMENT = $before
 
-foreach ($part in 'app', 'worker') {
+foreach ($part in 'app', 'worker', 'complete') {
     Invoke-Step "Make the installer of the $part" { & $inno /Qp "/DVersion=$version" "packaging\installer\$part.iss" }
 }
 

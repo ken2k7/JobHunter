@@ -8,6 +8,7 @@ import { Field } from "../../components/Field";
 import { FolderChoice } from "../../components/FolderChoice";
 import { ErrorBanner, SaveNote, type SaveState } from "../../components/Messages";
 import { Page } from "../../components/Page";
+import { helperOf } from "../../app/helper";
 import { copy } from "../../copy";
 import { AiChat } from "./AiChat";
 import { Statuses } from "./Statuses";
@@ -88,8 +89,8 @@ function HelperName({ settings }: { settings: Info }) {
 function Connection({ settings, session }: { settings: Info; session: Session }) {
   return (
     <section className="section stack">
-      <h2>{copy.settings.connection(session.helper_name)}</h2>
-      <FolderChoice connection={settings.connection} helperName={session.helper_name} />
+      <h2>{copy.settings.connection(helperOf(session))}</h2>
+      <FolderChoice connection={settings.connection} helper={helperOf(session)} />
       <HelperName settings={settings} />
     </section>
   );

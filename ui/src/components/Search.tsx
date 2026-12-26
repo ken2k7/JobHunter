@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 import { api, ApiError, type Schema } from "../api/client";
 import { keys, useSession } from "../app/data";
 import { missingFor, resultText, useMinutes, type Batch } from "../app/search";
+import { helperOf } from "../app/helper";
 import { copy } from "../copy";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./Dialog";
@@ -78,7 +79,7 @@ export function SearchPanel({ request }: { request: Request }) {
   const waiting = request.state === "queued";
   const offline = waiting && !["ready", "working"].includes(session?.helper_state ?? "");
   const text = offline
-    ? copy.requests.offline(session?.helper_name ?? "")
+    ? copy.requests.offline(helperOf(session))
     : waiting
       ? copy.search.started
       : request.message || copy.requests.running;

@@ -28,6 +28,7 @@ from jobhelper.worker.checks import run_checks
 from jobhelper.worker.instance import Instance
 from jobhelper.worker.runner import Worker
 from jobhelper.worker.sample_batch import describe_result, send_sample_batch
+from jobhelper.worker.settings import join_app
 from jobhelper.worker.startup import HIDDEN
 
 ALREADY_OPEN = "Job Helper Worker is already open on this computer."
@@ -52,6 +53,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         HIDDEN, action="store_true", help="start with only the icon beside the clock (Windows)"
     )
+    parser.add_argument(
+        "--beside-app", type=Path, metavar="FOLDER", help="work for the app on this laptop"
+    )
+    parser.add_argument("--quit", action="store_true", help="stop the worker that is open")
     parser.add_argument("--once", action="store_true", help="answer waiting requests, then stop")
     parser.add_argument(
         "--sample-batch",
@@ -147,11 +152,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         configure_logging(folders.logs, "worker.log")
         if options.command == "doctor":
             return run_doctor(folders, changes)
+        if options.quit:
+            return 0 if instance.stop_first() else 1
         if not instance.acquire():
             if in_terminal or not (options.hidden or instance.show_first()):
                 tell(ALREADY_OPEN)
                 return 1
             return 0
+        if options.beside_app:
+            join_app(folders.config, options.beside_app)
         if in_terminal:
             return run_in_terminal(options, folders, changes)
         return run_window(options, folders, changes, instance)

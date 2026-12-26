@@ -6,6 +6,7 @@ import { keys, useContact, usePreview, useProfile, useSession } from "../../app/
 import { Button } from "../../components/Button";
 import { Banner, ErrorBanner } from "../../components/Messages";
 import { RequestPanel } from "../../components/RequestPanel";
+import { helperOf } from "../../app/helper";
 import { copy } from "../../copy";
 import { ContactForm } from "../profile/ContactForm";
 import { ProfileReview } from "../profile/ProfileReview";
@@ -65,7 +66,6 @@ function PreviewStep() {
       next();
     },
   });
-  const helperName = session.data?.helper_name ?? "";
   const { request, draft, approved } = profile.data ?? {};
   const isWaiting = request?.active ?? false;
   const wasRead = isWaiting || Boolean(draft ?? approved);
@@ -74,7 +74,7 @@ function PreviewStep() {
       <Problem error={preview.error} onRetry={preview.refetch} />
       {preview.data && profile.data && (
         <div className="stack">
-          <p>{copy.preview.explain(helperName)}</p>
+          <p>{copy.preview.explain(helperOf(session.data))}</p>
           <Banner kind="warning">{copy.preview.canIdentify}</Banner>
           <SentText text={preview.data.text} />
           <p>{copy.preview.correct}</p>

@@ -68,7 +68,9 @@ def delete_everything(_: Confirmed, state: State) -> Done:
         raise ApiError("not_available", "This is not possible now.", status=409)
     if not state.sample_data:
         state.chat_key.delete()  # If this fails, nothing else is deleted.
-    state.wipe = state.cleanup.wipe(own_exchange=state.own_exchange is not None)
+    state.wipe = state.cleanup.wipe(
+        own_exchange=state.own_exchange is not None, companion=state.companion
+    )
     state.close_app()
     return Done()
 

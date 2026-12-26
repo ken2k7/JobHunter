@@ -10,6 +10,7 @@ import { Button } from "../components/Button";
 import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { Banner, ErrorBanner } from "../components/Messages";
 import { ToastProvider, useToast } from "../components/Toast";
+import { helperOf } from "../app/helper";
 import { copy } from "../copy";
 import { SpendNote } from "../screens/settings/AiChat";
 import { AnswerText, CopyButton } from "./Answer";
@@ -229,7 +230,7 @@ function Conversation({ chat, session }: { chat: Chat; session: Schema["SessionI
       <main className="chat-messages" id="content" tabIndex={-1}>
         {session.sample_data && <p className="small muted">{words.sample}</p>}
         {!chat.is_connected && (
-          <Banner kind="warning">{copy.jobs.noChat(session.helper_name)}</Banner>
+          <Banner kind="warning">{copy.jobs.noChat(helperOf(session))}</Banner>
         )}
         {spend && problem !== "usage_exhausted" && <SpendNote spend={spend} />}
         <p>{words.hello}</p>
@@ -282,7 +283,7 @@ function Conversation({ chat, session }: { chat: Chat; session: Schema["SessionI
             {problem === "not_signed_in" ||
             problem === "blocked_by_admin" ||
             problem === "not_installed"
-              ? copy.jobs.noChat(session.helper_name)
+              ? copy.jobs.noChat(helperOf(session))
               : words.problems[problem]}
           </Banner>
         )}

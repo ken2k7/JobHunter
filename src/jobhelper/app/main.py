@@ -14,6 +14,7 @@ from pathlib import Path
 
 from jobhelper import __version__
 from jobhelper.app.checks import run_checks
+from jobhelper.app.companion import Companion, worker_command
 from jobhelper.app.db.connection import is_disk_full
 from jobhelper.app.db.store import Database
 from jobhelper.app.instance import Instance, is_link, job_from_link
@@ -51,6 +52,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mode", choices=["dad", "standalone"], default="dad")
     parser.add_argument("--engine", choices=["mock"], help="AI engine for standalone mode")
     parser.add_argument("--scenario", help="what the mock engine pretends")
+    parser.add_argument(
+        "--one-laptop", action="store_true", help="start the worker on this laptop, too"
+    )
     parser.add_argument("--data", type=Path, help="folder for all files, for development")
     parser.add_argument(OPTION, action="store_true", help="show sample jobs, without searching")
     parser.add_argument("--open-job", type=int, help="show this job")
@@ -103,7 +107,8 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
     try:
         make_daily_backup(db, utc_now().astimezone().date())
         standalone = options.mode == "standalone"
-        shared = folders.data_root / "exchange" if standalone else None
+        beside = None if standalone or sample else worker_command(wanted=options.one_laptop)
+        shared = folders.data_root / "exchange" if standalone or beside else None
         state = AppState(
             folders=folders,
             db=db,
@@ -114,7 +119,12 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
         )
         if options.look_around:
             fill_tour(state)
-        if shared is not None:
+        if beside and shared is not None:
+            state.companion = Companion(
+                beside, shared, options.data / "worker" if options.data else None
+            )
+            state.companion.start()
+        elif shared is not None:
             worker = LocalWorker(
                 shared, folders.data_root / "worker", sample=sample, scenario=options.scenario
             )

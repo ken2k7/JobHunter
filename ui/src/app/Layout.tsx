@@ -6,6 +6,7 @@ import { ApiError, type Schema } from "../api/client";
 import { Button } from "../components/Button";
 import { DataNotes } from "../components/DataNotes";
 import { Banner, ErrorBanner } from "../components/Messages";
+import { helperOf } from "./helper";
 import { copy } from "../copy";
 import { useLiveEvents, useSession } from "./data";
 import { HelperState } from "./HelperState";
@@ -58,7 +59,7 @@ function Navigation({ session }: { session: Schema["SessionInfo"] }) {
           </li>
         ))}
       </ul>
-      <HelperState state={session.helper_state} name={session.helper_name} />
+      <HelperState state={session.helper_state} name={helperOf(session)} />
     </nav>
   );
 }

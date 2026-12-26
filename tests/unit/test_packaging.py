@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from jobhelper import __version__
+from jobhelper.app.companion import worker_command
 from jobhelper.shared.checks import check_parts
 from jobhelper.shared.running import has_terminal
 from jobhelper.worker.checks import can_read_pages
@@ -63,6 +64,22 @@ def test_the_names_in_the_installer_fit_the_program(name: str) -> None:
     assert f'TITLE, PROGRAM = "{defined["Title"]}", "{defined["Program"]}"' in recipe
     main = (ROOT / "src" / "jobhelper" / name / "main.py").read_text("utf-8")
     assert f'mark_running("{defined["Mark"]}")' in main
+
+
+def test_the_app_finds_the_worker_where_the_installer_puts_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert worker_command() is None, "from the source code only when it is wanted"
+    assert worker_command(wanted=True) == [sys.executable, "-m", "jobhelper.worker.main"]
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "JobHelper.exe"))
+    assert worker_command(wanted=True) is None, "the plain installer has no worker"
+    program = tmp_path / "worker" / "JobHelperWorker.exe"
+    program.parent.mkdir()
+    program.touch()
+    assert worker_command() == [str(program)]
+    script = (PACKAGING / "installer" / "app.iss").read_text("utf-8")
+    assert "{app}\\worker\\JobHelperWorker.exe" in script
 
 
 def test_the_installer_asks_for_no_administrator() -> None:

@@ -144,6 +144,19 @@ test("a wrong contact detail is marked and nothing moves on", async () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(copy.setup.contact.title);
 });
 
+test("with everything on one laptop there is no folder and no other laptop", async () => {
+  const { user } = openApp("/", {
+    ...saveSettings,
+    "GET /api/session": { ...newUser, helper_here: true },
+    "GET /api/profile": noProfile,
+  });
+  await heading(copy.setup.welcome.title);
+  expect(document.body.textContent).toContain(copy.setup.welcome.leaves(null)[0]);
+  expect(document.body.textContent).not.toMatch(/Helper's laptop|shared folder/i);
+  await user.click(screen.getByRole("button", { name: copy.setup.next }));
+  await heading(copy.setup.resume.title);
+});
+
 test("a queued request explains that the Helper's laptop is off, and can be stopped", async () => {
   const cancel = `POST /api/requests/${request.id}/cancel`;
   let info: Schema["ProfileInfo"] = { ...noProfile, request };

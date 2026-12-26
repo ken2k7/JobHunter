@@ -23,6 +23,11 @@ class Instance:
         """A second start leaves this empty file, and the open window takes it away."""
         return self._folder / "show-window"
 
+    @property
+    def _farewell(self) -> Path:
+        """The same, but the worker should save its place and stop."""
+        return self._folder / "quit"
+
     def acquire(self) -> bool:
         self._folder.mkdir(parents=True, exist_ok=True)
         handle = (self._folder / "running.lock").open("ab")
@@ -33,6 +38,7 @@ class Instance:
             return False
         self._lock = handle
         self._request.unlink(missing_ok=True)
+        self._farewell.unlink(missing_ok=True)
         return True
 
     def release(self) -> None:
@@ -55,13 +61,32 @@ class Instance:
             log_event("window_not_shown", error=error)
         return False
 
+    def stop_first(self, seconds: float = 30) -> bool:
+        """Before an update or before all data is deleted. ``True`` when no worker is left."""
+        limit = time.monotonic() + seconds
+        while not self.acquire():
+            if time.monotonic() > limit:
+                self._farewell.unlink(missing_ok=True)
+                return False
+            self._farewell.touch()
+            time.sleep(0.2)
+        self.release()
+        return True
+
     def is_asked_to_show(self) -> bool:
         """The open window looks here about twice a second."""
-        try:
-            self._request.unlink()
-        except OSError:
-            return False
-        return True
+        return _take(self._request)
+
+    def is_asked_to_quit(self) -> bool:
+        return _take(self._farewell)
+
+
+def _take(request: Path) -> bool:
+    try:
+        request.unlink()
+    except OSError:
+        return False
+    return True
 
 
 def _allow_to_come_forward() -> None:

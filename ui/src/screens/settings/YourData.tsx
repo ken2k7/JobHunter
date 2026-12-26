@@ -3,8 +3,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api, type Schema } from "../../api/client";
-import { useDataInfo } from "../../app/data";
+import { useDataInfo, useSession } from "../../app/data";
 import { moment } from "../../app/dates";
+import { helperOf } from "../../app/helper";
 import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
 import { Banner, ErrorBanner } from "../../components/Messages";
@@ -134,6 +135,7 @@ function DeleteChats({ info }: { info: Info }) {
 function DeleteAll({ info, hasKey }: { info: Info; hasKey: boolean }) {
   const [asking, setAsking] = useState(false);
   const [isSure, setIsSure] = useState(false);
+  const isHere = helperOf(useSession().data) === null;
   const remove = useMutation({
     mutationFn: () => api("post", "/api/data/delete-all", { body: { delete_everything: true } }),
     onSettled: () => {
@@ -177,13 +179,15 @@ function DeleteAll({ info, hasKey }: { info: Info; hasKey: boolean }) {
           <li>{words.all.files(info.files, info.files_folder)}</li>
           {hasKey && <li>{words.all.key}</li>}
           <li>
-            {info.shared_folder_found
-              ? words.all.shared(info.shared_files)
-              : words.all.sharedMissing}
+            {isHere
+              ? words.all.worker
+              : info.shared_folder_found
+                ? words.all.shared(info.shared_files)
+                : words.all.sharedMissing}
           </li>
         </ul>
         <p>{words.all.ai}</p>
-        <p>{words.all.helper}</p>
+        {!isHere && <p>{words.all.helper}</p>}
         <p>
           <strong>{words.all.undo}</strong>
         </p>

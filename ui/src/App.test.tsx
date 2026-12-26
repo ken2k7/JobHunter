@@ -52,6 +52,21 @@ test("the small menu opens, and closes after a choice or Escape", async () => {
   expect(links?.dataset.open).toBe("false");
 });
 
+test("on one laptop, Settings explains what to do when searching has stopped", async () => {
+  openApp("/settings", {
+    "GET /api/session": { ...session, helper_here: true, helper_state: "off" },
+    "GET /api/settings": {
+      ...settings,
+      connection: { ...settings.connection, state: "off", can_change: false, folder_known: false },
+    },
+  });
+  await screen.findByText(copy.settings.checkHere);
+  expect(screen.getAllByText(copy.helper.off(null)).length).toBeGreaterThan(0);
+  await screen.findByRole("heading", { name: copy.settings.connection(null) });
+  expect(document.body.textContent).not.toMatch(/Helper's laptop|has not used this folder/);
+  await expectAccessible();
+});
+
 test("uses the Helper's name, the text size and the sample notice", async () => {
   openApp("/jobs", {
     "GET /api/session": {

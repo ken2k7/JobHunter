@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 
 import type { Schema } from "../api/client";
-import { copy } from "../copy";
+import { copy, type Helper } from "../copy";
 
 type State = Schema["SessionInfo"]["helper_state"];
 
@@ -22,7 +22,7 @@ const ICONS: Record<State, LucideIcon> = {
   update_needed: CircleAlert,
 };
 
-export function helperText(state: State, name: string): string {
+export function helperText(state: State, name: Helper): string {
   const words: Record<State, string> = {
     ready: copy.helper.ready,
     working: copy.helper.working,
@@ -35,7 +35,7 @@ export function helperText(state: State, name: string): string {
   return words[state];
 }
 
-export function HelperState({ state, name }: { state: State; name: string }) {
+export function HelperState({ state, name }: { state: State; name: Helper }) {
   const Icon = ICONS[state];
   return (
     <p className="helper-state" role="status">

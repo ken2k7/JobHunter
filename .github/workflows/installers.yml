@@ -25,10 +25,10 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --yes --no-progress }
-      - name: Build both installers
+      - name: Build the installers
         shell: pwsh
         run: packaging/build.ps1
-      - name: Install, use and remove both programs
+      - name: Install, use and remove the programs
         shell: pwsh
         run: |
           uv sync --locked --all-extras

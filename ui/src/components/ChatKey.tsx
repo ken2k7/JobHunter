@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { api, type Schema } from "../api/client";
 import { keys, useSession } from "../app/data";
+import { helperOf } from "../app/helper";
 import { copy } from "../copy";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./Dialog";
@@ -108,7 +109,7 @@ export function ChatKey({ settings }: { settings: Schema["SettingsInfo"] }) {
   const error = save.error ?? remove.error ?? test.error;
   return (
     <div className="stack">
-      <p>{isSaved ? words.connected : words.notConnected(session?.helper_name ?? "")}</p>
+      <p>{isSaved ? words.connected : words.notConnected(helperOf(session))}</p>
       {isSaved && !isChanging ? (
         <div className="row">
           <Button

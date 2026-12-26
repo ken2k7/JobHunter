@@ -10,15 +10,16 @@ import { ChatKey } from "../../components/ChatKey";
 import { FolderChoice } from "../../components/FolderChoice";
 import { Banner, ErrorBanner } from "../../components/Messages";
 import { SearchProblem } from "../../components/Search";
-import { copy } from "../../copy";
+import { helperOf } from "../../app/helper";
+import { copy, type Helper } from "../../copy";
 import { resumeSteps } from "./resumeSteps";
 import { searchSteps } from "./searchSteps";
 import { StepActions, Wizard, type WizardStep } from "./Wizard";
 
 type StepId = Schema["SessionInfo"]["setup_step"];
 
-function useHelperName(): string {
-  return useSession().data?.helper_name ?? "";
+function useHelper(): Helper {
+  return helperOf(useSession().data);
 }
 
 function List({ items }: { items: readonly string[] }) {
@@ -42,7 +43,7 @@ function WelcomeStep() {
       </div>
       <div className="stack">
         <h2>{welcome.leavesTitle}</h2>
-        <List items={welcome.leaves(useHelperName())} />
+        <List items={welcome.leaves(useHelper())} />
         <p>{welcome.askFirst}</p>
       </div>
       <StepActions />
@@ -52,14 +53,14 @@ function WelcomeStep() {
 
 function FolderStep() {
   const settings = useSettings();
-  const helperName = useHelperName();
+  const helper = useHelper();
   return (
     <>
       {settings.error && <ErrorBanner error={settings.error} />}
       {settings.data && (
         <div className="stack">
-          {settings.data.connection.can_change && <p>{copy.setup.folder.text(helperName)}</p>}
-          <FolderChoice connection={settings.data.connection} helperName={helperName} />
+          <p>{copy.setup.folder.text(helper)}</p>
+          <FolderChoice connection={settings.data.connection} helper={helper} />
         </div>
       )}
       <StepActions
@@ -149,6 +150,7 @@ export function Setup() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [step, setStep] = useState<StepId>(session.data?.setup_step ?? "welcome");
+  const isHere = useHelper() === null;
   const save = useMutation({
     mutationFn: (change: Schema["SettingsChange"]) => api("put", "/api/settings", { body: change }),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.session }),
@@ -169,7 +171,8 @@ export function Setup() {
   };
   const steps: WizardStep[] = [
     { id: "welcome", title: copy.setup.welcome.title, content: <WelcomeStep /> },
-    { id: "folder", title: copy.setup.folder.title, content: <FolderStep /> },
+    // Without another laptop there is nothing to connect.
+    ...(isHere ? [] : [{ id: "folder", title: copy.setup.folder.title, content: <FolderStep /> }]),
     ...resumeSteps,
     ...searchSteps,
     { id: "chat", title: copy.setup.chat.title, content: <ChatStep /> },

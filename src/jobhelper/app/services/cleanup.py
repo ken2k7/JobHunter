@@ -12,6 +12,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from jobhelper.app.companion import Companion
 from jobhelper.app.db.connection import newest_backup
 from jobhelper.app.db.store import Database
 from jobhelper.app.errors import ApiError
@@ -54,24 +55,31 @@ class Wipe:
     move_to_bin: Callable[[Path], None]
     exchange: AppExchange | None
     requests: dict[str, bool]  # ID, and if the request is finished.
+    companion: Companion | None = None
     left: list[str] = field(default_factory=list)
 
     def run(self) -> str:
         self._clean_exchange()
+        if self.companion is not None:
+            self.companion.stop()  # It would write new files. What it still uses is left over.
+            self._erase(self.companion.folder)
         for path in owned_items(self.folders):
             self._remove(path)
         with suppress(OSError):  # Dad's own files stay, and then the folder stays too.
             self.folders.files_root.rmdir()
-        try:
-            shutil.rmtree(self.folders.data_root)
-        except FileNotFoundError:
-            pass
-        except OSError:
-            self.left.append(str(self.folders.data_root))
+        self._erase(self.folders.data_root)
         if not self.left:
             return "All Job Helper data was deleted from this laptop."
         items = "\n".join(self.left)
         return f"Most data was deleted. Please close and delete these yourself:\n\n{items}"
+
+    def _erase(self, folder: Path) -> None:
+        try:
+            shutil.rmtree(folder)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            self.left.append(str(folder))
 
     def _remove(self, path: Path) -> None:
         try:
@@ -210,13 +218,14 @@ class Cleanup:
 
     # --- Everything -----------------------------------------------------------------------
 
-    def wipe(self, *, own_exchange: bool) -> Wipe:
+    def wipe(self, *, own_exchange: bool, companion: Companion | None = None) -> Wipe:
         return Wipe(
             folders=self._folders,
             move_to_bin=self._move_to_bin,
-            # In standalone mode the folder is a part of this app's own data.
+            # Without another laptop, the folder is a part of this app's own data.
             exchange=None if own_exchange else self._connection.exchange(),
             requests=self._requests(),
+            companion=companion,
         )
 
 

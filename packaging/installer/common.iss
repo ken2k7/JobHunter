@@ -37,10 +37,18 @@ RestartApplications=no
 [InstallDelete]
 ; Old parts of an earlier version must not stay beside the new ones.
 Type: filesandordirs; Name: "{app}\_internal"
+#ifdef Complete
+Type: filesandordirs; Name: "{app}\worker\_internal"
+#endif
 
 [Files]
 Source: "{#Root}\dist\{#Program}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Root}\build\MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy
+
+#ifdef Complete
+; The worker is a program of its own beside the app, which starts it.
+Source: "{#Root}\dist\JobHelperWorker\*"; DestDir: "{app}\worker"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 [Icons]
 Name: "{autoprograms}\{#Title}"; Filename: "{app}\{#Program}.exe"

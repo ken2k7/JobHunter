@@ -154,7 +154,8 @@ def test_a_normal_file_is_not_only_online(tmp_path: Path) -> None:
 async def test_codex_is_not_installed(computer: Computer) -> None:
     computer.broken("not_installed")
     found = await computer.check()
-    assert "npm install -g @openai/codex" in found["Codex program"].text
+    command = "chatgpt.com/codex/install.ps1" if sys.platform == "win32" else "brew install"
+    assert command in found["Codex program"].text
     assert {found["Codex program"].state, found["Codex sign-in"].state} == {"problem"}
 
 
