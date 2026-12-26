@@ -6,6 +6,7 @@ import { api, type Schema } from "../../api/client";
 import { keys, useProfile, useSession, useSettings } from "../../app/data";
 import { useStartSearch } from "../../app/search";
 import { Button } from "../../components/Button";
+import { ChatKey } from "../../components/ChatKey";
 import { FolderChoice } from "../../components/FolderChoice";
 import { Banner, ErrorBanner } from "../../components/Messages";
 import { SearchProblem } from "../../components/Search";
@@ -71,10 +72,17 @@ function FolderStep() {
 }
 
 function ChatStep() {
+  const settings = useSettings();
+  const isReady = useSession().data?.chat_ready ?? false;
   return (
     <>
-      <p>{copy.setup.chat.text(useHelperName())}</p>
-      <StepActions label={copy.setup.chat.skip} />
+      <p>{copy.setup.chat.text}</p>
+      {settings.error && <ErrorBanner error={settings.error} />}
+      {settings.data && <ChatKey settings={settings.data} />}
+      <StepActions
+        kind={isReady ? "primary" : "secondary"}
+        label={isReady ? copy.setup.next : copy.setup.chat.skip}
+      />
     </>
   );
 }

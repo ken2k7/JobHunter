@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from jobhelper import __version__
+from jobhelper.shared.checks import Check
 from jobhelper.shared.config import (
     WORKER_DEFAULTS,
     ConfigError,
@@ -30,7 +31,7 @@ from jobhelper.shared.logging import log_event
 from jobhelper.shared.models import utc_text
 from jobhelper.shared.paths import WorkerFolders
 from jobhelper.worker.build import make_worker, run_worker
-from jobhelper.worker.checks import ENGINE_NAMES, Check, engine_problem, run_checks
+from jobhelper.worker.checks import ENGINE_NAMES, engine_problem, run_checks
 from jobhelper.worker.context import Context
 from jobhelper.worker.runner import LAST_SUCCESS, Worker
 from jobhelper.worker.settings import save_settings

@@ -23,7 +23,8 @@ export function FolderChoice(props: { connection: Schema["ConnectionInfo"]; help
     },
   });
   const test = useMutation({
-    mutationFn: () => api("post", "/api/settings/test-connections"),
+    mutationFn: () =>
+      api("post", "/api/settings/test-connections", { query: { only: "exchange" } }),
     onSuccess: () => client.invalidateQueries(),
   });
   return (
@@ -85,7 +86,7 @@ export function FolderChoice(props: { connection: Schema["ConnectionInfo"]; help
             {copy.settings.testConnection}
           </Button>
           <span role="status">
-            {test.data?.exchange.folder_works ? copy.settings.folderWorks : ""}
+            {test.data?.exchange?.folder_works ? copy.settings.folderWorks : ""}
           </span>
         </div>
       )}

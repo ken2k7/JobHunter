@@ -37,6 +37,7 @@ export const settings: Schema["SettingsInfo"] = {
   chat: {
     model: "gemini-4-hydrogen",
     models: ["gemini-4-hydrogen", "gemini-3.5-flash-lite"],
+    key_saved: true,
   },
 };
 

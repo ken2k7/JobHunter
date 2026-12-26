@@ -98,11 +98,13 @@ class Chats:
         db: Database,
         contacts: Contacts,
         engine: Callable[[], ChatEngine | None],
+        is_connected: Callable[[], bool],
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         self._db = db
         self._contacts = contacts
         self._engine = engine
+        self._is_connected = is_connected
         self._clock = clock
         self._lock = threading.Lock()
         self._answering: dict[int, CancelToken] = {}
@@ -110,7 +112,8 @@ class Chats:
     # --- Reading --------------------------------------------------------------------------
 
     def is_connected(self) -> bool:
-        return self._engine() is not None
+        """Does not load the engine, because every screen asks this at the start."""
+        return self._is_connected()
 
     def read(self, job_id: int) -> ChatInfo:
         contact = self._contacts.read()
