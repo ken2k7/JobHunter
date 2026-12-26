@@ -211,7 +211,7 @@ def _stem(word: str) -> str:
     return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
 
 
-def _words(text: str) -> set[str]:
+def words_in(text: str) -> set[str]:
     found: set[str] = set()
     for word in _WORD.findall(text):
         for part in (word, *re.split(r"[-/.&]", word)):
@@ -222,13 +222,13 @@ def _words(text: str) -> set[str]:
 
 def _supported_words(cited: str, profile: Profile) -> set[str]:
     """Words in the cited facts, with the approved aliases of any skill that they name."""
-    words = _words(cited)
+    words = words_in(cited)
     folded = f" {' '.join(_WORD.findall(cited.lower()))} "
     for skill in profile.skills:
         names = [skill.name, *skill.aliases]
         if any(f" {' '.join(_WORD.findall(name.lower()))} " in folded for name in names):
             for name in names:
-                words |= _words(name)
+                words |= words_in(name)
     return words
 
 
@@ -387,7 +387,7 @@ def _stronger(text: str, cited: str, supported: set[str]) -> list[str]:
     text = _EVERY.sub(_often, text)
     words = {word.lower() for word in _WORD.findall(text)}
     words |= {part for word in words for part in re.split(r"[-/]", word)}
-    cited_words = _words(cited)
+    cited_words = words_in(cited)
     found = [
         word
         for word in sorted(words)

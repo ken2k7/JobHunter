@@ -888,6 +888,8 @@ export interface components {
             posting_text: string;
             /** Posting Url */
             posting_url: string;
+            /** Resume Changes */
+            resume_changes: components["schemas"]["ResumeChange"][];
             /** Resume Path */
             resume_path: string | null;
             /** Salary Text */
@@ -1201,6 +1203,24 @@ export interface components {
             type: "profile" | "employer_list" | "batch";
             /** Warnings */
             warnings: string[];
+        };
+        /** ResumeChange */
+        ResumeChange: {
+            /** After */
+            after: string[];
+            /** Before */
+            before: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "moved_up" | "reworded" | "shortened" | "left_out" | "highlighted";
+            /** Requirement */
+            requirement?: string | null;
+            /** What */
+            what: string;
+            /** Why */
+            why?: string | null;
         };
         /** ResumeInfo */
         ResumeInfo: {

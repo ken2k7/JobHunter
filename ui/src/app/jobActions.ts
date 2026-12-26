@@ -60,6 +60,9 @@ export function useJobActions(job: JobRow) {
     openResume: () => {
       open.mutate("resume");
     },
+    openNotes: () => {
+      open.mutate("notes");
+    },
     showFolder: () => {
       open.mutate("folder");
     },

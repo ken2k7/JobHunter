@@ -330,4 +330,18 @@ A company that uses a switched-off system is shown as "needs manual check".
   stays, and the new one gets " (2)". PDFs are not in the `files` table, whose kinds in Section 10.2
   do not include them.
 - Resumes that exist keep the contact details that they were made with.
-- "Resume changes" and `Notes.docx` come with commit 28, and "Create it again" with commit 29.
+
+## 2026-12-26: Notes and resume changes
+
+- The app finds the changes itself, from the saved resume and the profile of that search. So the
+  screen, `Notes.docx` and the resume file always show the same words.
+- A reason of the AI is shown only beside the change that it talks about. If it fits an unchanged
+  line better, or no line, it is not shown.
+- If there are more than eight changes, the ones with a reason and the ones at the top stay.
+- "What may be missing" has no heading of its own in Section 14.5. In the notes it is under "Check
+  before applying".
+- Without Word, the number of lines is estimated to keep the notes on one page. Only the list of
+  changes and the sources can get shorter.
+- `Batch summary.docx` is made after the files of all jobs, because the truth checks can add a
+  message to it. A search without jobs has no folder and no summary file.
+- Both files use the styles of the resume template, so there is one design to change.

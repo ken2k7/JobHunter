@@ -71,6 +71,7 @@ function JobView({ job }: { job: JobDetails }) {
               {copy.jobs.openPdf}
             </Button>
           )}
+          <Button onClick={actions.openNotes}>{copy.jobs.openNotes}</Button>
           <Button onClick={actions.showFolder}>{copy.jobs.showFolder}</Button>
           <Button onClick={actions.ask}>{copy.jobs.ask}</Button>
           <Button

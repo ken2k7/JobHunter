@@ -14,8 +14,9 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, StringConstraints
 
 from jobhelper.app.db.store import Database
+from jobhelper.app.documents.changes import ResumeChange
 from jobhelper.app.errors import ApiError
-from jobhelper.app.services.files import full_path, newest_file
+from jobhelper.app.services.files import changes_of, full_path, newest_file
 from jobhelper.app.services.statuses import read_statuses
 from jobhelper.shared.logging import log_event
 from jobhelper.shared.models import Fit, FitLabel, JobNotes, Verification, utc_now, utc_text
@@ -81,6 +82,7 @@ class JobDetails(JobRow):
     verification: Verification
     fit: Fit
     notes: JobNotes
+    resume_changes: list[ResumeChange]
     files_state: Literal["pending", "ready", "failed"]
     resume_path: str | None  # Where the file is now. Empty if it is not there.
     found_at: str
@@ -149,7 +151,7 @@ class Jobs:
         events = connection.execute(
             "SELECT * FROM job_events WHERE job_id = ? ORDER BY id DESC", (row["id"],)
         )
-        file = newest_file(connection, row["id"], "resume")
+        file = newest_file(connection, "resume", job_id=row["id"])
         resume = full_path(self._files_root, file["path"]) if file else None
         return JobDetails.model_validate(
             _row(row)
@@ -158,6 +160,7 @@ class Jobs:
                 "verification": json.loads(row["verification_json"]),
                 "fit": json.loads(row["fit_json"]),
                 "notes": json.loads(row["notes_json"]),
+                "resume_changes": changes_of(connection, row["id"]),
                 "resume_path": str(resume) if resume and resume.exists() else None,
                 "found_at": row["created_at"],
                 "events": [dict(event) for event in events],

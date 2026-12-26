@@ -20,7 +20,17 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from typing import Literal
 
+from pydantic import TypeAdapter
+
 from jobhelper.app.db.store import Database
+from jobhelper.app.documents.changes import ResumeChange, resume_changes
+from jobhelper.app.documents.notes import (
+    NoteFacts,
+    SummaryFacts,
+    SummaryJob,
+    make_batch_summary,
+    make_notes,
+)
 from jobhelper.app.documents.resume import MOST_PAGES, make_resume, shorter
 from jobhelper.app.documents.word import WordError, WordProgram
 from jobhelper.app.errors import ApiError
@@ -28,7 +38,17 @@ from jobhelper.app.events import EventHub
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.importing import StoredSummary
 from jobhelper.shared.logging import log_event
-from jobhelper.shared.models import ContactDetails, Profile, TailoredResume, utc_now, utc_text
+from jobhelper.shared.models import (
+    ChangeReason,
+    ContactDetails,
+    Fit,
+    JobNotes,
+    Profile,
+    TailoredResume,
+    Verification,
+    utc_now,
+    utc_text,
+)
 from jobhelper.shared.paths import (
     PATH_LIMIT,
     AppFolders,
@@ -42,30 +62,47 @@ from jobhelper.shared.paths import (
 )
 from jobhelper.shared.truth import recheck_resume
 
-FileKind = Literal["resume", "notes", "posting"]
+FileKind = Literal["resume", "notes", "posting", "batch_summary"]
 TRY_AGAIN_AFTER = timedelta(minutes=1)
 # Letters kept free in a folder's path, so that the names inside it stay readable. In a very
 # deep folder both sides share what is left.
 ROOM_IN_BATCH = 100
 ROOM_IN_JOB = 75
+_REASONS = TypeAdapter(list[ChangeReason])
+
+
+@dataclass(frozen=True)
+class _Batch:
+    id: int
+    name: str
+    folder_path: str | None
+    asked_at: datetime
+    summary: StoredSummary
 
 
 @dataclass(frozen=True)
 class _Job:
     id: int
-    batch_id: int
+    batch: _Batch
     position: int
     company: str
     title: str
     location: str | None
     posting_url: str
+    apply_url: str | None
     description_text: str
     folder_path: str | None
+    verification: Verification
+    fit: Fit
+    notes: JobNotes
     resume: TailoredResume
+    reasons: list[ChangeReason]
     profile: Profile  # The one that was approved when the search started.
-    asked_on: date
-    batch_folder: str | None
-    batch_name: str
+
+    @property
+    def asked_on(self) -> date:
+        """The worker counted from a later day. So a check here can't ask for fewer points."""
+        return self.batch.asked_at.date()
 
 
 def full_path(root: Path, saved: str) -> Path:
@@ -76,12 +113,26 @@ def full_path(root: Path, saved: str) -> Path:
     return path
 
 
-def newest_file(connection: sqlite3.Connection, job_id: int, kind: FileKind) -> sqlite3.Row | None:
+def newest_file(
+    connection: sqlite3.Connection,
+    kind: FileKind,
+    *,
+    job_id: int | None = None,
+    batch_id: int | None = None,
+) -> sqlite3.Row | None:
+    """The file of a job, or of a search as a whole."""
     row: sqlite3.Row | None = connection.execute(
-        "SELECT * FROM files WHERE job_id = ? AND kind = ? ORDER BY version DESC, id DESC",
-        (job_id, kind),
+        "SELECT * FROM files WHERE kind = ? AND (job_id = ? OR (job_id IS NULL AND batch_id = ?)) "
+        "ORDER BY version DESC, id DESC",
+        (kind, job_id, batch_id),
     ).fetchone()
     return row
+
+
+def changes_of(connection: sqlite3.Connection, job_id: int) -> list[ResumeChange]:
+    """The same list for the screen and for Notes.docx."""
+    job = _read_job(connection, job_id)
+    return resume_changes(job.resume, job.profile, job.asked_on, job.reasons)
 
 
 class Files:
@@ -132,7 +183,8 @@ class Files:
             for row in waiting:
                 self._try(row["id"])
                 self._events.publish("jobs")
-        if waiting:
+            summaries = self._make_summaries()
+        if waiting or summaries:
             self._events.publish("batches")  # A correction adds a message to the search.
 
     def _try(self, job_id: int) -> None:
@@ -160,8 +212,55 @@ class Files:
             resume, data = self._fitting(job, resume, contact)
             stem = resume_file_stem(contact.full_name, job.company)
             self._write(job, folder, "resume", stem, ".docx", data)
+        if self._is_missing(job, "notes"):
+            data = self._notes(job, resume)
+            self._write(job, folder, "notes", "Notes", ".docx", data)
         if self._is_missing(job, "posting"):
             self._write(job, folder, "posting", "Posting", ".txt", _posting(job))
+
+    def _notes(self, job: _Job, resume: TailoredResume) -> bytes:
+        facts = NoteFacts(
+            company=job.company,
+            title=job.title,
+            location=job.location,
+            posting_url=job.posting_url,
+            apply_url=job.apply_url,
+            verification=job.verification,
+            fit=job.fit,
+            notes=job.notes,
+            changes=resume_changes(resume, job.profile, job.asked_on, job.reasons),
+        )
+        return make_notes(facts, self._clock())
+
+    def _make_summaries(self) -> int:
+        """Last, because the truth checks of the jobs can add a message to it."""
+        with self._db.reading() as connection:
+            rows = connection.execute(
+                "SELECT id FROM batches WHERE id IN (SELECT batch_id FROM jobs) "
+                "AND id NOT IN (SELECT batch_id FROM jobs WHERE files_state = 'pending') "
+                "AND id NOT IN (SELECT batch_id FROM files WHERE kind = 'batch_summary')"
+            ).fetchall()
+        for row in rows:
+            try:
+                self._make_summary(row["id"])
+            except OSError as error:
+                log_event("summary_not_written", batch_id=row["id"], error=error)
+                self._next_try = self._clock() + TRY_AGAIN_AFTER
+                with self._db.writing() as connection:
+                    connection.execute(
+                        "DELETE FROM files WHERE batch_id = ? AND kind = 'batch_summary'",
+                        (row["id"],),
+                    )
+        return len(rows)
+
+    def _make_summary(self, batch_id: int) -> None:
+        with self._db.reading() as connection:
+            batch = _read_batch(connection, batch_id)
+            facts = _summary_facts(connection, batch)
+        data = make_batch_summary(facts, self._clock())
+        self._write(
+            batch, self._batch_folder(batch), "batch_summary", "Batch summary", ".docx", data
+        )
 
     def _checked(self, job: _Job, contact: ContactDetails) -> TailoredResume:
         """The truth checks run here again before anything is written (Section 14.2)."""
@@ -173,7 +272,7 @@ class Files:
                 _save_resume(connection, job.id, resume)
                 _add_warning(
                     connection,
-                    job.batch_id,
+                    job.batch.id,
                     f"This laptop checked the resume for {job.company} again and put your own "
                     "words back where the new ones said too much.",
                 )
@@ -218,13 +317,16 @@ class Files:
 
     # --- Folders and names ----------------------------------------------------------------
 
-    def _job_folder(self, job: _Job) -> Path:
-        batch = self._folder(
+    def _batch_folder(self, batch: _Batch) -> Path:
+        return self._folder(
             "batches",
-            job.batch_id,
-            job.batch_folder,
-            lambda: _new_folder(self._folders.jobs, job.batch_name, ROOM_IN_BATCH),
+            batch.id,
+            batch.folder_path,
+            lambda: _new_folder(self._folders.jobs, batch.name, ROOM_IN_BATCH),
         )
+
+    def _job_folder(self, job: _Job) -> Path:
+        batch = self._batch_folder(job.batch)
         name = job_folder_name(job.position, job.company, job.title)
         return self._folder(
             "jobs", job.id, job.folder_path, lambda: _new_folder(batch, name, ROOM_IN_JOB)
@@ -254,24 +356,31 @@ class Files:
 
     def _is_missing(self, job: _Job, kind: FileKind) -> bool:
         with self._db.reading() as connection:
-            row = newest_file(connection, job.id, kind)
+            row = newest_file(connection, kind, job_id=job.id)
         return row is None or not full_path(self.root, row["path"]).exists()
 
     def _write(
-        self, job: _Job, folder: Path, kind: FileKind, stem: str, suffix: str, data: bytes
+        self,
+        owner: _Job | _Batch,
+        folder: Path,
+        kind: FileKind,
+        stem: str,
+        suffix: str,
+        data: bytes,
     ) -> None:
         """Only for a file that is missing."""
         digest = hashlib.sha256(data).hexdigest()
+        job_id, batch = (owner.id, owner.batch) if isinstance(owner, _Job) else (None, owner)
         with self._db.writing() as connection:
-            row = newest_file(connection, job.id, kind)
+            row = newest_file(connection, kind, job_id=job_id, batch_id=batch.id)
             if row is None:
                 path = unique_path(folder, stem, suffix)
                 connection.execute(
                     "INSERT INTO files (batch_id, job_id, kind, path, sha256, created_at) "
                     "VALUES (?, ?, ?, ?, ?, ?)",
                     (
-                        job.batch_id,
-                        job.id,
+                        batch.id,
+                        job_id,
                         kind,
                         self._saved_path(path),
                         digest,
@@ -323,7 +432,7 @@ class Files:
             if what == "folder":
                 saved = job["folder_path"]
             else:
-                file = newest_file(connection, job_id, what)
+                file = newest_file(connection, what, job_id=job_id)
                 saved = file["path"] if file else None
         path = full_path(self.root, saved) if saved else None
         if path is not None and path.exists():
@@ -365,30 +474,66 @@ def _new_folder(parent: Path, name: str, room: int) -> Path:
     return unique_path(parent, name, reserve=min(room, left // 2))
 
 
+def _read_batch(connection: sqlite3.Connection, batch_id: int) -> _Batch:
+    row = connection.execute("SELECT * FROM batches WHERE id = ?", (batch_id,)).fetchone()
+    return _Batch(
+        id=row["id"],
+        name=batch_folder_name(date.fromisoformat(row["local_date"]), row["day_number"]),
+        folder_path=row["folder_path"],
+        asked_at=datetime.fromisoformat(row["created_at"]),
+        summary=StoredSummary.model_validate_json(row["summary_json"]),
+    )
+
+
 def _read_job(connection: sqlite3.Connection, job_id: int) -> _Job:
     row = connection.execute(
-        "SELECT jobs.*, batches.folder_path AS batch_folder, batches.local_date, "
-        "batches.day_number, batches.created_at AS asked_at, profiles.data_json FROM jobs "
+        "SELECT jobs.*, profiles.data_json FROM jobs "
         "JOIN batches ON batches.id = jobs.batch_id "
         "JOIN profiles ON profiles.id = batches.profile_id WHERE jobs.id = ?",
         (job_id,),
     ).fetchone()
     return _Job(
         id=row["id"],
-        batch_id=row["batch_id"],
+        batch=_read_batch(connection, row["batch_id"]),
         position=row["position"],
         company=row["company"],
         title=row["title"],
         location=row["location"],
         posting_url=row["posting_url"],
+        apply_url=row["apply_url"],
         description_text=row["description_text"],
         folder_path=row["folder_path"],
+        verification=Verification.model_validate_json(row["verification_json"]),
+        fit=Fit.model_validate_json(row["fit_json"]),
+        notes=JobNotes.model_validate_json(row["notes_json"]),
         resume=TailoredResume.model_validate_json(row["resume_json"]),
+        reasons=_REASONS.validate_json(row["changes_json"]),
         profile=Profile.model_validate_json(row["data_json"]),
-        # The worker counted from a later day. So this check can't ask for fewer points.
-        asked_on=datetime.fromisoformat(row["asked_at"]).date(),
-        batch_folder=row["batch_folder"],
-        batch_name=batch_folder_name(date.fromisoformat(row["local_date"]), row["day_number"]),
+    )
+
+
+def _summary_facts(connection: sqlite3.Connection, batch: _Batch) -> SummaryFacts:
+    rows = connection.execute(
+        "SELECT * FROM jobs WHERE batch_id = ? ORDER BY position", (batch.id,)
+    ).fetchall()
+    return SummaryFacts(
+        title=batch.name,
+        asked_at=batch.asked_at,
+        summary=batch.summary.summary,
+        jobs=[
+            SummaryJob(
+                position=row["position"],
+                company=row["company"],
+                title=row["title"],
+                location=row["location"],
+                posting_url=row["posting_url"],
+                fit=Fit.model_validate_json(row["fit_json"]),
+                verification=Verification.model_validate_json(row["verification_json"]),
+            )
+            for row in rows
+        ],
+        failed_sources=batch.summary.failed_sources,
+        warnings=batch.summary.warnings,
     )
 
 
