@@ -30,12 +30,17 @@ Open **Job Helper** from your desktop and press **Find new jobs**.
 - Job Helper asks if you want anything special this time. You can write it in your own words, for
   example "Jobs in Germany, in English, where the company helps with the visa". It counts for this search
   only. You can also leave it empty.
-- Each new resume is a copy of your own Word file, with your points chosen and worded for that job. Job
-  Helper never adds something that you have not done.
+- Each new resume is a copy of your own Word file. The words and the order fit the job, but every project and
+  every point stays. Job Helper never adds something that you have not done. **Resume changes** shows exactly
+  what is different, and why.
+- Each job also has a **cover letter** that is ready to send. Your name, address, phone and email are in it.
+- Press **Ask about this job** to ask anything, or to change the resume or the letter in your own words, for
+  example "Put my warehouse project first". You can take every change back with **Undo**.
+- **Change resumes** makes the same change in several resumes at once.
 - A search can take a few hours. You can close Job Helper, but leave the laptop on, open and online.
 - Claude Pro has a limit. When it is reached, the search waits and goes on by itself.
 - Claude can ask you to sign in again one day. Then press **Connect Claude**.
-- Job Helper never applies for you. You open the website, add the resume and apply yourself.
+- Job Helper never applies for you. You open the website, add the resume and the letter, and apply yourself.
 
 ### New versions
 

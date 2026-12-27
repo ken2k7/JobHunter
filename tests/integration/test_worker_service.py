@@ -261,6 +261,7 @@ def test_connecting_claude_in_the_app_ends_the_pause(bench: Bench, before: str) 
         until(lambda: service.snapshot["engine"]["state"] == "ready")
         bench.failure = EngineError("not_signed_in")
         request_id = bench.send()
+        service.look_again()  # Otherwise the worker looks every 10 seconds.
         until(lambda: service.snapshot["state"] == "problem")
         assert bench.state(request_id) == "accepted"
         service.take_claude()

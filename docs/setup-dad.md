@@ -72,7 +72,11 @@ warning at 15 QAR and a stop at 20 QAR).
 2. **Open** shows a job. **Open posting and apply** opens the website.
 3. **Copy resume file location**, then **Ctrl+V** in the website's window, adds the right resume.
 4. The status can be changed in the list or in the Excel file.
-5. A right-click on a job, then **Ask about this job**, opens the chat.
+5. A right-click on a job, then **Ask about this job**, opens the chat of this job. It knows the posting, the
+   resume, the letter and all that was said there before. It can also change the resume and the letter.
+6. **Resume changes** shows exactly what is different from his own resume, and why.
+7. **Cover letter** has a letter that is ready to send.
+8. **Change resumes** makes the same change in several resumes at once.
 
 Dad always applies himself. Job Helper never sends anything to an employer.
 

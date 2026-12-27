@@ -1,4 +1,4 @@
-"""Changes the resume or the letter of one job as Dad asks for it (SPEC.md Sections 14.5 and 18.4).
+"""Changes the resume or the letter of one job as Dad asks for it (SPEC.md Sections 14.7 and 18.4).
 
 The AI proposes, and the same checks as for a new resume decide. Nothing leaves a resume unless
 Dad asked for that in his own words. Every change is a new version with a file of its own.

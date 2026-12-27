@@ -459,7 +459,7 @@ export const copy = {
       records: (jobs: number) =>
         `${count(jobs, "job")}, with all statuses, notes and chats. Also your profile, contact details and settings`,
       files: (files: number, folder: string) =>
-        `${count(files, "file")} in ${folder}: resumes, notes, your original resume, backups and the Excel file. They go to the Recycle Bin if Windows allows it`,
+        `${count(files, "file")} in ${folder}: resumes, cover letters, notes, your original resume, backups and the Excel file. They go to the Recycle Bin if Windows allows it`,
       key: "The saved Gemini key",
       shared: (files: number) => `${count(files, "file")} about your searches in the shared folder`,
       worker: "The settings and working files of the search program on this laptop",

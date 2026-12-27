@@ -702,3 +702,77 @@ asked that Dad gets them without losing settings or data. This adds Section 20.1
 - `tests/old_versions/0.10.0.sql` has the records of the sample person as version 0.10.0 wrote them. The
   test of the installers puts them into the published version 0.10.0, updates it, and compares everything.
 - Not tested yet: the whole way on a real laptop, because it needs two published versions with the button.
+
+## 2026-12-27: resumes keep every project and every point
+
+Asked by the Helper after the first real round on Windows: new resumes lost projects and much
+information "to cut down", and the list of changes did not say so exactly. This changes Sections 9.2, 9.8,
+13.1, 13.7 and 14.2 to 14.4.
+
+**Why it happened** (found in the code)
+
+- The rules were at most 6 points for each newer job, 3 for older ones, 240 letters for each point and two
+  pages. SPEC.md asked for this. Everything above it was removed.
+- The profile had no place for projects, awards and other sections, so they were not known.
+- The list showed at most eight changes and compared the profile and the answer of the AI. It did not look at
+  the Word file. A moved line, a removed empty line or another font was never shown.
+
+**What changed**
+
+- There is no limit for pages, points or the length of Dad's own words. The AI returns only single changes to
+  his resume: other words for a line, and what comes first. It cannot remove anything. Code compares the
+  result with the profile and puts back what is missing.
+- The profile has `other_sections`. A profile from before does not know them. The projects still stay in each
+  resume, because the file is a copy of Dad's own. If he adds his resume once more in **My profile**, they can
+  also be reworded and moved for a job.
+- The list compares the two Word files line by line and shows every difference with the reason: words, order,
+  something removed or new, fonts, and empty lines. Changes that belong together are one card, and spaces do
+  not count, because it is not a technical comparison.
+- Older jobs show what the older version had left out, with a button that puts it back.
+- Tested with thousands of random resumes in many forms. Each time every line was still there, and the list
+  named all differences and no others.
+
+## 2026-12-27: a cover letter for every job
+
+Section 25 kept cover letters for later. The Helper asked for them now. This adds Sections 13.11, 13.12, 13.14
+and 14.6, the stage `write_letters`, and `cover_letter` in the result.
+
+- The app fills in the name, the address, the phone number, the email address, the date, the company, the
+  subject and the ending from what Dad confirmed. These details never go to the AI.
+- Each sentence cites its facts and passes the same checks as a line of the resume. The posting can support a
+  sentence about the job and never one about Dad.
+- A letter with a gap to fill in is never saved.
+- It costs one or two more AI questions for each job. If the plan is used up at that point, the jobs come
+  without letters, and Dad can ask for a letter in the chat.
+- A laptop with an older version ignores the new field. Two laptops need the same version, as before.
+
+## 2026-12-27: chats that know everything and change the files
+
+Section 18.2 had a limit of 20 messages and the resume as the AI wrote it. Section 25 kept the rewriting of
+one resume for later. The Helper asked for chats with their own memory that can change the resume and the letter.
+This changes Sections 18.2 to 18.4 and adds Section 14.7.
+
+- Each question gets the whole posting, the exact words of both Word files as they are now, Dad's own resume,
+  his profile, the list of changes, his notes and the whole chat. A usual job needs a quarter of the limit.
+- When Dad asks for a change, the answer ends with a hidden order. A second question makes single changes from
+  it, and the same checks as in a search decide. So a friendly answer can never change a file by itself.
+- Something is removed only if Dad asked for exactly that. The AI has to copy his words, and code checks that
+  he wrote them. A new fact needs his own words too. It stays with this resume and does not change the profile.
+- Each change is a new file. The old one stays, **Undo** brings the words back, and what Dad changed himself
+  in Word is taken over.
+- Employers, titles, dates and contact details still come only from the profile.
+
+## 2026-12-27: one chat for several resumes
+
+Section 18.3 said that there is no general chat. The Helper asked for one place where one instruction changes
+several resumes. This adds Section 18.5 and the screen **Change resumes**.
+
+- Dad chooses up to 20 resumes and says once what to change. Each one is changed by itself with the rules
+  above, so a wish can fit one resume and not another. Each has its own list of changes and its own **Undo**.
+- It costs one AI question for each resume, and one more to check new words. They run one after the other, so
+  that the limit of the plan is not reached at once.
+- It is only for resumes. It does not know the notes and chats of the jobs, and letters stay in the chat of
+  their job, because each letter is about one employer.
+
+**Not tested for all four:** answers of the real Claude. The real program Claude Code was used against a
+pretend server on this computer, with invented answers and the sample person.

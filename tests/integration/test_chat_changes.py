@@ -1,4 +1,4 @@
-"""Changing resumes and letters from a chat (SPEC.md Sections 14.5 and 18.4)."""
+"""Changing resumes and letters from a chat (SPEC.md Sections 14.7 and 18.4)."""
 
 from __future__ import annotations
 
