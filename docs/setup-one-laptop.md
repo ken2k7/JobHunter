@@ -1,75 +1,69 @@
-# Setup with everything on Dad's laptop
+# Everything on Dad's laptop
 
-One installer, no shared folder, and no second laptop. Dad presses **Find new jobs**, and his own
-laptop does the searching. It takes about 30 minutes. Do it together.
+One download, no shared folder, and no second laptop. The steps for Dad are on the
+[first page](../README.md). This page has the details.
 
-The other way is in [setup-helper.md](setup-helper.md): the searching runs on your laptop, and the two
-laptops share a folder.
+## What it needs
 
-## Before you start
+- Windows 10 (version 1809 or newer) or Windows 11, and the internet. An administrator password is not
+  needed. To see the version, press **Windows + R** and type `winver`.
+- Dad's own Claude account with the **Claude Pro** plan. A free account does not work. Dad makes the
+  account and pays for it himself, on [claude.ai](https://claude.ai). Please do not share one account:
+  Anthropic does not allow it, and everyone would use up the same limit.
+- Dad's resume as a Word file (`.docx`), or as a PDF that was saved from Word.
 
-The searching needs an AI account that is signed in **on Dad's laptop**. Think about this first:
+## What "Connect Claude" does
 
-- Everyone who uses his laptop can then use that account and its limit.
-- OpenAI does not allow sharing an account, and a university has its own rules for its accounts. It can
-  switch Codex off, or close the account. An account of Dad's own does not have this risk.
+1. It gets **Claude Code**, a program from Anthropic, if it is not on the laptop yet. This is Anthropic's
+   own installer, and it takes a few minutes.
+2. It opens Anthropic's sign-in page in the browser. Job Helper never sees the password.
+3. It asks Claude one tiny question, to be sure that everything works.
 
-You need the file `JobHelper-OneLaptop-Setup-….exe`, Dad's resume as a Word file, and the internet.
-Windows 10 must have version 1809 or newer (press **Windows + R** and type `winver`).
+If Claude Code cannot be installed this way, open **PowerShell** from the Start menu, run this line, and
+press **Connect Claude** again:
 
-## 1. Sign in to the AI
+```powershell
+irm https://claude.ai/install.ps1 | iex
+```
 
-1. Open **PowerShell** from the Start menu and install Codex:
+## The setup
 
-   ```powershell
-   powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"
-   ```
-
-2. Close PowerShell and open it again. Then sign in:
-
-   ```powershell
-   codex login
-   ```
-
-   The browser opens. Choose **Sign in with ChatGPT**. Do not save the password in Dad's browser.
-
-3. Check it. It must say that you are logged in with ChatGPT:
-
-   ```powershell
-   codex login status
-   ```
-
-## 2. Install Job Helper
-
-1. Open `JobHelper-OneLaptop-Setup-….exe`. If Windows shows a blue warning, press **More info**, then
-   **Run anyway**. The program has no paid signature, so Windows does not know it.
-2. Tick **Put an icon on the desktop**, press **Install**, then **Finish**. Job Helper opens.
-3. Open **Job Helper Worker** from the Start menu and press **Test connection**. Every line must be
-   right. A line that is not right says what to do. Then close the window. It goes on beside the clock.
-
-## 3. Go through the setup
-
-Follow step 4 of [setup-dad.md](setup-dad.md). The step with the shared folder is not there. **Read every
-line of the profile before you approve it**, because every resume is made from it.
+| Step | What to do |
+|---|---|
+| Welcome | Read it |
+| Connect Claude | Press **Connect Claude**, sign in, and press **Authorize** |
+| Resume | Choose the resume |
+| Contact details | Correct everything. They stay on this laptop |
+| What will be sent | **Read all of it.** No name, phone, email or address may be there. Then press **Send this text** |
+| Profile | **Read and correct every line**, then press **Approve profile** |
+| What are you looking for? | At least one job title and one country |
+| Companies | Press **Find companies for me**, and add companies that you know |
+| Ready | Press **Find new jobs** |
 
 For the first search, open **My profile > What I'm looking for > More choices** and choose **Up to 5
-jobs**. Then press **Find new jobs**, and check each link and each resume together.
+jobs**. Check each link and each resume of it together. It also shows how much of the limit of Claude Pro
+a search uses.
 
-## What Dad needs to know
+## Searches
 
-- He opens **Job Helper** and presses **Find new jobs**. That is all.
-- He can close Job Helper while it searches. The laptop must stay **on, open and online**. It does not go
-  to sleep by itself during a search.
-- After a restart of the laptop, a search goes on when he opens Job Helper again. To make it go on by
-  itself, turn on **Start with Windows** in Job Helper Worker.
+- Dad can close Job Helper while it searches. The laptop must stay **on, open and online**. It does not
+  go to sleep by itself during a search.
+- Claude Pro has a limit for every five hours and one for every week. A search for ten jobs asks Claude
+  about 45 questions. When the limit is reached, the search waits and goes on by itself. The chat uses
+  the same limit.
+- After a restart of the laptop, a search goes on when Dad opens Job Helper again. To make it go on by
+  itself, open **Job Helper Worker** from the Start menu and turn on **Start with Windows**.
 
 ## Updates and removing it
 
-Install the new version over the old one. It stops the worker by itself, and nothing is lost.
+Download and install the new version over the old one. Nothing is lost. Claude Code updates itself.
 
-**Settings > Apps > Job Helper > Uninstall** removes both programs. The sign-in to ChatGPT belongs to
-Codex and stays. Before the laptop goes to somebody else, sign out:
+**Settings > Apps > Job Helper > Uninstall** removes Job Helper. The jobs and files stay. To delete them
+too, first open Job Helper and choose **Settings > Delete all Job Helper data**.
+
+Claude Code is a program of its own and stays signed in. Before the laptop goes to somebody else, sign
+out in **PowerShell**:
 
 ```powershell
-codex logout
+claude auth logout
 ```

@@ -1,28 +1,60 @@
 # Job Helper
 
-Job Helper finds real, open jobs, tailors a resume to each one and keeps track of
-applications. It is a private family project made of two Windows programs:
+Job Helper finds real, open jobs. It makes a resume for each job from your own resume, and it keeps track
+of your applications. It works on Windows 10 and Windows 11.
 
-| Program | Runs on | Purpose |
-|---|---|---|
-| `jobhelper` | Dad's laptop | Interface, database, Word and Excel files, chat |
-| `jobhelper-worker` | Helper's laptop | Researches jobs and returns results |
+## [Download Job Helper](https://github.com/ken2k7/JobHunter/releases/latest/download/Install-Job-Helper.exe)
 
-The two laptops exchange files through a private synced folder. There is no server.
+### The first time
 
-- [Everything on Dad's laptop](docs/setup-one-laptop.md): one installer, no shared folder
-- [Setup for the Helper](docs/setup-helper.md): the shared folder, the AI account and the worker
-- [Setup on Dad's laptop](docs/setup-dad.md): Windows 10 and Windows 11
+It takes about 30 minutes. You do this only once.
+
+1. **Get Claude Pro.** Open [claude.ai](https://claude.ai), make an account, and choose **Upgrade** and
+   **Pro**. Claude reads your resume and finds the jobs. It costs about 20 US dollars a month. Job Helper
+   itself is free.
+2. **Download Job Helper** with the link above. If the browser says that the file is not commonly
+   downloaded, press the three dots beside it and choose **Keep**, then **Keep anyway**.
+3. **Open the file.** If a blue window says "Windows protected your PC", press **More info**, then
+   **Run anyway**. Windows shows this because the program has no paid signature. Then press **Install**
+   and **Finish**.
+4. **Press Connect Claude** when Job Helper asks for it. Your browser opens. Sign in and press
+   **Authorize**.
+5. **Add your resume** as a Word file, and answer the other questions. Read every line of your profile
+   before you approve it, because every resume is made from it.
+6. **Press Find new jobs.**
+
+### Every time after that
+
+Open **Job Helper** from your desktop and press **Find new jobs**.
+
+- A search can take a few hours. You can close Job Helper, but leave the laptop on, open and online.
+- Claude Pro has a limit. When it is reached, the search waits and goes on by itself.
+- Claude can ask you to sign in again one day. Then press **Connect Claude**.
+- Job Helper never applies for you. You open the website, add the resume and apply yourself.
+
+If something does not work, look at [this page](docs/troubleshooting.md).
+
+---
+
+## For the Helper and developers
+
+This is a private family project made of two Windows programs: `jobhelper` (the window, the records, Word
+and Excel files, the chat) and `jobhelper-worker` (finds jobs and writes the resumes). The download above
+has both of them. There is no server.
+
+- [Everything on Dad's laptop](docs/setup-one-laptop.md): more about the download above
 - [If something does not work](docs/troubleshooting.md)
+- With two laptops and a shared folder instead: [setup for the Helper](docs/setup-helper.md) and
+  [setup on Dad's laptop](docs/setup-dad.md)
 - [SPEC.md](SPEC.md) is the source of truth for the whole build.
   [docs/decisions.md](docs/decisions.md) lists the changes from it.
 
-## Status
+### Status
 
 Everything in SPEC.md Section 22 up to step 40 is built and tested with fictional sample data. The
 live tests with real accounts (Section 23) come next, and then version 1.0.0.
 
-## Try it with sample data
+### Try it with sample data
 
 This needs [uv](https://docs.astral.sh/uv/) and Node.js 22, but no account and no internet later on:
 
@@ -39,17 +71,17 @@ npm --prefix ui run build
 | `uv run jobhelper-worker` | The window of the worker |
 | `uv run jobhelper doctor` | What is set up, and how to fix what is missing |
 
-## Checks
+### Checks
 
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run mypy src && uv run pytest
 npm --prefix ui run lint && npm --prefix ui run typecheck && npm --prefix ui run test
 ```
 
-GitHub Actions runs them on Windows for every push. The *Installers* workflow builds both installers,
+GitHub Actions runs them on Windows for every push. The *Installers* workflow builds the installers,
 then installs, uses and removes them.
 
-## Private data
+### Private data
 
 This repository is public. Never commit a real resume, contact details, keys or results.
 Development uses the fictional person in `fixtures/sample_person` only.

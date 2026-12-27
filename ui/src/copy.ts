@@ -388,7 +388,7 @@ export const copy = {
       connected: "Claude is connected.",
     },
     noPage:
-      "If no page opens, look for a small black window at the bottom of your screen. It shows the link.",
+      "If no page opens, click the Claude icon at the bottom of your screen. Its window shows the link.",
     problems: {
       not_signed_in: "Claude asks you to sign in again. Press Connect Claude.",
       install_failed:

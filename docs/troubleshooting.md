@@ -22,11 +22,24 @@ On a Mac: `uv run jobhelper-worker doctor`.
 
 | What you see | What to do |
 |---|---|
+| The browser does not keep the file | Press the three dots beside it and choose **Keep**, then **Keep anyway** |
 | "Windows protected your PC" | Press **More info**, then **Run anyway** |
 | "A part of Microsoft Edge (WebView2) could not be downloaded" | Check the internet and run the setup again. Or install the *Evergreen Bootstrapper* from <https://developer.microsoft.com/microsoft-edge/webview2/> |
 | "Job Helper is open now" | Close Job Helper and press **OK**. For the worker: right-click its icon beside the clock and choose **Quit** |
 | The antivirus program removes a file | Allow the folder `%LOCALAPPDATA%\Programs\Job Helper` in it. Then install again |
 | Setup says that this Windows is too old | Install the Windows updates. Version 1809 or newer is needed |
+
+## Claude
+
+| What you see | What to do |
+|---|---|
+| "Claude is not connected" | Press **Connect Claude**. It is also in **Settings** |
+| No sign-in page opens | Click the Claude icon at the bottom of the screen. Its window shows the link. Or press **Open the sign-in page again** |
+| The page asks to paste a code | Copy the code. Click the Claude icon at the bottom of the screen, paste the code into its window and press **Enter** |
+| "This Claude account has no Claude Pro plan" | Get Claude Pro at [claude.ai](https://claude.ai), or sign in with the account that has it |
+| "Claude Code could not be installed" | Check the internet and try again. If it stays, see [setup-one-laptop.md](setup-one-laptop.md) |
+| "Claude asks you to sign in again" | Press **Connect Claude**. Waiting searches go on after that |
+| A search waits because of the limit | Nothing. It goes on by itself when Claude allows it |
 
 ## Dad's laptop
 
