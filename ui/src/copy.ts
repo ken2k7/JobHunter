@@ -425,6 +425,35 @@ export const copy = {
     use: "Claude reads your resume, finds jobs and answers your questions. It uses your own Claude Pro plan.",
     needed: "New searches and the chat need Claude. Your saved jobs still work.",
   },
+  /** A new version of this app. Only where one button can install it. */
+  update: {
+    title: "New version",
+    ready: "A new version of Job Helper is ready.",
+    keeps: "Your jobs, resumes, notes and settings stay as they are.",
+    closes: "Job Helper closes for a few minutes and opens again by itself.",
+    search: "Your search stops for this time. Then it goes on where it was.",
+    install: "Install the new version",
+    downloading: (percent: number) =>
+      `Getting the new version: ${String(percent)}%. You can go on working.`,
+    closing:
+      "The new version is here. Job Helper closes now and opens again by itself in a few minutes.",
+    look: "Look for a new version",
+    newest: "You have the newest version.",
+    openPage: "Open the download page",
+    pageOpened: "The page opens in your browser. Download the installer there and open it.",
+    problems: {
+      network:
+        "The new version could not be downloaded. Check the internet, then press Install the new version again.",
+      damaged:
+        "The download was damaged, so I deleted it. Press Install the new version to try again.",
+      space:
+        "There is not enough free space for the new version. Delete files that you don't need, then try again.",
+      worker:
+        "The search program did not close, so nothing was changed. Restart this laptop, then try again.",
+      other:
+        "The new version could not be installed. Nothing was changed. Try again later, or open the download page.",
+    },
+  },
   chatKey: {
     connected: "The chat is connected. Windows keeps the key safe, and it is never shown.",
     notConnected: (name: Helper) =>

@@ -1644,6 +1644,8 @@ Base path: `/api`. All endpoints except health require the session token.
 | `GET, PUT /settings` | Settings |
 | `POST /settings/gemini-key` | Save key. Never returns it |
 | `POST /settings/test-connections` | Check exchange folder and Gemini |
+| `POST /settings/update/look` | Look for a new version now |
+| `POST /settings/update` | Download the new version and install it |
 | `POST /support/report` | Create a redacted problem report |
 
 Rules:
@@ -1822,7 +1824,7 @@ Tabs: **Resume details**, **What I'm looking for**, **Companies to check**, **Co
 - Statuses
 - AI chat: connection, this month's use, warning and stop limits
 - Connection to Helper's laptop
-- About and problem report
+- About, new versions and problem report
 
 Put technical options under **For Helper**. Do not require a password, but show a confirmation before changing the exchange folder or AI connection.
 
@@ -1873,6 +1875,7 @@ Steps waiting for the Helper's laptop can be left and resumed later.
 | Spend warning | AI chat has used 15 QAR of its 20 QAR monthly limit. |
 | Spend stop | AI chat has reached its monthly limit. It starts again on the 1st. |
 | Mock mode | Sample data. These are not real jobs. |
+| New version | A new version of Job Helper is ready. |
 
 - Use sentence case and active verbs.
 - Say what happened and what Dad can do next.
@@ -1962,6 +1965,7 @@ Do not include other jobs, their notes or contact details.
 | Synced folder and Codex | Redacted work history, preferences, employer list and known job links |
 | Gemini chat | Current job, redacted resume, relevant profile facts, notes, questions and images Dad chooses |
 | Job websites | Search terms and normal web requests from the Helper's laptop |
+| GitHub | Requests for the newest version of this app. They say nothing about Dad |
 
 Name, phone, email, address and personal links are not sent automatically. Work history can still identify a person. Show this plainly during setup and require Dad's confirmation.
 
@@ -2035,6 +2039,19 @@ Show exactly what will be deleted. Files go to the Recycle Bin when possible. De
 
 Database import and file creation are separate steps. Commit database records first with `files_state = 'pending'`, then create files and set it to `ready`. Startup repairs unfinished files without duplicating jobs.
 
+### 20.1 New versions
+
+A new version changes only the program. Settings, records, files, the Claude sign-in and a search that is running must be the same afterwards.
+
+- The installer for everything on one laptop is published as a GitHub release `vX.Y.Z` with exactly two files: `Install-Job-Helper.exe` and `SHA256SUMS.txt`.
+- The installed app looks for a newer release at most once a day, and when Dad asks for it in Settings. Without an answer it shows nothing.
+- It then shows one calm notice with one button. Nothing is downloaded or installed before Dad presses it.
+- The download comes only from the releases of this repository over HTTPS. It has a size limit, and its checksum must be right. Otherwise the file is deleted.
+- The worker saves its place and closes first. Then the app closes, and the installer replaces both programs without a question and opens the app again. If a step before that fails, nothing changes and the app says what to do.
+- New migrations add to the database and never remove what Dad has. A backup is made before each of them. `tests/old_versions` has the records of older versions, and a test opens each of them with the newest code.
+- If saved stages of a running search have another form in a new version, that search starts again with the AI answers it already has.
+- Two laptops, sample data and the source code have no such button.
+
 ---
 
 ## 21. Testing
@@ -2053,6 +2070,7 @@ Database import and file creation are separate steps. Commit database records fi
 | Excel | Locked file, two-way changes, custom status, links and formula-like text |
 | Chat | Correct job context, streaming, stop, spend limit and image rules |
 | Files | Long names, invalid characters, missing files and edited resumes |
+| New versions | Data of every older version stays, and only a checked download is installed |
 | Interface | Main flow, keyboard, large text, empty states and errors |
 
 Use property-based tests for file names, URL cleaning, hashes and number checking.

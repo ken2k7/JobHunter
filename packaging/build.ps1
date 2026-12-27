@@ -51,6 +51,13 @@ foreach ($part in 'app', 'worker', 'complete') {
     Invoke-Step "Make the installer of the $part" { & $inno /Qp "/DVersion=$version" "packaging\installer\$part.iss" }
 }
 
+# Exactly what a release on GitHub needs. The app looks for these two names when it updates itself.
+$release = 'dist\installers\release'
+New-Item -ItemType Directory -Force $release | Out-Null
+Copy-Item "dist\installers\JobHelper-OneLaptop-Setup-$version.exe" "$release\Install-Job-Helper.exe"
+'{0}  Install-Job-Helper.exe' -f (Get-FileHash "$release\Install-Job-Helper.exe" -Algorithm SHA256).Hash.ToLower() |
+    Set-Content "$release\SHA256SUMS.txt"
+
 Get-ChildItem dist\installers\*.exe | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name
 } | Set-Content dist\installers\SHA256SUMS.txt

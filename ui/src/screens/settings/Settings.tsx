@@ -9,6 +9,7 @@ import { Field } from "../../components/Field";
 import { FolderChoice } from "../../components/FolderChoice";
 import { ErrorBanner, SaveNote, type SaveState } from "../../components/Messages";
 import { Page } from "../../components/Page";
+import { LookForUpdate } from "../../components/UpdateApp";
 import { helperOf } from "../../app/helper";
 import { copy } from "../../copy";
 import { AiChat } from "./AiChat";
@@ -128,6 +129,9 @@ export function Settings() {
           <section className="section stack">
             <h2>{copy.settings.about}</h2>
             <p>{copy.settings.version(session.data.version)}</p>
+            {session.data.update && (
+              <LookForUpdate session={session.data} update={session.data.update} />
+            )}
             <ProblemReport />
           </section>
           <DeleteData hasKey={settings.data.chat.key_saved} />

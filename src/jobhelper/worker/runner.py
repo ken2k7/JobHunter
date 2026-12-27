@@ -349,20 +349,35 @@ class Worker:
                 )
         except NothingFinishedError as error:
             self._finish(request, "failed", error.message, code=error.code, context=context)
-        except OSError:
+        except OSError as error:
+            # A missing stage can come from an older version. The next look starts this one again.
+            if isinstance(error, FileNotFoundError) and self._starts_over(context):
+                return
             # Disk or shared-folder trouble. Keep the checkpoint and try again later.
             context.checkpoint.state.elapsed_seconds = context.elapsed_seconds
             raise
         except Exception as error:
             log_event("request_failed", request_id=request.request_id, error=error)
-            self._finish(
-                request, "failed", "This search didn't finish.", code="unexpected", context=context
-            )
+            if not self._starts_over(context):
+                self._finish(
+                    request,
+                    "failed",
+                    "This search didn't finish.",
+                    code="unexpected",
+                    context=context,
+                )
         finally:
             self.current = None
             self.progress = None
             self.ended += 1
             self._news.set()  # Dad's app should not wait a minute to see that this is over.
+
+    def _starts_over(self, context: Context) -> bool:
+        """Once, when this program was updated in the middle of a search."""
+        started_over = context.checkpoint.start_over(self.clock())
+        if started_over:
+            log_event("request_starts_over", request_id=context.request.request_id)
+        return started_over
 
     async def _run_stages(self, context: Context, plan: Plan) -> None:
         state = context.checkpoint.state

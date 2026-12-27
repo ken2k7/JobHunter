@@ -12,6 +12,7 @@ from jobhelper.app.services.chat_key import ChatTest
 from jobhelper.app.services.claude import ClaudeInfo
 from jobhelper.app.services.connection import ConnectionInfo
 from jobhelper.app.services.settings import SettingsChange, TextSize
+from jobhelper.app.services.updates import PAGE, UpdateInfo, Updates
 from jobhelper.app.state import State
 
 router = APIRouter(prefix="/settings")
@@ -118,6 +119,40 @@ def connect_claude(state: State) -> ClaudeInfo:
     if state.claude is None:
         raise ApiError("not_available", "Claude is not used on this laptop.", status=409)
     return state.claude.connect()
+
+
+def _updates(state: State) -> Updates:
+    if state.updates is None:
+        raise ApiError("not_available", "This app can't update itself here.", status=409)
+    return state.updates
+
+
+@router.post("/update/look")
+def look_for_update(state: State) -> UpdateInfo:
+    found = _updates(state).look_now()
+    if found is None:
+        raise ApiError(
+            "no_answer",
+            "I can't look for a new version now. Check the internet and try again.",
+            status=503,
+            retryable=True,
+        )
+    return found
+
+
+@router.post("/update")
+def install_update(state: State) -> UpdateInfo:
+    """Gets the new version. Then the app closes, and the installer opens it again."""
+    return _updates(state).install()
+
+
+@router.post("/update/page")
+def open_update_page(state: State) -> UpdateInfo:
+    """For a person who installs it by hand. The address is always the same."""
+    info = _updates(state).info()
+    if not state.open_link(PAGE):
+        raise ApiError("not_opened", "Your browser could not be opened.", status=500)
+    return info
 
 
 @router.post("/test-connections")

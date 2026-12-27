@@ -35,6 +35,7 @@ from jobhelper.app.services.requests import Requests
 from jobhelper.app.services.settings import Settings
 from jobhelper.app.services.spend import Spending
 from jobhelper.app.services.statuses import Statuses
+from jobhelper.app.services.updates import Updates
 from jobhelper.app.tour import open_tour
 from jobhelper.app.windows import Desktop, open_path, show_in_folder
 from jobhelper.shared.config import GeminiConfig
@@ -58,6 +59,7 @@ class AppState:
     own_exchange: Path | None = None  # This laptop also does the searching.
     companion: Companion | None = None  # The worker beside this app, if there is one.
     claude: ClaudeAccount | None = field(default=None, init=False)  # Only together with it.
+    updates: Updates | None = field(default=None, init=False)  # Only for the installed program.
     clock: Callable[[], datetime] = utc_now
     gemini: GeminiConfig = field(default_factory=GeminiConfig)  # Models, prices and limits.
     events: EventHub = field(default_factory=EventHub)
@@ -173,6 +175,23 @@ class AppState:
             clock=self.clock,
         )
         return self.claude
+
+    def update_with(self, companion: Companion) -> Updates:
+        """The installer that everybody can download replaces both programs."""
+
+        def close_app() -> None:
+            if self.close_app is not None:
+                self.close_app()
+
+        self.updates = Updates(
+            self.settings,
+            companion,
+            self.folders.data_root / "update",
+            changed=lambda: self.events.publish("session"),
+            close_app=close_app,
+            clock=self.clock,
+        )
+        return self.updates
 
     def chat_engine(self) -> ChatEngine | None:
         """Sample data never calls a real AI."""

@@ -29,6 +29,17 @@ On a Mac: `uv run jobhelper-worker doctor`.
 | The antivirus program removes a file | Allow the folder `%LOCALAPPDATA%\Programs\Job Helper` in it. Then install again |
 | Setup says that this Windows is too old | Install the Windows updates. Version 1809 or newer is needed |
 
+## New versions
+
+| What you see | What to do |
+|---|---|
+| "The new version could not be downloaded" | Check the internet and press **Install the new version** again. Or press **Open the download page**, download it there, close Job Helper and open the file |
+| "The download was damaged" | Press **Install the new version** again. If it stays, an antivirus program or the network changes the file. Use the download page |
+| "The search program did not close" | Restart the laptop and try again. Nothing was changed |
+| "The new version could not be installed" | Windows or an antivirus program stopped the installer. Open Job Helper again. The old version still works. Then install it from the download page |
+| Job Helper did not open again | Open it from the desktop. If that does not work, install it again from the first page. The data stays |
+| A new version is out, but no notice comes | Open **Settings** and press **Look for a new version**. Version 0.10.0 has no such button. Install the new version once by hand |
+
 ## Claude
 
 | What you see | What to do |

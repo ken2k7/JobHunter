@@ -37,6 +37,16 @@ Open **Job Helper** from your desktop and press **Find new jobs**.
 - Claude can ask you to sign in again one day. Then press **Connect Claude**.
 - Job Helper never applies for you. You open the website, add the resume and apply yourself.
 
+### New versions
+
+Your jobs, resumes, notes, settings and your Claude sign-in stay as they are.
+
+- When there is a new version, Job Helper says so. Press **Install the new version**. Job Helper closes for
+  a few minutes and opens again by itself.
+- **Version 0.10.0 does not have this button yet.** For this one time, close Job Helper, download it again
+  with the link above, and open the file. Do not remove the old version first.
+- To see your version, open **Settings** and look at **About**.
+
 If something does not work, look at [this page](docs/troubleshooting.md).
 
 ---

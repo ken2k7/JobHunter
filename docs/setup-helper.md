@@ -147,7 +147,22 @@ Never change the truth checks.
 
 ## Updates
 
-Install the new version over the old one on both laptops. Update your laptop first. Nothing is lost.
+With two laptops, install the new version over the old one on both. Update your laptop first. Nothing is
+lost. The button for new versions is only in the program for [one laptop](setup-one-laptop.md).
+
+### Publish a new version for the button
+
+1. Change the version in `pyproject.toml` and `src/jobhelper/__init__.py`, such as `0.11.0`, and run
+   `uv lock`. Save the sample records of this version with `uv run python -m tests.old_data save`. Never
+   change the files of older versions in `tests/old_versions`.
+2. Push the tag `v0.11.0`. The *Installers* workflow builds everything. It also installs the new version
+   over the published 0.10.0 with data, and checks that nothing is lost. Wait until it is green.
+3. Download its files and open the folder `release`. Make a release on GitHub for this tag with both files:
+   `Install-Job-Helper.exe` and `SHA256SUMS.txt`. The names must stay the same.
+4. Choose **Set as the latest release**, and not **pre-release**. Dad's app shows it within a day.
+
+If a version has a problem, delete its release or make a newer one. Apps that did not install it yet then
+do not offer it any more. Turn on two-factor sign-in for the GitHub account, because Dad's app trusts it.
 
 ## Build the installers yourself
 
@@ -158,5 +173,6 @@ On Windows with [uv](https://docs.astral.sh/uv/), Node.js 22 and
 powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ```
 
-The files are then in `dist\installers`. On GitHub: **Actions > Installers > Run workflow**. The
-files are at the bottom of the finished run.
+The files are then in `dist\installers`, and the two files for a release in
+`dist\installers\release`. On GitHub: **Actions > Installers > Run workflow**. The files are at the bottom
+of the finished run.

@@ -59,6 +59,8 @@ Name: desktop; Description: "Put an icon on the desktop"
 
 [Run]
 Filename: "{app}\{#Program}.exe"; Description: "Open {#Title} now"; Flags: nowait postinstall skipifsilent
+; After the button for a new version in the app, nobody sees a last page that could open it.
+Filename: "{app}\{#Program}.exe"; Flags: nowait; Check: OpensAgain
 
 [Messages]
 SetupAppRunningError=%1 is open now.%n%n{#HowToClose} Then press OK to go on, or Cancel to stop.
@@ -67,6 +69,30 @@ UninstallAppRunningError=%1 is open now.%n%n{#HowToClose} Then press OK to go on
 [Code]
 const
   WebViewKey = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+
+{ The app starts this setup with this option when Dad presses its button for a new version.
+  See src/jobhelper/app/services/updates.py. }
+function OpensAgain(): Boolean;
+begin
+  Result := ExpandConstant('{param:OPENAGAIN|0}') = '1';
+end;
+
+{ The app is then still closing. Windows removes its mark together with the program. After a minute,
+  the usual question to close it comes. }
+function InitializeSetup(): Boolean;
+var
+  Tries: Integer;
+begin
+  Tries := 0;
+  while OpensAgain() and CheckForMutexes('{#Mark}') and (Tries < 240) do
+  begin
+    Sleep(250);
+    Tries := Tries + 1;
+  end;
+  if OpensAgain() then
+    Sleep(1000);
+  Result := True;
+end;
 
 function HasVersion(RootKey: Integer; Key: String): Boolean;
 var

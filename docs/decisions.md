@@ -676,3 +676,29 @@ types, the age of a posting and places.
 **Not tested:** real websites, answers of the real Claude, how much of a Pro plan one search uses, and
 whether Bayt accepts one more request for each job. If a search often pauses because the plan is used up,
 set the model in the worker settings to `sonnet` or ask for fewer jobs at once.
+
+## 2026-12-27: new versions with one button
+
+SPEC.md said nothing about new versions, except that the installers are made for version tags. The Helper
+asked that Dad gets them without losing settings or data. This adds Section 20.1.
+
+- Installing a newer version over the old one already kept everything, because the installer only replaces
+  the program. It also closed the worker, and the app made a backup before it changed the database. What
+  was missing: Dad had to hear about a new version, download it, close the app and open it again.
+- The installed app for one laptop now asks GitHub once a day for the newest release. The request has no
+  name, no number and nothing else about Dad. GitHub sees the internet address, as every website does.
+- Dad presses one button. The app downloads the installer, compares its checksum, lets the worker save its
+  place, closes, and starts the installer. The installer waits until the app has closed, shows only its
+  progress, and opens the new version.
+- Version 0.10.0 does not have this button yet. The first version with it must be installed once by hand,
+  over the old one.
+- The checksum is published beside the installer. It finds a damaged download. It does not protect against
+  somebody who takes over the GitHub account, because the installer is not signed. The account must have
+  two-factor sign-in.
+- Windows Smart App Control or an antivirus program can still stop a program without a signature. Then
+  the old version stays, and the app says so.
+- A search that is saved half-way by one version and continued by the next can find saved stages that it
+  cannot read. Before, it ended as failed. Now it starts again once and uses the AI answers that it has.
+- `tests/old_versions/0.10.0.sql` has the records of the sample person as version 0.10.0 wrote them. The
+  test of the installers puts them into the published version 0.10.0, updates it, and compares everything.
+- Not tested yet: the whole way on a real laptop, because it needs two published versions with the button.

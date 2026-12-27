@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from contextlib import suppress
 from datetime import date
 from pathlib import Path
+from typing import Protocol
 
 from jobhelper import __version__
 from jobhelper.app.checks import run_checks
@@ -21,8 +22,7 @@ from jobhelper.app.instance import Instance, is_link, job_from_link
 from jobhelper.app.poller import Poller, Repeater
 from jobhelper.app.recovery import StartError, full_disk_text, open_records
 from jobhelper.app.server import LocalServer
-from jobhelper.app.services import claude
-from jobhelper.app.services.cleanup import Wipe
+from jobhelper.app.services import claude, updates
 from jobhelper.app.services.excel import LOOK_SECONDS
 from jobhelper.app.standalone import LocalWorker
 from jobhelper.app.state import AppState
@@ -96,8 +96,18 @@ def make_daily_backup(db: Database, today: date) -> None:
         log_event("backup_failed", error=error)
 
 
-def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance) -> Wipe | None:
-    """Returns what is left to delete, if Dad chose to delete everything."""
+class LastStep(Protocol):
+    """What Dad chose and what can only happen when the app has closed its own files."""
+
+    def run(self) -> str:
+        """Returns the words for Dad, if there are any."""
+        ...
+
+
+def run_app(
+    options: argparse.Namespace, folders: AppFolders, instance: Instance
+) -> LastStep | None:
+    """Returns what is left to do: delete everything, or install a new version."""
     sample = options.engine == "mock" or options.look_around
     db = open_records(folders, ask_yes_no)
     state: AppState | None = None
@@ -106,6 +116,7 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
     poller: Poller | None = None
     excel: Repeater | None = None
     account: Repeater | None = None
+    newer: Repeater | None = None
     try:
         make_daily_backup(db, utc_now().astimezone().date())
         standalone = options.mode == "standalone"
@@ -126,6 +137,10 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
             companion.start()
             account = Repeater("claude", claude.LOOK_SECONDS, state.work_with(companion).look)
             account.start()
+            if updates.can_update():
+                look = state.update_with(companion).look
+                newer = Repeater("updates", updates.LOOK_SECONDS, look)
+                newer.start()
         elif shared is not None:
             worker = LocalWorker(
                 shared, folders.data_root / "worker", sample=sample, scenario=options.scenario
@@ -150,6 +165,9 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
         if account is not None and state is not None and state.claude is not None:
             state.claude.close()
             account.stop()
+        if newer is not None and state is not None and state.updates is not None:
+            state.updates.close()
+            newer.stop()
         if excel is not None:
             excel.stop()
             if state is not None and state.wipe is None:
@@ -158,7 +176,7 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
             worker.stop()
         db.close()
         log_event("app_stopped")
-    return state.wipe
+    return state.wipe or (state.updates.last_step if state.updates else None)
 
 
 def show(state: AppState, address: str, *, window: bool) -> None:
@@ -215,12 +233,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             show_message("Job Helper is already open, but it does not answer. Please restart it.")
             return 1
         try:
-            wipe = run_app(options, folders, instance)
+            last_step = run_app(options, folders, instance)
         finally:
             instance.release()
-        if wipe is not None:
+        if last_step is not None:
             close_logging()  # Windows does not delete files that are in use.
-            show_message(wipe.run())
+            if text := last_step.run():
+                show_message(text)
     except (ConfigError, WindowError, StartError) as error:
         show_message(str(error))
         return 2

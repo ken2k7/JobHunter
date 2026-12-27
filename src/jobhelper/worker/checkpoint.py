@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 from pydantic import Field, TypeAdapter, ValidationError
 
+from jobhelper import __version__
 from jobhelper.shared.logging import log_event
 from jobhelper.shared.models import Contract, ProgressCounts, RequestEnvelope, UtcTime
 from jobhelper.shared.paths import write_atomic
@@ -27,6 +28,7 @@ class CheckpointState(Contract):
     request_id: str
     payload_sha256: str
     engine: str = ""
+    version: str = ""  # The version of the program that began these stages.
     started_at: UtcTime
     updated_at: UtcTime
     completed: list[str] = Field(default_factory=list)
@@ -67,6 +69,7 @@ class Checkpoint:
             request_id=request.request_id,
             payload_sha256=request.payload_sha256,
             engine=engine,
+            version=__version__,
             started_at=now,
             updated_at=now,
         )
@@ -88,6 +91,27 @@ class Checkpoint:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "answers").mkdir(exist_ok=True)
         return cls(folder, saved)
+
+    def start_over(self, now: datetime) -> bool:
+        """After an update, the saved stages can have another form. The answers of the AI are kept.
+
+        ``False`` if this version saved them itself. Then the problem is another one.
+        """
+        old = self.state
+        if old.version == __version__:
+            return False
+        for path in self.folder.glob("*.json"):
+            path.unlink()
+        self.state = CheckpointState(
+            request_id=old.request_id,
+            payload_sha256=old.payload_sha256,
+            engine=old.engine,
+            version=__version__,
+            started_at=now,
+            updated_at=now,
+        )
+        self.save_state(now)
+        return True
 
     def save_state(self, now: datetime) -> None:
         self.state.updated_at = now

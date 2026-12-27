@@ -132,10 +132,11 @@ def save_resume(
     now: str,
 ) -> int:
     content, reasons = state.resume.model_dump_json(), _REASONS.dump_json(state.reasons).decode()
-    connection.execute(
-        "UPDATE jobs SET resume_json = ?, changes_json = ? WHERE id = ?",
-        (content, reasons, job_id),
-    )
+    if made_by != "older":  # An update leaves every record as it was.
+        connection.execute(
+            "UPDATE jobs SET resume_json = ?, changes_json = ? WHERE id = ?",
+            (content, reasons, job_id),
+        )
     return _save(
         connection,
         job_id,

@@ -55,6 +55,8 @@ class StoredSettings(BaseModel):
     chat_free_tier: bool | None = None
     chat_model: str = ""
     claude_updated_at: str = ""
+    update_checked_at: str = ""
+    update_version: str = ""  # The newest one that can be downloaded.
 
 
 class SettingsChange(BaseModel):

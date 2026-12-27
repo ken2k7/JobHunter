@@ -57,7 +57,22 @@ a search uses.
 
 ## Updates and removing it
 
-Download and install the new version over the old one. Nothing is lost. Claude Code updates itself.
+Job Helper looks once a day for a new version and shows it above the jobs. **Install the new version** does
+the rest: it downloads the installer, checks it, closes both programs, installs, and opens Job Helper
+again. In **Settings > About**, **Look for a new version** does it at once.
+
+- **Version 0.10.0 does not have the button yet.** Close Job Helper, download the newest installer from the
+  [first page](../README.md) and open it. Do not remove the old version first. After that, the button works.
+- Jobs, resumes, notes, settings and the Claude sign-in stay. The installer never touches these folders:
+  `%LOCALAPPDATA%\JobHelper`, `%LOCALAPPDATA%\JobHelperWorker` and `Documents\Job Helper`. Before a new
+  version changes the records, it saves a copy of them in `Documents\Job Helper\Backups`.
+- A search that is running stops for this time and then goes on where it was.
+- Windows can show a warning again, because the installer has no paid signature. Press **More info**, then
+  **Run anyway**.
+- Going back to an older version is not possible when the newer one has changed the records. The old
+  version then says so and changes nothing.
+
+Claude Code updates itself.
 
 **Settings > Apps > Job Helper > Uninstall** removes Job Helper. The jobs and files stay. To delete them
 too, first open Job Helper and choose **Settings > Delete all Job Helper data**.

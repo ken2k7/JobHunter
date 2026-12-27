@@ -229,6 +229,7 @@ def test_a_new_app_starts_with_setup_and_large_text(app: AppUnderTest) -> None:
         "has_window": False,
         "space_needed_mb": 0,
         "restored_from": None,
+        "update": None,
     }
 
 

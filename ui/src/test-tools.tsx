@@ -25,6 +25,7 @@ export const session: Schema["SessionInfo"] = {
   setup_complete: true,
   space_needed_mb: 0,
   restored_from: null,
+  update: null,
 };
 
 export const dataInfo: Schema["DataInfo"] = {

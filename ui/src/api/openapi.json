@@ -3116,6 +3116,16 @@
             "title": "Text Size",
             "type": "string"
           },
+          "update": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpdateInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "title": "Version",
             "type": "string"
@@ -3136,7 +3146,8 @@
           "has_window",
           "can_make_pdf",
           "space_needed_mb",
-          "restored_from"
+          "restored_from",
+          "update"
         ],
         "title": "SessionInfo",
         "type": "object"
@@ -3566,6 +3577,61 @@
           "what"
         ],
         "title": "ToPrint",
+        "type": "object"
+      },
+      "UpdateInfo": {
+        "properties": {
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "network",
+                  "damaged",
+                  "space",
+                  "worker",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "ready",
+              "downloading",
+              "closing"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "percent",
+          "problem"
+        ],
+        "title": "UpdateInfo",
         "type": "object"
       },
       "Verification": {
@@ -5654,6 +5720,92 @@
           }
         },
         "summary": "Check Connections"
+      }
+    },
+    "/api/settings/update": {
+      "post": {
+        "description": "Gets the new version. Then the app closes, and the installer opens it again.",
+        "operationId": "install_update",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Install Update"
+      }
+    },
+    "/api/settings/update/look": {
+      "post": {
+        "operationId": "look_for_update",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Look For Update"
+      }
+    },
+    "/api/settings/update/page": {
+      "post": {
+        "description": "For a person who installs it by hand. The address is always the same.",
+        "operationId": "open_update_page",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Open Update Page"
       }
     },
     "/api/spend": {

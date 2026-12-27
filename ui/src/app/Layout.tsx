@@ -7,6 +7,7 @@ import { Button } from "../components/Button";
 import { ConnectClaude } from "../components/ConnectClaude";
 import { DataNotes } from "../components/DataNotes";
 import { Banner, ErrorBanner } from "../components/Messages";
+import { UpdateNote } from "../components/UpdateApp";
 import { helperOf, needsClaude } from "./helper";
 import { copy } from "../copy";
 import { useLiveEvents, useSession } from "./data";
@@ -146,6 +147,7 @@ export function Layout() {
         <div className="stack">
           {session.sample_data && <Banner>{copy.sampleData}</Banner>}
           <DataNotes session={session} />
+          {session.setup_complete && <UpdateNote session={session} />}
           {session.setup_complete &&
             session.claude &&
             session.claude.state !== "checking" &&

@@ -23,6 +23,7 @@ from jobhelper.shared.models import (
     ProfileResult,
 )
 from jobhelper.shared.paths import WorkerFolders
+from jobhelper.worker import checkpoint
 from jobhelper.worker.context import Context, LimitReachedError
 from jobhelper.worker.main import main
 from jobhelper.worker.pipeline.simple_requests import EMPLOYER_PLAN, PROFILE_PLAN
@@ -203,6 +204,52 @@ async def test_a_stopped_batch_resumes_at_the_right_stage(setup: Setup) -> None:
     assert setup.ran == ["one", "two", "two", "three"]
     assert setup.state(request_id) == "ready"
     assert engine.calls == 1, "the saved AI answer is used again"
+
+
+async def test_a_search_goes_on_after_an_update_that_saves_stages_in_another_form(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    engine = ScriptedEngine()
+
+    async def first(context: Context) -> None:
+        await ask(context)
+        context.checkpoint.save("one", CompanyBriefAnswer, CompanyBriefAnswer(**GOOD))
+
+    async def second(context: Context) -> None:
+        context.checkpoint.load("one", CompanyBriefAnswer)
+        if len(setup.ran) == 2:
+            raise KeyboardInterrupt  # The update closes the program here.
+
+    stages = [setup.stage("one", first), setup.stage("two", second)]
+    request_id = setup.send_batch()
+    monkeypatch.setattr(checkpoint, "__version__", "0.0.1")
+    with pytest.raises(KeyboardInterrupt):
+        await setup.worker(stages, engine).run_next()
+    assert setup.ran == ["one", "two"]
+
+    monkeypatch.undo()
+    [saved] = setup.folders.root.rglob("one.json")
+    saved.write_text('{"company": "A", "old_field": 1}', encoding="utf-8")
+    worker = setup.worker(stages, engine)
+    await worker.run_next()
+    assert setup.state(request_id) != "failed"
+    await worker.run_next()
+    assert setup.ran == ["one", "two", "two", "one", "two"]
+    assert setup.state(request_id) == "ready"
+    assert engine.calls == 1, "the answers of the AI are used again"
+
+
+async def test_a_damaged_stage_of_this_version_does_not_start_again_and_again(
+    setup: Setup,
+) -> None:
+    async def load_it(context: Context) -> None:
+        context.checkpoint.folder.joinpath("one.json").write_text("{}", encoding="utf-8")
+        context.checkpoint.load("one", CompanyBriefAnswer)
+
+    request_id = setup.send_batch()
+    await setup.worker([setup.stage("one", load_it)]).run_next()
+    assert setup.ran == ["one"]
+    assert setup.state(request_id) == "failed"
 
 
 async def test_time_while_the_laptop_was_off_does_not_count(setup: Setup) -> None:

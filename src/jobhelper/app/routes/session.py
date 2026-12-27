@@ -16,6 +16,7 @@ from jobhelper.app.events import AppEvent
 from jobhelper.app.services.claude import ClaudeInfo
 from jobhelper.app.services.connection import HelperState
 from jobhelper.app.services.settings import SetupStep, TextSize
+from jobhelper.app.services.updates import UpdateInfo
 from jobhelper.app.state import Mode, State
 
 router = APIRouter()
@@ -41,6 +42,7 @@ class SessionInfo(BaseModel):
     can_make_pdf: bool  # Microsoft Word is on this laptop.
     space_needed_mb: int  # 0 while there is enough room for new files.
     restored_from: datetime | None  # The time of the backup that is used since a repair.
+    update: UpdateInfo | None  # ``None`` where this app cannot replace itself.
 
 
 @router.get("/health")
@@ -69,6 +71,7 @@ def session(state: State) -> SessionInfo:
         restored_from=datetime.fromisoformat(settings.restored_from)
         if settings.restored_from
         else None,
+        update=state.updates.info() if state.updates else None,
     )
 
 
