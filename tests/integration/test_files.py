@@ -73,6 +73,7 @@ def restart(app: AppUnderTest) -> None:
     again = Files(
         state.db,
         state.contacts,
+        state.layouts,
         state.events,
         state.folders,
         state.word,

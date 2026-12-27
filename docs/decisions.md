@@ -597,3 +597,24 @@ only had saved preferences, which count for every search. This changes Sections 
   posting does not say, the job stays and the point is listed under what to check first.
 - The step that writes resumes does not get the instructions, so a wish can never become a claim.
 - Two laptops need the same version, because an older worker does not know the new field.
+
+## 2026-12-27: new resumes keep the look of Dad's own file
+
+SPEC.md had one template for every resume. The Helper asked that new resumes keep the look of Dad's own
+one, because it is good. This changes Section 14.3.
+
+- Each new resume is a copy of the Word file that Dad added. The app finds the facts of his approved
+  profile in it by their words and replaces only the headline, the summary, the points of each job and the
+  order of skills that stand in one line. Fonts, colours, tables, photo, headers and all other sections stay.
+- Nothing about this is asked from the AI, and the file never leaves the laptop. The truth checks are the
+  same as before, and they run before the file is written.
+- A point in the file that is not in the approved profile is left out. Dad may have deleted it because it
+  was wrong.
+- When the file and the profile disagree about a job, a date, an email address or a phone number, the app
+  uses its own template. A resume with an old mistake is worse than one with another look. **My profile**
+  says what to correct.
+- After writing, the file is read again. Every new point and every job must be in it, or the template of
+  the app is used.
+- A PDF cannot be changed in this way. It still works for the profile.
+- Tested with seven invented resumes: simple, two columns with a photo, typed bullets, one paragraph for
+  each job, sentences without points, tables with lines, and text boxes. Not tested: Dad's real file.

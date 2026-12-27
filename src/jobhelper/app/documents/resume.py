@@ -159,6 +159,16 @@ def resume_content(
     }
 
 
+def set_properties(document: Any, contact: ContactDetails, now: datetime) -> None:
+    name = clean(contact.full_name)
+    properties = document.core_properties
+    properties.title = f"Resume {DASH} {name}"[:255]
+    properties.author = properties.last_modified_by = name[:255]
+    properties.comments = properties.keywords = properties.subject = properties.category = ""
+    properties.created = properties.modified = now
+    properties.revision = 1
+
+
 def make_resume(
     resume: TailoredResume, profile: Profile, contact: ContactDetails, now: datetime
 ) -> bytes:
@@ -169,14 +179,8 @@ def make_resume(
     # ``autoescape`` keeps "R&D" and "<" as plain text.
     words = Environment(autoescape=True, undefined=StrictUndefined)
     template.render(resume_content(resume, profile, contact), words)
-    name = clean(contact.full_name)
     # Not ``get_docx()``, which would load the empty template again.
-    properties = template.docx.core_properties
-    properties.title = f"Resume {DASH} {name}"[:255]
-    properties.author = properties.last_modified_by = name[:255]
-    properties.comments = properties.keywords = properties.subject = properties.category = ""
-    properties.created = properties.modified = now
-    properties.revision = 1
+    set_properties(template.docx, contact, now)
     file = io.BytesIO()
     template.save(file)
     return file.getvalue()

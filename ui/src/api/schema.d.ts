@@ -1572,6 +1572,31 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * LayoutInfo
+         * @description ``problems`` say why new resumes get the layout of Job Helper instead of Dad's own.
+         */
+        LayoutInfo: {
+            /** Is Own */
+            is_own: boolean;
+            /** Not Found */
+            not_found: string[];
+            /** Problems */
+            problems: components["schemas"]["LayoutProblem"][];
+        };
+        /**
+         * LayoutProblem
+         * @description Why Dad's own file cannot be used. ``name`` is the job, if it is about one.
+         */
+        LayoutProblem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "not_word" | "not_readable" | "job" | "dates" | "points" | "email" | "phone";
+            /** Name */
+            name: string;
+        };
         /** MinimumSalary */
         MinimumSalary: {
             /** Amount */
@@ -1768,6 +1793,7 @@ export interface components {
         ProfileInfo: {
             approved: components["schemas"]["ProfileVersion"] | null;
             draft: components["schemas"]["ProfileVersion"] | null;
+            layout: components["schemas"]["LayoutInfo"] | null;
             /** Questions */
             questions: string[];
             request: components["schemas"]["RequestInfo"] | null;

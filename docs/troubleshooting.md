@@ -54,6 +54,7 @@ On a Mac: `uv run jobhelper-worker doctor`.
 | Job Helper asks to use a backup | Your data is damaged. Press **Yes** to go back to the time that it names. The damaged file is kept |
 | "Google doesn't accept this key" | Copy the key again, or make a new one in Google AI Studio |
 | "AI chat has reached its monthly limit" | It starts again on the 1st. The limits are in **Settings > AI chat > For Helper** |
+| "New resumes get the look of Job Helper, not of your own file" | **My profile** says why. Correct that in the Word file and add it again with **Use a new resume**. It does not have to be sent again |
 | "Open as PDF" is missing | It needs Microsoft Word on the laptop |
 
 ## Your laptop

@@ -27,6 +27,7 @@ from jobhelper.app.services.employers import Employers
 from jobhelper.app.services.excel import Tracker
 from jobhelper.app.services.files import Files
 from jobhelper.app.services.jobs import Jobs
+from jobhelper.app.services.layout import Layouts
 from jobhelper.app.services.preferences import PreferenceStore
 from jobhelper.app.services.profile import Profiles
 from jobhelper.app.services.requests import Requests
@@ -78,6 +79,7 @@ class AppState:
     profiles: Profiles = field(init=False)
     preferences: PreferenceStore = field(init=False)
     employers: Employers = field(init=False)
+    layouts: Layouts = field(init=False)
     files: Files = field(init=False)
     batches: Batches = field(init=False)
     jobs: Jobs = field(init=False)
@@ -96,11 +98,13 @@ class AppState:
             self.db, self.connection, self.contacts, self.events, self.space_needed_mb, self.clock
         )
         self.connection.paused_because = self.requests.paused_because
+        self.layouts = Layouts(self.db, self.contacts, self.folders.original_resume)
         self.profiles = Profiles(
             self.db,
             self.contacts,
             self.requests,
             self.events,
+            self.layouts,
             self.folders.original_resume,
             self.clock,
         )
@@ -117,6 +121,7 @@ class AppState:
         self.files = Files(
             self.db,
             self.contacts,
+            self.layouts,
             self.events,
             self.folders,
             self.word,

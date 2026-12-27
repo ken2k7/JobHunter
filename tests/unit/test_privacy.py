@@ -167,6 +167,15 @@ def test_details_are_detected_in_a_resume() -> None:
     assert_safe_to_send({"text": redact(text, found)}, SAM)
 
 
+def test_the_name_is_found_beside_a_column_with_skills() -> None:
+    top = "SKILLS\n- Inventory management\nRoute planning\nLANGUAGES\nEnglish\n"
+    found = detect_contact_details(f"{top}Sam Rivera\nOperations supervisor\n{SAM.email}\n")
+    assert found.full_name == "Sam Rivera"
+    # Without a hint in the address, the first lines count, but never a point of a list.
+    other = detect_contact_details("- Route planning\nSam Rivera\nfleet77@example.com\n")
+    assert other.full_name == "Sam Rivera"
+
+
 @pytest.fixture
 def log_file(tmp_path: Path) -> Iterator[Path]:
     logger = safe_logging.configure_logging(tmp_path, "app.log")

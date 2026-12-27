@@ -48,6 +48,7 @@ export const noProfile: Schema["ProfileInfo"] = {
   approved: null,
   questions: [],
   request: null,
+  layout: null,
 };
 
 export const batch: Schema["BatchInfo"] = {

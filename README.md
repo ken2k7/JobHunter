@@ -19,8 +19,8 @@ It takes about 30 minutes. You do this only once.
    and **Finish**.
 4. **Press Connect Claude** when Job Helper asks for it. Your browser opens. Sign in and press
    **Authorize**.
-5. **Add your resume** as a Word file, and answer the other questions. Read every line of your profile
-   before you approve it, because every resume is made from it.
+5. **Add your resume** as a Word file (`.docx`), and answer the other questions. Your new resumes then keep
+   its look. Read every line of your profile before you approve it, because every resume is made from it.
 6. **Press Find new jobs**, then **Start the search**.
 
 ### Every time after that
@@ -30,6 +30,8 @@ Open **Job Helper** from your desktop and press **Find new jobs**.
 - Job Helper asks if you want anything special this time. You can write it in your own words, for
   example "Jobs in Germany, in English, where the company helps with the visa". It counts for this search
   only. You can also leave it empty.
+- Each new resume is a copy of your own Word file, with your points chosen and worded for that job. Job
+  Helper never adds something that you have not done.
 - A search can take a few hours. You can close Job Helper, but leave the laptop on, open and online.
 - Claude Pro has a limit. When it is reached, the search waits and goes on by itself.
 - Claude can ask you to sign in again one day. Then press **Connect Claude**.

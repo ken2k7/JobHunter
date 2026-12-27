@@ -5,7 +5,8 @@ For Windows 10 (version 1809 or newer) and Windows 11. It takes about 30 minutes
 You need:
 
 - the file `JobHelper-Setup-….exe`, for example on a USB stick
-- Dad's resume as a Word file (`.docx`), or as a PDF that was saved from Word
+- Dad's resume as a Word file (`.docx`). New resumes then keep its look. A PDF that was saved from Word
+  works too, but then new resumes get the look of Job Helper
 - the shared folder `JobHelperExchange` (see [setup-helper.md](setup-helper.md))
 - an internet connection
 

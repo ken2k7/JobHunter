@@ -254,6 +254,29 @@ _ADDRESS_HINT = re.compile(
 _NOT_A_NAME = re.compile(r"\b(?:resume|curriculum|vitae|cv|profile|contact|summary)\b", re.I)
 
 
+def phone_numbers(text: str) -> list[str]:
+    return [text[slice(*span)] for span in _phone_pattern_spans(text)]
+
+
+def _guess_name(lines: list[str], mailbox: str) -> str | None:
+    """One of the first lines, or a line further down that fits the email address.
+
+    That line can be far down when the resume has a column at the side.
+    """
+    possible = [
+        (number, line)
+        for number, line in enumerate(lines[:60])
+        if 2 <= len(line.split()) <= 5
+        and not line.startswith("-")
+        and not _NOT_A_NAME.search(line)
+        and all(c.isalpha() or c in " .'-\u2019" for c in line)
+    ]
+    for _, line in possible:
+        if any(len(word) > 2 and word in mailbox for word in line.casefold().split()):
+            return line
+    return next((line for number, line in possible if number < 5), None)
+
+
 def detect_contact_details(text: str) -> ContactDetails:
     """A first guess from the top of a resume. A person always corrects it on a form."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
@@ -273,16 +296,7 @@ def detect_contact_details(text: str) -> ContactDetails:
         ),
         None,
     )
-    name = next(
-        (
-            line
-            for line in top[:5]
-            if 2 <= len(line.split()) <= 5
-            and not _NOT_A_NAME.search(line)
-            and all(c.isalpha() or c in " .'-\u2019" for c in line)
-        ),
-        None,
-    )
+    name = _guess_name(lines, email[0].split("@")[0].casefold() if email else "")
     return ContactDetails(
         full_name=name or "Name not found",
         email=email[0] if email else None,

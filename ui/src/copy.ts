@@ -526,10 +526,29 @@ export const copy = {
   resume: {
     choose: "Choose your resume",
     chooseAnother: "Choose another file",
-    hint: "A Word file (.docx) or a PDF saved from Word.",
+    hint: "A Word file (.docx) is best, because your new resumes then keep its look. A PDF saved from Word works too.",
     reading: "Reading your file...",
     chosen: (name: string) => `Your resume: ${name}`,
     copyKept: "A copy is kept with your files. The original stays where it is.",
+  },
+
+  /** Whether new resumes look like Dad's own file. The reasons come from the server. */
+  layout: {
+    own: "New resumes keep the look of your own Word file.",
+    standard: "New resumes get the look of Job Helper, not of your own file.",
+    why: {
+      not_word: () => "Your file is a PDF. Add the Word file (.docx) to keep its look.",
+      not_readable: () =>
+        "Job Helper can't change this file. Open it in Word, save it as a new .docx file and add that one.",
+      job: (name) => `This job is not in your file, or it has another name there: ${name}.`,
+      dates: (name) => `The dates of this job are different in your file: ${name}.`,
+      points: (name) => `What you did in this job is not in your file: ${name}.`,
+      email: () => "Your file has another email address than your contact details.",
+      phone: () => "Your file has another phone number than your contact details.",
+    } satisfies Record<string, (name: string) => string>,
+    correct: "To keep your own look, correct this in Word and add the file again.",
+    notFound: (names: string[]) =>
+      `This is in your profile but not in your file, so new resumes don't have it: ${names.join(", ")}.`,
   },
 
   contact: {

@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../../components/Dialog";
 import { Banner, ErrorBanner, SaveNote } from "../../components/Messages";
 import { copy } from "../../copy";
 import { withoutEmptyRows, type Profile } from "./facts";
+import { LayoutNote } from "./LayoutNote";
 import { ProfileEditor } from "./ProfileEditor";
 
 type Info = Schema["ProfileInfo"];
@@ -109,6 +110,7 @@ function Review(props: {
             : copy.profile.draft
           : copy.profile.approved}
       </Banner>
+      <LayoutNote layout={info.layout} />
       {info.questions.length > 0 && (
         <div className="panel stack">
           <h2>{copy.profile.questions}</h2>

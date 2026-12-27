@@ -1415,6 +1415,16 @@ If Dad's laptop finds a failure the worker missed, use the original text and rec
 
 ### 14.3 Word template
 
+If Dad's resume is a Word file, each new resume is a copy of it, so that it keeps his look. Only the headline, the summary, the points of each job and the order of skills in one line change. Everything else stays as he made it. Remove comments, tracked changes and hidden text. The limit is two pages, or as many as his own resume has.
+
+Use the template below instead, and say why in **My profile**, when:
+
+- the resume is a PDF, or the Word file cannot be changed;
+- a job, its dates or its points in the file are not the ones in the approved profile;
+- the email address or phone number in the file is not the confirmed one.
+
+The template of Job Helper:
+
 - One column, A4, 2 cm margins, no text boxes, photos, icons or tables for layout.
 - Calibri 11 pt body, 11.5–14 pt headings, dark text, one restrained accent line.
 - Order: name and contact details, headline, summary, key skills, experience, education, certifications, languages.

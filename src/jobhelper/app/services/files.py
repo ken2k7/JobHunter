@@ -31,12 +31,14 @@ from jobhelper.app.documents.notes import (
     make_batch_summary,
     make_notes,
 )
+from jobhelper.app.documents.own_layout import LayoutError, OwnLayout
 from jobhelper.app.documents.resume import MOST_PAGES, make_resume, shorter
 from jobhelper.app.documents.word import WordError, WordProgram
 from jobhelper.app.errors import ApiError
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.importing import StoredSummary
+from jobhelper.app.services.layout import Layouts
 from jobhelper.shared.logging import log_event
 from jobhelper.shared.models import (
     ChangeReason,
@@ -100,6 +102,7 @@ class _Job:
     resume: TailoredResume
     reasons: list[ChangeReason]
     profile: Profile  # The one that was approved when the search started.
+    profile_file: str | None  # Dad's file that this profile was read from.
 
     @property
     def asked_on(self) -> date:
@@ -168,6 +171,7 @@ class Files:
         self,
         db: Database,
         contacts: Contacts,
+        layouts: Layouts,
         events: EventHub,
         folders: AppFolders,
         word: WordProgram,
@@ -178,6 +182,7 @@ class Files:
     ) -> None:
         self._db = db
         self._contacts = contacts
+        self._layouts = layouts
         self._events = events
         self._folders = folders
         self._word = word
@@ -319,39 +324,93 @@ class Files:
         return resume
 
     def _resume(self, job: _Job, resume: TailoredResume, contact: ContactDetails) -> bytes:
-        """Two pages at most, if Word is there to count them. Older points go first."""
+        """In Dad's own layout if his Word file allows it, else in the one of Job Helper."""
+        made = self._in_own_layout(job, resume) or self._short_enough(
+            job,
+            resume,
+            lambda version: (make_resume(version, job.profile, contact, self._clock()), version),
+        )
+        data, written = made
+        if written != job.resume:
+            # The list of changes and the notes must say what is really in the file.
+            with self._db.writing() as connection:
+                _save_resume(connection, job.id, written)
+        return data
 
-        def written(version: TailoredResume) -> bytes:
-            return make_resume(version, job.profile, contact, self._clock())
+    def _in_own_layout(
+        self, job: _Job, resume: TailoredResume
+    ) -> tuple[bytes, TailoredResume] | None:
+        try:
+            layout = self._layouts.find(job.profile, job.profile_file)
+        except LayoutError as error:
+            if any(problem.kind != "not_word" for problem in error.problems):
+                self._warn(
+                    job,
+                    "New resumes have the look of Job Helper, not of your own file. "
+                    "My profile says why.",
+                )
+            return None
+        if layout is None:
+            return None
+        try:
+            return self._short_enough(
+                job, resume, lambda version: layout.make(version, self._clock()), layout
+            )
+        except OSError:
+            raise  # The disk is full, for example. This is tried again later.
+        except Exception as error:  # Word files can be strange, and Dad still needs a resume.
+            log_event("own_layout_failed", job_id=job.id, error=error)
+            self._warn(
+                job,
+                f"The new words for {job.company} did not fit into your own file. "
+                "So this resume has the look of Job Helper.",
+            )
+            return None
 
-        data = written(resume)
+    def _warn(self, job: _Job, text: str) -> None:
+        with self._db.writing() as connection:
+            _add_warning(connection, job.batch.id, text)
+
+    def _short_enough(
+        self,
+        job: _Job,
+        resume: TailoredResume,
+        write: Callable[[TailoredResume], tuple[bytes, TailoredResume]],
+        layout: OwnLayout | None = None,
+    ) -> tuple[bytes, TailoredResume]:
+        """Two pages at most, or as many as Dad's own resume has. Older points go first."""
+        whole = write(resume)
         if not self._word.is_installed():
-            return data
+            return whole
         versions = [resume]
         while (cut := shorter(versions[-1])) is not None:
             versions.append(cut)
         try:
             with TemporaryDirectory(prefix="jobhelper-", ignore_cleanup_errors=True) as folder:
+                most = MOST_PAGES
+                if layout is not None:
+                    if layout.pages is None:
+                        copy = Path(folder) / "own.docx"
+                        shutil.copyfile(layout.file, copy)
+                        layout.pages = self._word.count_pages(copy)
+                    most = max(most, layout.pages)
 
                 def fits(number: int) -> bool:
                     draft = Path(folder) / f"{number}.docx"
-                    draft.write_bytes(written(versions[number]))
-                    return self._word.count_pages(draft) <= MOST_PAGES
+                    draft.write_bytes(write(versions[number])[0])
+                    return self._word.count_pages(draft) <= most
 
                 if fits(0):
-                    return data
+                    return whole
                 # Each version is shorter than the one before, so a few looks are enough.
                 first = bisect_left(range(len(versions)), True, lo=1, key=fits)
         except WordError:
-            return data
+            return whole
         removed = min(first, len(versions) - 1)
         if not removed:
-            return data
-        chosen = versions[removed]
+            return whole
         log_event("resume_shortened", job_id=job.id, points=removed)
-        with self._db.writing() as connection:
-            _save_resume(connection, job.id, chosen)
-        return written(chosen)
+        return write(versions[removed])
 
     # --- Folders and names ----------------------------------------------------------------
 
@@ -651,7 +710,7 @@ def _read_batch(connection: sqlite3.Connection, batch_id: int) -> _Batch:
 
 def _read_job(connection: sqlite3.Connection, job_id: int) -> _Job:
     row = connection.execute(
-        "SELECT jobs.*, profiles.data_json FROM jobs "
+        "SELECT jobs.*, profiles.data_json, profiles.source_file FROM jobs "
         "JOIN batches ON batches.id = jobs.batch_id "
         "JOIN profiles ON profiles.id = batches.profile_id WHERE jobs.id = ?",
         (job_id,),
@@ -673,6 +732,7 @@ def _read_job(connection: sqlite3.Connection, job_id: int) -> _Job:
         resume=TailoredResume.model_validate_json(row["resume_json"]),
         reasons=_REASONS.validate_json(row["changes_json"]),
         profile=Profile.model_validate_json(row["data_json"]),
+        profile_file=row["source_file"],
     )
 
 

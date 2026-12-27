@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { Schema } from "../../api/client";
 import { copy } from "../../copy";
 import { expectAccessible, openApp, problem, session } from "../../test-tools";
-import { batch, profile } from "../sample-answers";
+import { batch, noProfile, profile } from "../sample-answers";
 
 type Batches = Schema["BatchesInfo"];
 type Batch = Schema["BatchInfo"];
@@ -200,7 +200,7 @@ test.each([
 ])("a missing thing has a button that leads to it: %s", async (code, name, path) => {
   const { router, user } = openApp("/jobs", {
     "POST /api/batches": [409, problem(code, "Something is missing.")],
-    "GET /api/profile": { resume: null, draft: null, approved: null, questions: [], request: null },
+    "GET /api/profile": noProfile,
     "GET /api/preferences": { preferences: null },
   });
   await startSearch(user);

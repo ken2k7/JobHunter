@@ -190,6 +190,43 @@ const openEditor = (
     ...more,
   });
 
+test("Dad reads whether new resumes keep the look of his own file", async () => {
+  const layout = { is_own: true, problems: [], not_found: ["Cold storage"] };
+  openEditor({ ...approvedInfo, layout });
+  await screen.findByText(copy.layout.own);
+  await screen.findByText(copy.layout.notFound(["Cold storage"]));
+  await expectAccessible();
+});
+
+test("Dad reads what to correct when his own look can't be kept", async () => {
+  const name = "Operations Supervisor, Example Freight Co";
+  const problems: Schema["LayoutProblem"][] = [
+    { kind: "dates", name },
+    { kind: "phone", name: "" },
+  ];
+  openEditor({ ...approvedInfo, layout: { is_own: false, problems, not_found: [] } });
+  await screen.findByText(copy.layout.standard);
+  await screen.findByText(copy.layout.why.dates(name));
+  await screen.findByText(copy.layout.why.phone());
+  await screen.findByText(copy.layout.correct);
+  await expectAccessible();
+});
+
+test("after adding a PDF, Dad hears at once that a Word file is better", async () => {
+  const resume = { file_name: "Sam CV.pdf", added_at: "2026-12-25T10:00:00Z" };
+  const problems: Schema["LayoutProblem"][] = [{ kind: "not_word", name: "" }];
+  const layout = { is_own: false, problems, not_found: [] };
+  const { user } = openApp("/profile/resume", {
+    "GET /api/profile": noProfile,
+    "POST /api/profile/upload": { ...noProfile, resume, layout },
+  });
+  await screen.findByText(copy.resume.hint);
+  expect(screen.queryByText(copy.layout.standard)).toBeNull();
+  await user.upload(screen.getByLabelText(copy.resume.choose), new File(["x"], "Sam CV.pdf"));
+  await screen.findByText(copy.layout.why.not_word());
+  expect(screen.queryByText(copy.layout.correct)).toBeNull();
+});
+
 test("changes are saved by themselves, and an approved profile gets a new version", async () => {
   const { server, user } = openEditor(approvedInfo);
   await screen.findByText(copy.profile.approved);

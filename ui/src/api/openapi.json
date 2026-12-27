@@ -2047,6 +2047,64 @@
         "title": "Language",
         "type": "object"
       },
+      "LayoutInfo": {
+        "description": "``problems`` say why new resumes get the layout of Job Helper instead of Dad's own.",
+        "properties": {
+          "is_own": {
+            "title": "Is Own",
+            "type": "boolean"
+          },
+          "not_found": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Found",
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "is_own",
+          "problems",
+          "not_found"
+        ],
+        "title": "LayoutInfo",
+        "type": "object"
+      },
+      "LayoutProblem": {
+        "description": "Why Dad's own file cannot be used. ``name`` is the job, if it is about one.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "not_word",
+              "not_readable",
+              "job",
+              "dates",
+              "points",
+              "email",
+              "phone"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "LayoutProblem",
+        "type": "object"
+      },
       "MinimumSalary": {
         "additionalProperties": false,
         "properties": {
@@ -2489,6 +2547,16 @@
               }
             ]
           },
+          "layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayoutInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "questions": {
             "items": {
               "type": "string"
@@ -2522,7 +2590,8 @@
           "draft",
           "approved",
           "questions",
-          "request"
+          "request",
+          "layout"
         ],
         "title": "ProfileInfo",
         "type": "object"

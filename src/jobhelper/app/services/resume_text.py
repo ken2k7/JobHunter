@@ -5,10 +5,10 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from collections.abc import Iterator
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
 
+from jobhelper.app.documents.paragraphs import is_list_item, paragraphs_in, text_of
 from jobhelper.app.errors import ApiError
 from jobhelper.shared.logging import log_event
 
@@ -17,10 +17,6 @@ MAX_UNPACKED_BYTES = 100_000_000
 MAX_PAGES = 30
 MAX_TEXT = 100_000
 FEWEST_LETTERS = 80  # A page number or a scanner's name is not a resume.
-
-_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
-_BREAKS = {f"{_W}tab": "\t", f"{_W}br": "\n", f"{_W}cr": "\n", f"{_W}noBreakHyphen": "-"}
 
 
 def plain_file_name(name: str) -> str:
@@ -118,33 +114,7 @@ def _word_text(data: bytes) -> str:
 def _paragraphs(root: Any) -> str:
     """Every paragraph in reading order, including tables and text boxes."""
     return "\n".join(
-        f"- {text}" if _is_list_item(paragraph) and text.strip() else text
-        for paragraph in root.iter(f"{_W}p")
-        if not _is_copy(paragraph)
-        for text in ["".join(_pieces(paragraph))]
+        f"- {text}" if is_list_item(paragraph) and text.strip() else text
+        for paragraph in paragraphs_in(root)
+        for text in [text_of(paragraph)]
     )
-
-
-def _is_copy(element: Any) -> bool:
-    """Word stores each text box twice, the second time for very old versions."""
-    return any(True for _ in element.iterancestors(_FALLBACK))
-
-
-def _is_list_item(paragraph: Any) -> bool:
-    properties = paragraph.find(f"{_W}pPr")
-    if properties is None:
-        return False
-    style = properties.find(f"{_W}pStyle")
-    named = style is not None and str(style.get(f"{_W}val", "")).startswith("List")
-    return named or properties.find(f"{_W}numPr") is not None
-
-
-def _pieces(element: Any) -> Iterator[str]:
-    """Text of one paragraph. Paragraphs inside a text box are handled on their own."""
-    for child in element:
-        if child.tag == f"{_W}t":
-            yield child.text or ""
-        elif child.tag in _BREAKS:
-            yield _BREAKS[child.tag]
-        elif child.tag != f"{_W}p":
-            yield from _pieces(child)

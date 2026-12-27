@@ -15,6 +15,13 @@ from jobhelper.app.db.store import Database
 from jobhelper.app.errors import ApiError
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.contact import Contacts
+from jobhelper.app.services.layout import (
+    RESUME_KEY,
+    LayoutInfo,
+    Layouts,
+    StoredResume,
+    stored_resume,
+)
 from jobhelper.app.services.requests import RequestInfo, Requests
 from jobhelper.app.services.resume_text import extract_text, plain_file_name
 from jobhelper.app.services.settings import delete_value, read_value, write_value
@@ -31,15 +38,8 @@ from jobhelper.shared.models import (
 from jobhelper.shared.paths import safe_name, sha256_file, unique_path, write_atomic
 from jobhelper.shared.privacy import assert_safe_to_send, detect_contact_details, redact
 
-RESUME_KEY = "resume"
 QUESTIONS_KEY = "profile_questions"
 NO_NAME = "Name not found"
-
-
-class StoredResume(BaseModel):
-    file_name: str
-    text: str
-    added_at: str
 
 
 class ResumeInfo(BaseModel):
@@ -59,6 +59,7 @@ class ProfileInfo(BaseModel):
     approved: ProfileVersion | None
     questions: list[str]  # Things the AI was not sure about. Dad answers by editing.
     request: RequestInfo | None
+    layout: LayoutInfo | None  # The look of new resumes. Empty without a file or a profile.
 
 
 class Preview(BaseModel):
@@ -81,6 +82,7 @@ class Profiles:
         contacts: Contacts,
         requests: Requests,
         events: EventHub,
+        layouts: Layouts,
         resume_folder: Path,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
@@ -88,6 +90,7 @@ class Profiles:
         self._contacts = contacts
         self._requests = requests
         self._events = events
+        self._layouts = layouts
         self._folder = resume_folder
         self._clock = clock
         requests.importers["profile"] = self._import
@@ -96,16 +99,21 @@ class Profiles:
 
     def info(self) -> ProfileInfo:
         with self._db.reading() as connection:
-            resume = _resume(connection)
-            return ProfileInfo(
-                resume=ResumeInfo(file_name=resume.file_name, added_at=resume.added_at)
-                if resume
-                else None,
-                draft=_version(connection, "draft"),
-                approved=_version(connection, "approved"),
-                questions=read_value(connection, QUESTIONS_KEY) or [],
-                request=self._requests.latest("profile"),
-            )
+            resume = stored_resume(connection)
+            draft = _version(connection, "draft")
+            approved = _version(connection, "approved")
+            questions = read_value(connection, QUESTIONS_KEY) or []
+        newest = draft or approved
+        return ProfileInfo(
+            resume=ResumeInfo(file_name=resume.file_name, added_at=resume.added_at)
+            if resume
+            else None,
+            draft=draft,
+            approved=approved,
+            questions=questions,
+            request=self._requests.latest("profile"),
+            layout=self._layouts.info(newest.data if newest else None),
+        )
 
     def contact(self) -> ContactInfo:
         """Saved details, or a first guess from the resume for Dad to correct."""
@@ -113,7 +121,7 @@ class Profiles:
         if saved is not None:
             return ContactInfo(details=saved, confirmed=True, name_found=True)
         with self._db.reading() as connection:
-            resume = _resume(connection)
+            resume = stored_resume(connection)
         if resume is None:
             return ContactInfo(details=None, confirmed=False, name_found=False)
         guess = detect_contact_details(resume.text)
@@ -153,7 +161,7 @@ class Profiles:
 
     def preview(self) -> Preview:
         with self._db.reading() as connection:
-            resume = _resume(connection)
+            resume = stored_resume(connection)
         if resume is None:
             raise ApiError("no_resume", "Please choose your resume first.", status=409)
         contact = self._contacts.require()
@@ -172,7 +180,7 @@ class Profiles:
 
     def _import(self, connection: sqlite3.Connection, _: str, package: ResultPackage) -> None:
         result = ProfileResult.model_validate_json(package.files["profile.json"])
-        resume = _resume(connection)
+        resume = stored_resume(connection)
         connection.execute("DELETE FROM profiles WHERE state = 'draft'")
         self._add_draft(connection, result.profile, resume.file_name if resume else None)
         write_value(connection, QUESTIONS_KEY, result.questions_for_review)
@@ -230,11 +238,6 @@ class Profiles:
         log_event("profile_approved", version=draft.version)
         self._events.publish("profile")
         return self.info()
-
-
-def _resume(connection: sqlite3.Connection) -> StoredResume | None:
-    saved = read_value(connection, RESUME_KEY)
-    return StoredResume.model_validate(saved) if saved else None
 
 
 def _version(

@@ -9,6 +9,7 @@ import { RequestPanel } from "../../components/RequestPanel";
 import { helperOf } from "../../app/helper";
 import { copy } from "../../copy";
 import { ContactForm } from "../profile/ContactForm";
+import { LayoutNote } from "../profile/LayoutNote";
 import { ProfileReview } from "../profile/ProfileReview";
 import { ResumeFile } from "../profile/ResumeFile";
 import { SentText } from "../profile/SentText";
@@ -26,6 +27,7 @@ function ResumeStep() {
       {profile.data && (
         <>
           <ResumeFile resume={profile.data.resume} />
+          <LayoutNote layout={profile.data.layout} />
           <StepActions unavailable={!profile.data.resume} />
         </>
       )}

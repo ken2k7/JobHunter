@@ -10,7 +10,8 @@ One download, no shared folder, and no second laptop. The steps for Dad are on t
 - Dad's own Claude account with the **Claude Pro** plan. A free account does not work. Dad makes the
   account and pays for it himself, on [claude.ai](https://claude.ai). Please do not share one account:
   Anthropic does not allow it, and everyone would use up the same limit.
-- Dad's resume as a Word file (`.docx`), or as a PDF that was saved from Word.
+- Dad's resume as a Word file (`.docx`). New resumes then keep its look. A PDF that was saved from Word
+  works too, but then new resumes get the look of Job Helper.
 
 ## What "Connect Claude" does
 
@@ -32,10 +33,10 @@ irm https://claude.ai/install.ps1 | iex
 |---|---|
 | Welcome | Read it |
 | Connect Claude | Press **Connect Claude**, sign in, and press **Authorize** |
-| Resume | Choose the resume |
+| Resume | Choose the resume. The Word file is best |
 | Contact details | Correct everything. They stay on this laptop |
 | What will be sent | **Read all of it.** No name, phone, email or address may be there. Then press **Send this text** |
-| Profile | **Read and correct every line**, then press **Approve profile** |
+| Profile | **Read and correct every line**, then press **Approve profile**. The top of the page says if new resumes keep the look of the Word file |
 | What are you looking for? | At least one job title and one country |
 | Companies | Press **Find companies for me**, and add companies that you know |
 | Ready | Press **Find new jobs**, then **Start the search** |
