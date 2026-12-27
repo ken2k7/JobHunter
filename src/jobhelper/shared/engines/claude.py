@@ -48,6 +48,8 @@ RULES = (
 )
 # With one of these, Claude Code could charge a paid account instead of using Dad's plan.
 _PAID = re.compile(r"^(ANTHROPIC_.*|CLAUDE_CODE_USE_.*|CLAUDECODE|CLAUDE_CODE_ENTRYPOINT)$", re.I)
+# A newer PowerShell sets this one, and then the installer cannot find its own commands.
+_CONFUSING = "PSMODULEPATH"
 _PLAN_SIGN_INS = frozenset({"claude.ai", "oauth_token"})
 
 # The first match wins. The words come from Claude Code itself and from its page about errors.
@@ -114,7 +116,11 @@ class ClaudeCode:
         return found
 
     def environment(self, program: str) -> dict[str, str]:
-        kept = {name: value for name, value in os.environ.items() if not _PAID.match(name)}
+        kept = {
+            name: value
+            for name, value in os.environ.items()
+            if not _PAID.match(name) and name.upper() != _CONFUSING
+        }
         # One job must not colour the next one.
         always = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
         return {**kept, **always, "PATH": search_path(Path(program).parent)}
@@ -183,7 +189,9 @@ class ClaudeCode:
 
     async def update(self) -> None:
         """Without this it would become too old, because it only updates itself in a terminal."""
-        finished = await self.run(["update"])
+        program = await self.command()
+        by_winget = "winget" in program[0].casefold()  # Then it cannot update itself.
+        finished = await self._run(_winget("upgrade") if by_winget else [*program, "update"])
         log_event("claude_updated", exit_code=finished.exit_code)
 
 
@@ -210,11 +218,15 @@ def _installers() -> list[list[str]]:
         "& ([scriptblock]::Create((irm https://claude.ai/install.ps1))) stable"
     )
     options = ("-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script)
-    agree = ("--accept-package-agreements", "--accept-source-agreements")
     return [
         [str(system / "WindowsPowerShell" / "v1.0" / "powershell.exe"), *options],
-        ["winget", "install", "--id", "Anthropic.ClaudeCode", "--exact", "--silent", *agree],
+        _winget("install"),
     ]
+
+
+def _winget(action: str) -> list[str]:
+    agree = ("--accept-package-agreements", "--accept-source-agreements")
+    return ["winget", action, "--id", "Anthropic.ClaudeCode", "--exact", "--silent", *agree]
 
 
 def _common(model: str, effort: str, rules: str) -> list[str]:

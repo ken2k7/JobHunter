@@ -110,7 +110,7 @@ async def test_only_the_plan_can_be_used(
 ) -> None:
     paid = (
         *("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"),
-        *("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDECODE"),
+        *("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDECODE", "PSModulePath"),
     )
     for name in paid:
         monkeypatch.setenv(name, "not-real")
@@ -349,6 +349,25 @@ def test_the_real_program_and_its_installers(
     assert "https://claude.ai/install." in first[-1]
     assert first[-1].endswith("stable")
     assert [other[0] for other in others] == (["winget"] if sys.platform == "win32" else [])
+
+
+async def test_updates_come_from_where_it_was_installed(
+    program: PretendClaude, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    code = ClaudeCode(tmp_path / "empty")
+    await code.update()
+    assert program.calls[-1]["arguments"] == ["update"]
+    started: list[list[str]] = []
+
+    async def note(command: list[str], *_: object, **__: object) -> programs.Finished:
+        started.append(command)
+        return programs.Finished(0, b"", b"")
+
+    links = tmp_path / "Microsoft" / "WinGet" / "Links"
+    monkeypatch.setattr(claude, "find_claude", lambda: [str(links / "claude.exe")])
+    monkeypatch.setattr(claude, "run", note)
+    await code.update()
+    assert started[0][:4] == ["winget", "upgrade", "--id", "Anthropic.ClaudeCode"]
 
 
 # --- The chat -----------------------------------------------------------------------------------
