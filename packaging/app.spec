@@ -16,7 +16,8 @@ code = Analysis(
         *folder("templates"),
         *folder("fixtures/sample_jobs"),
         *folder("fixtures/sample_person", "*.json"),
-        *folder("fixtures/engine", "chat.json"),
+        # The chat of the sample jobs, and the changes that it makes.
+        *folder("fixtures/engine", "chat.json", "verify_resume.json"),
         *of_package("jobhelper/app/db/migrations", "*.sql"),
         *of_package("jobhelper/shared/engines/prompts", "*.md"),
     ],

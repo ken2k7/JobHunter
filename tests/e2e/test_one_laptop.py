@@ -11,10 +11,12 @@ from pathlib import Path
 
 import httpx
 import pytest
+from docx import Document
 
 from jobhelper.app.companion import Companion, worker_command
 from tests.claude_tools import PretendClaude
 from tests.e2e.tools import ROOT, Program, program_command, running, until
+from tests.old_data import fill
 
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Only Windows hides the worker")
 
@@ -112,3 +114,79 @@ def test_one_button_connects_claude_and_then_a_resume_is_read(tmp_path: Path) ->
     assert "Loaded and unloaded trucks" in sent
     assert contact["full_name"] not in sent
     assert contact["email"] not in sent
+
+
+def test_the_chat_changes_a_resume_and_writes_a_letter(tmp_path: Path) -> None:
+    """With the jobs of version 0.10.0, as after the first update on Dad's laptop."""
+    data = tmp_path / "data"
+    fill("0.10.0", data / "app" / "data" / "jobhelper.db", data / "files")
+    contact = json.loads((ROOT / "fixtures/sample_person/contact.json").read_text("utf-8"))
+    said = "I repaired 9 forklifts"
+    claude = PretendClaude(tmp_path / "pretend claude")
+    claude.sign_in()
+    orders = (
+        f"<change_resume>\nAdd: {said}\n</change_resume>\n<change_letter>\nWrite a cover letter"
+    )
+    added = {
+        "place": "E1",
+        "text": "Repaired 9 forklifts",
+        "source_ids": ["HIS_WORDS"],
+        "why": "You asked for this.",
+        "his_words": said,
+    }
+    sentences = [
+        ("I am applying for this position.", "JOB"),
+        ("I supervised a team of 18 across two shifts.", "E1B1"),
+        ("I reduced late dispatches by 22% in one year.", "E1B2"),
+    ]
+    letter = {
+        "greeting": "Dear Hiring Manager,",
+        "paragraphs": [[{"text": text, "source_ids": [source]}] for text, source in sentences],
+    }
+    claude.set(
+        pieces=["I will do both.\n", orders, "\n</change_letter>"],
+        answers={
+            "added": {"lines": [], "order": [], "added": [added], "removed": [], "not_done": ""},
+            "letter": {"letter": letter},
+        },
+    )
+    worker = worker_of(data)
+    try:
+        with (
+            running(data, "--one-laptop", claude=claude.command) as program,
+            server(program) as api,
+        ):
+            until(lambda: api.get("/api/session").json()["chat_ready"], seconds=60, what="the chat")
+            job = until(
+                lambda: next(
+                    (
+                        job["id"]
+                        for job in api.get("/api/jobs").json()["jobs"]
+                        if api.get(f"/api/chats/{job['id']}").json()["messages"]
+                    ),
+                    None,
+                ),
+                what="the job with a chat",
+            )
+            before = api.get(f"/api/jobs/{job}").json()["resume_path"]
+            question = {"text": f"Please add that {said}, and write a cover letter"}
+            answer = api.post(f"/api/chats/{job}/messages", json=question, timeout=120)
+            assert answer.is_success, answer.text
+            last = api.get(f"/api/chats/{job}").json()["messages"][-1]
+            now = api.get(f"/api/jobs/{job}").json()
+    finally:
+        assert worker.stop()
+    assert last["text"].strip() == "I will do both."
+    states = [(made["kind"], made["state"], made["problem"]) for made in last["changes"]]
+    assert states == [("resume", "done", None), ("cover_letter", "done", None)]
+    assert now["resume_path"] != before
+    assert "Repaired 9 forklifts" in words(now["resume_path"])
+    assert "team of 18" in words(now["cover_letter_path"])
+    assert contact["full_name"] in words(now["cover_letter_path"])
+    sent = " ".join(call["prompt"] for call in claude.questions)
+    assert contact["full_name"] not in sent
+    assert contact["email"] not in sent
+
+
+def words(path: str) -> str:
+    return "\n".join(paragraph.text for paragraph in Document(path).paragraphs)

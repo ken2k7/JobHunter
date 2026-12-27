@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 PROGRAM = r"""
-import json, os, subprocess, sys, time
+import html, json, os, re, subprocess, sys, time
 from pathlib import Path
 
 here, arguments = Path(sys.argv[1]), sys.argv[2:]
@@ -51,7 +51,8 @@ if arguments == ["update"]:
     (here / "updated").touch()
     sys.exit(0)
 
-note(prompt=sys.stdin.buffer.read().decode("utf-8"))
+question = sys.stdin.buffer.read().decode("utf-8")
+note(prompt=question)
 if plan["grandchild"]:
     # It ends by itself after a while, in case a test fails to stop it.
     code = "import sys, time\nfor _ in range(2000):\n open(sys.argv[1], 'a').write('.')"
@@ -78,9 +79,16 @@ if "stream-json" in arguments:
         time.sleep(plan["between"])
     say(json.dumps(done | {"result": "".join(plan["pieces"])}))
 else:
-    schema = json.loads(arguments[arguments.index("--json-schema") + 1])
-    is_test = list(schema["properties"]) == ["ok"]
-    answer = {"ok": True} if is_test else plan["answer"]
+    fields = list(json.loads(arguments[arguments.index("--json-schema") + 1])["properties"])
+    answer = plan["answer"]
+    for field in fields:
+        answer = plan["answers"].get(field, answer)
+    if fields == ["ok"]:
+        answer = {"ok": True}
+    elif fields == ["checks"] and "checks" not in plan["answers"]:  # Every sentence is true.
+        ids = re.findall(r'"sentence_id":\s*"([^"]+)"', html.unescape(question))
+        checks = [{"sentence_id": i, "result": "supported", "explanation": ""} for i in ids]
+        answer = {"checks": checks}
     say(json.dumps(done | {"result": "", "structured_output": answer}, ensure_ascii=False))
 """
 
@@ -101,6 +109,7 @@ class PretendClaude:
             "problem": "",
             "code": 0,
             "answer": {"title": 'Zażółć "gęślą" jaźń'},
+            "answers": {},  # For a question whose answer has this field.
             "pieces": ["Hello ", "there."],
             "between": 0,
             "seconds": 0,

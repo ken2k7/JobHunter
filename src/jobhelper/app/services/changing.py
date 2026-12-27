@@ -45,6 +45,8 @@ ChangeProblem = EngineErrorCode | Literal["changed", "not_saved", "not_ready", "
 QUESTION_SECONDS = 300.0
 #: Waiting times after "too many questions at once".
 WAITS = (10.0, 30.0)
+#: Just after a search or an update, the files of a job can still be on their way.
+FILE_WAITS = (2.0,) * 30
 JUST_WRITE = "write a cover letter"  # The order for a first letter without special wishes.
 MOST_EDITS = 20
 REFUSED = (
@@ -122,7 +124,7 @@ class Changing:
             return Outcome("failed", problem="not_signed_in")
         try:
             cancel.raise_if_cancelled()
-            job = await asyncio.to_thread(self._files.ready_job, job_id)
+            job = await self._ready_job(job_id, cancel)
             wish = await asyncio.to_thread(self._with_own_edits, job, kind, wish)
             ask = self._asker(engine, cancel)
             change = self._resume if kind == "resume" else self._letter
@@ -139,6 +141,17 @@ class Changing:
             outcome = Outcome("failed", problem="unknown")
         log_event("document_changed", kind=kind, state=outcome.state, code=outcome.problem)
         return outcome
+
+    async def _ready_job(self, job_id: int, cancel: CancelToken) -> JobRecord:
+        for wait in FILE_WAITS:
+            try:
+                return await asyncio.to_thread(self._files.ready_job, job_id)
+            except ApiError as error:
+                if error.detail.code != "files_not_ready":
+                    raise
+            await self._sleep(wait)
+            cancel.raise_if_cancelled()
+        return await asyncio.to_thread(self._files.ready_job, job_id)
 
     # --- Asking the AI --------------------------------------------------------------------
 

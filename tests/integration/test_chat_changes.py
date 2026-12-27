@@ -308,6 +308,33 @@ def test_a_short_wait_helps_when_the_ai_is_busy(app: AppUnderTest) -> None:
     assert messages(app)[-1]["changes"][0]["state"] == "done"
 
 
+def test_the_chat_waits_for_files_that_are_still_being_made(app: AppUnderTest) -> None:
+    """For example in the first seconds after an update, when Job Helper reads the older jobs."""
+    real, tries = app.state.files.ready_job, []
+
+    def ready(job_id: int) -> Any:
+        tries.append(job_id)
+        if len(tries) <= 3:
+            raise files.ApiError("files_not_ready", "Not yet.", status=409, retryable=True)
+        return real(job_id)
+
+    async def sleep(seconds: float) -> None:
+        assert seconds in changing.FILE_WAITS
+
+    app.state.changing._sleep = sleep
+    app.state.files.ready_job = ready  # type: ignore[method-assign]
+    ask(app, WISH)
+    assert messages(app)[-1]["changes"][0]["state"] == "done"
+
+    def never(_: int) -> Any:
+        raise files.ApiError("files_not_ready", "Not yet.", status=409, retryable=True)
+
+    app.state.files.ready_job = never  # type: ignore[method-assign]
+    ask(app, WISH)
+    [change] = messages(app)[-1]["changes"]
+    assert (change["state"], change["problem"]) == ("failed", "not_ready")
+
+
 def test_only_an_answer_of_this_chat_can_be_tried_again(app: AppUnderTest) -> None:
     ask(app, WISH)
     for path in ("/api/chats/2/messages/2", "/api/chats/1/messages/99"):
