@@ -90,9 +90,13 @@ class FileLine:
     cell: Any = field(init=False)
 
     def __post_init__(self) -> None:
+        self.read_again()
+        self.cell = next(self.element.iterancestors(f"{W}tc", f"{W}txbxContent", f"{W}body"), None)
+
+    def read_again(self) -> None:
+        """Needed after new words. The next change of this line builds on them."""
         self.text = word.text_of(self.element)
         self.mark = word.typed_mark(self.text)
-        self.cell = next(self.element.iterancestors(f"{W}tc", f"{W}txbxContent", f"{W}body"), None)
 
     @property
     def own_text(self) -> str:
@@ -555,6 +559,8 @@ class _Writer:
             self._remove_caption(lines)
         for line in lines:  # From here on, each line stands where its words are.
             line.element = new.get(line)
+            if line.element is not None:
+                line.read_again()
         return [item for line in order for item in items[line]]
 
     def _line_text(
@@ -660,6 +666,7 @@ class _Writer:
                 part for part in (sentence(old[:end]), text, old[end:].strip()) if part
             )
             word.change_words(neighbour.element, neighbour.mark, whole)
+            neighbour.read_again()
             self.places.held[neighbour].append(item.source_ids[0])
             written.insert(written.index(before) + 1 if before else len(written), item)
             return

@@ -236,6 +236,27 @@ def test_a_change_is_a_new_file_and_can_be_undone(app: AppUnderTest, own: bool) 
         app.state.files.undo(1, "resume", 2)
 
 
+def test_words_without_a_place_in_dads_own_file_change_nothing(app: AppUnderTest) -> None:
+    """This file has no headline. A new one must not cost him the look of his file."""
+    own = {"content": own_resumes.sentences(), "headers": {"X-File-Name": "CV.docx"}}
+    assert app.client.post("/api/profile/upload", **own).json()["layout"]["is_own"]  # type: ignore[arg-type]
+    make(app)
+    before = details(app)
+    state = app.state.files.complete_state(app.state.files.ready_job(1))
+    headline = state.resume.headline.model_copy(update={"text": "Leader of warehouse teams"})
+    wanted = replace(state, resume=state.resume.model_copy(update={"headline": headline}))
+    with pytest.raises(files_module.DoesNotFit) as problem:
+        app.state.files.change_resume(1, wanted, "chat")
+    assert problem.value.words == ["Leader of warehouse teams"]
+    assert details(app) == before
+    # Other changes are made, and only the headline is named.
+    both = with_new_first_point(app, NEW)
+    both = replace(both, resume=both.resume.model_copy(update={"headline": headline}))
+    done = app.state.files.change_resume(1, both, "chat")
+    assert done.unused == ["Leader of warehouse teams"]
+    assert [change.kind for change in done.changes] == ["reworded"]
+
+
 def test_a_file_that_dad_edited_is_named(app: AppUnderTest) -> None:
     make(app)
     first = Path(details(app)["resume_path"])

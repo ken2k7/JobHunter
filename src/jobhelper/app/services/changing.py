@@ -18,7 +18,7 @@ from jobhelper.app.documents.changes import ResumeChange
 from jobhelper.app.errors import ApiError
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.documents import Documents
-from jobhelper.app.services.files import Files, NewVersion
+from jobhelper.app.services.files import DoesNotFit, Files, NewVersion
 from jobhelper.app.services.preferences import PreferenceStore
 from jobhelper.app.services.records import JobRecord
 from jobhelper.app.services.versions import DocumentKind, MadeBy, ResumeState
@@ -237,10 +237,13 @@ class Changing:
             additions=additions,
             left_out=missing_facts(new.resume, job.profile),
         )
-        made = await asyncio.to_thread(
-            self._files.change_resume, job.id, state, made_by, _number(job, "resume")
-        )
-        return _done(made, not_done)
+        try:
+            made = await asyncio.to_thread(
+                self._files.change_resume, job.id, state, made_by, _number(job, "resume")
+            )
+        except DoesNotFit as problem:
+            return Outcome("nothing", not_done=[*not_done, *map(_no_place, problem.words)])
+        return _done(made, [*not_done, *map(_no_place, made.unused)])
 
     # --- The cover letter -----------------------------------------------------------------
 
@@ -268,6 +271,13 @@ class Changing:
             self._files.change_letter, job.id, letter, made_by, _number(job, "cover_letter")
         )
         return _done(made, problems, is_new=is_new)
+
+
+def _no_place(words: str) -> str:
+    return (
+        f"These words have no place in your own resume file, so I left them out: “{words}” "
+        "You can add them in Word yourself."
+    )
 
 
 def _number(job: JobRecord, kind: DocumentKind) -> int | None:

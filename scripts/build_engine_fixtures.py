@@ -9,11 +9,18 @@ import json
 from pathlib import Path
 from typing import Any
 
+from jobhelper.shared.models import Profile
+
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 
 
 def person(name: str) -> Any:
     return json.loads((FIXTURES / "sample_person" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def read_from(name: str) -> Any:
+    """A whole answer, as the AI has to give it. Saved profiles can be from an older version."""
+    return Profile.model_validate(person(name)).model_dump(mode="json")
 
 
 def score(
@@ -394,13 +401,13 @@ def answer_files() -> dict[str, dict[str, Any]]:
                 {
                     "match": ["Loaded and unloaded trucks"],
                     "answer": {
-                        "profile": person("profile_sparse"),
+                        "profile": read_from("profile_sparse"),
                         "questions_for_review": ["When did you work at Sample Cargo LLC?"],
                     },
                 }
             ],
             "default": {
-                "profile": person("profile"),
+                "profile": read_from("profile"),
                 "questions_for_review": ["Is your forklift licence still valid?"],
             },
         },

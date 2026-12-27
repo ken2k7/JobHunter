@@ -40,7 +40,8 @@
        "name": "English",
        "level": null
       }
-     ]
+     ],
+     "other_sections": []
     },
     "questions_for_review": [
      "When did you work at Sample Cargo LLC?"
@@ -202,7 +203,8 @@
      "name": "Spanish",
      "level": "Native"
     }
-   ]
+   ],
+   "other_sections": []
   },
   "questions_for_review": [
    "Is your forklift licence still valid?"

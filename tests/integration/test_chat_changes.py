@@ -15,7 +15,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from jobhelper.app.chat.wishes import WishFinder
-from jobhelper.app.services import changing
+from jobhelper.app.services import changing, files
 from jobhelper.app.services.chat import NewMessage
 from jobhelper.app.tour import fill_tour
 from jobhelper.shared.engines.base import AIResult, AITask, CancelToken, EngineError, EngineHealth
@@ -253,6 +253,20 @@ def test_no_contact_details_go_to_the_ai(app: AppUnderTest) -> None:
             assert secret
             assert secret not in task.prompt
     assert "[NAME]" in asked.tasks[0].prompt
+
+
+def test_words_without_a_place_in_his_file_are_named(app: AppUnderTest) -> None:
+    """Dad's own file can be without a headline, for example. Then no new file is made."""
+
+    def nowhere(*_: Any, **__: Any) -> Any:
+        raise files.DoesNotFit(["Leader of teams"])
+
+    app.state.files.change_resume = nowhere  # type: ignore[method-assign]
+    ask(app, WISH)
+    [change] = messages(app)[-1]["changes"]
+    assert change["state"] == "nothing"
+    assert "“Leader of teams”" in change["not_done"][0]
+    assert details(app)["resume_path"].endswith(f"Resume {NAMES}.docx")
 
 
 # --- When something goes wrong ---

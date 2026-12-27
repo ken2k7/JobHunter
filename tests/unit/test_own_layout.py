@@ -173,6 +173,33 @@ def test_a_line_that_dad_adds_looks_like_the_others(tmp_path: Path, name: str) -
 
 
 @pytest.mark.parametrize("name", LAYOUTS)
+def test_new_words_and_a_new_line_in_the_same_part_are_both_there(
+    tmp_path: Path, name: str
+) -> None:
+    """Dad's file can have sentences in one paragraph. Every change builds on the one before."""
+    said = [
+        Addition(id=f"N{number}", place=place, text=f"Checked {number} warehouses every night")
+        for number, place in enumerate(("summary", "E1", "E1", "E3"), start=1)
+    ]
+    resume = base_resume(profile())
+    old = resume.summary[0].text, resume.experience[0].bullets[1].text
+    resume.summary[0] = CitedText(text="Trusted leader of day and night teams", source_ids=["S1"])
+    resume.experience[0].bullets[1] = CitedText(text="Cut late dispatches", source_ids=["E1B2"])
+    del resume.experience[2].bullets[0]
+    for item in said:
+        line = CitedText(text=item.text, source_ids=[item.id])
+        places = {"summary": resume.summary, "E1": resume.experience[0].bullets}
+        places.get(item.place, resume.experience[2].bullets).append(line)
+    after, written = open_layout(tmp_path, LAYOUTS[name]()).make(resume, NOW, said, ["E3B1"])
+    text = "\n".join(lines(after))
+    for part in (*(item.text for item in said), "Trusted leader of day", "Cut late dispatches"):
+        assert text.count(part) == 1, part
+    for gone in (*old, "Prepared delivery papers"):
+        assert gone not in text
+    assert written.experience == resume.experience
+
+
+@pytest.mark.parametrize("name", LAYOUTS)
 def test_only_what_dad_wants_out_goes(tmp_path: Path, name: str) -> None:
     before = LAYOUTS[name]()
     resume = base_resume(profile())

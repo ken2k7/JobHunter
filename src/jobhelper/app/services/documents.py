@@ -21,7 +21,7 @@ from jobhelper.app.services.versions import ResumeState
 from jobhelper.shared.letters import Letters
 from jobhelper.shared.logging import log_event
 from jobhelper.shared.models import ContactDetails, CoverLetter
-from jobhelper.shared.truth import base_resume, recheck_resume, with_additions
+from jobhelper.shared.truth import base_resume, lines_of, recheck_resume, with_additions
 
 OTHER_LOOK = ResumeChange(
     kind="look",
@@ -38,6 +38,15 @@ class MadeResume:
     state: ResumeState  # As it stands in the file.
     changes: list[ResumeChange]  # Compared with Dad's own resume.
     warnings: list[str] = field(default_factory=list)
+    is_own_look: bool = True
+
+
+@dataclass(frozen=True)
+class Step:
+    """What one change does to the file from before."""
+
+    changes: list[ResumeChange]
+    unused: list[str]  # New words that have no place in Dad's own file.
 
 
 @dataclass(frozen=True)
@@ -83,7 +92,8 @@ class Documents:
         written, problem = self._write(job, checked)
         if problem:
             warnings.append(problem)
-        return MadeResume(written.data, written.state, self._changes(job, written), warnings)
+        changes = self._changes(job, written)
+        return MadeResume(written.data, written.state, changes, warnings, written.is_own_look)
 
     def _changes(self, job: JobRecord, written: _Written) -> list[ResumeChange]:
         state = written.state
@@ -92,14 +102,24 @@ class Documents:
         has_own_file = self._layouts.has_word_file()
         return changes if written.is_own_look or not has_own_file else [OTHER_LOOK, *changes]
 
-    def difference(
-        self, job: JobRecord, before: ResumeState, after: MadeResume
-    ) -> list[ResumeChange]:
-        """What one change in a chat did to the file."""
+    def step(
+        self, job: JobRecord, before: ResumeState, wanted: ResumeState, after: MadeResume
+    ) -> Step:
+        """What one change in a chat did to the file. No change at all if the look would go."""
         old, _ = self._write(job, before)
+        known_lines = {line.text for line in lines_of(before.resume)}
+        new_lines = [x.text for x in lines_of(wanted.resume) if x.text not in known_lines]
+        if old.is_own_look and not after.is_own_look:
+            return Step([], new_lines)
+        there = {line.text for line in lines_of(after.state.resume)}
+        unused = [text for text in new_lines if text not in there]
+        skills = set(wanted.resume.skill_ids) - set(after.state.resume.skill_ids)
+        unused += [item.text for item in wanted.additions if item.id in skills]
         new = [item for item in after.state.additions if item not in before.additions]
         known = with_additions(job.profile, [*before.additions, *new])
-        return resume_changes(old.data, after.data, known, after.state.resume, after.state.reasons)
+        reasons = after.state.reasons
+        changes = resume_changes(old.data, after.data, known, after.state.resume, reasons)
+        return Step(changes, unused)
 
     def edits(self, job: JobRecord, file: bytes) -> list[ResumeChange]:
         """What Dad has changed in the newest file himself."""

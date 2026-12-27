@@ -13,7 +13,7 @@ import sqlite3
 import subprocess
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
@@ -88,6 +88,15 @@ class NewVersion:
     file_name: str
     was_edited: bool  # Dad had changed the file before in Word himself. It is still there.
     put_back: bool  # Lines that an older version of Job Helper had left out are there again.
+    unused: list[str] = field(default_factory=list)  # New words without a place in Dad's file.
+
+
+class DoesNotFit(Exception):
+    """The file would stay as it is, or lose Dad's own look. Then nothing is saved."""
+
+    def __init__(self, words: list[str]) -> None:
+        super().__init__("does_not_fit")
+        self.words = words
 
 
 class SavedFile(BaseModel):
@@ -380,7 +389,9 @@ class Files:
             _still_newest(job.resume_version, based_on)
             before = self.complete_state(job)
             made = self._documents.resume(job, state)
-            changes = self._documents.difference(job, before, made)
+            step = self._documents.step(job, before, state, made)
+            if not step.changes:
+                raise DoesNotFit(step.unused)
             put_back = is_older(job) and before != job.state
             if is_older(job):  # So that "Undo" goes back to a complete resume.
                 whole = self._documents.resume(job, before)
@@ -388,7 +399,8 @@ class Files:
                     save_resume(
                         connection, job.id, whole.state, whole.changes, "asked", self._now()
                     )
-            return self._add_resume(job, made, made_by, changes, put_back)
+            new = self._add_resume(job, made, made_by, step.changes, put_back)
+            return replace(new, unused=step.unused)
 
     def put_everything_back(self, job_id: int) -> NewVersion:
         """Every line of Dad's own resume is there again. The better wording stays."""
@@ -453,7 +465,7 @@ class Files:
             if kind == "cover_letter":
                 return self._add_letter(job, before.letter(), "undo", before.shows)
             made = self._documents.resume(job, before.resume())
-            changes = self._documents.difference(job, job.state, made)
+            changes = self._documents.step(job, job.state, before.resume(), made).changes
             return self._add_resume(job, made, "undo", changes, same_as=before.shows)
 
     def _write_next(
