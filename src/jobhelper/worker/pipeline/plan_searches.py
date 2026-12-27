@@ -2,20 +2,71 @@
 
 from __future__ import annotations
 
-from jobhelper.shared.answers import PlannedSearch, SearchPlanAnswer
+from jobhelper.shared.answers import InstructionsAnswer, PlannedSearch, SearchPlanAnswer
 from jobhelper.shared.engines.base import EngineError
+from jobhelper.shared.logging import log_event
 from jobhelper.shared.models import BatchPayload, Preferences, PreferredLocation
 from jobhelper.worker.context import Context, LimitReachedError, raise_unless_recoverable
+from jobhelper.worker.pipeline.locations import countries_in
 from jobhelper.worker.pipeline.text import fold, fold_country
 
 MAX_SEARCHES = 15
+MOST_WANTED = 20  # Roles and places, as in ``Preferences``.
+FOR_THIS_SEARCH = "read_instructions"
 
 
 def batch_payload(context: Context) -> BatchPayload:
+    """What Dad asked for. The preferences are the ones that count for this search."""
     payload = context.request.parsed_payload()
     if not isinstance(payload, BatchPayload):
         raise TypeError("This stage only runs for a batch")
+    if payload.instructions and context.checkpoint.has(FOR_THIS_SEARCH):
+        payload.preferences = context.checkpoint.load(FOR_THIS_SEARCH, Preferences)
     return payload
+
+
+def changed_by(preferences: Preferences, answer: InstructionsAnswer) -> Preferences:
+    """Only what a search can use. A list that must not be empty keeps Dad's saved words."""
+    places = [PreferredLocation(country=p.country, cities=p.cities) for p in answer.locations]
+    changes = {
+        "target_roles": answer.target_roles[:MOST_WANTED] or preferences.target_roles,
+        "locations": places[:MOST_WANTED] or preferences.locations,
+        "work_types": answer.work_types,
+        "remote": answer.remote,
+        "avoid_companies": answer.avoid_companies,
+        "avoid_keywords": answer.avoid_keywords,
+        "must_have": answer.must_have,
+        "posted_within_days": min(max(answer.posted_within_days, 1), 365),
+    }
+    return preferences.model_copy(update=changes)
+
+
+async def read_instructions(context: Context) -> None:
+    """Dad's words for this search can name other places or roles than his saved preferences."""
+    payload = batch_payload(context)
+    if not payload.instructions or context.checkpoint.has(FOR_THIS_SEARCH):
+        return
+    preferences = payload.preferences
+    try:
+        answer = await context.ask(
+            FOR_THIS_SEARCH,
+            InstructionsAnswer,
+            instructions=payload.instructions,
+            preferences=preferences,
+        )
+        preferences = changed_by(preferences, answer)
+    except (EngineError, LimitReachedError) as error:
+        if isinstance(error, LimitReachedError):
+            context.limit_reached(error)
+        else:
+            raise_unless_recoverable(error)
+        # The countries can be found without AI. The later steps still read Dad's own words.
+        if named := sorted(countries_in(payload.instructions)):
+            places = [PreferredLocation(country=name.title()) for name in named]
+            preferences = preferences.model_copy(update={"locations": places})
+        context.warn("I could not fully read your instructions. Check that the jobs fit them.")
+    log_event("instructions_read", places=len(preferences.locations))
+    context.checkpoint.save(FOR_THIS_SEARCH, Preferences, preferences)
 
 
 def _cities(location: PreferredLocation) -> list[str | None]:
@@ -61,12 +112,14 @@ def tidy_searches(found: list[PlannedSearch], preferences: Preferences) -> list[
 
 
 async def plan_searches(context: Context) -> None:
+    await read_instructions(context)
     payload = batch_payload(context)
     searches: list[PlannedSearch] = []
     try:
         answer = await context.ask(
             "plan_searches",
             SearchPlanAnswer,
+            instructions=payload.instructions,
             profile=payload.profile,
             preferences=payload.preferences,
         )

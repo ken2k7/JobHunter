@@ -54,6 +54,7 @@ def make_context(
     employers: list[Any] | None = None,
     known_jobs: list[Any] | None = None,
     config: dict[str, Any] | None = None,
+    instructions: str = "",
 ) -> Context:
     payload = BatchPayload.model_validate(
         {
@@ -61,6 +62,7 @@ def make_context(
             "preferences": {**load("preferences"), **(preferences or {})},
             "employers": load("employers") if employers is None else employers,
             "known_jobs": known_jobs or [],
+            "instructions": instructions,
         }
     )
     request = build_request(REQUEST_ID, "batch", payload, None, NOW)

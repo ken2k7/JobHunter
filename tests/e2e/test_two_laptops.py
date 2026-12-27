@@ -53,7 +53,9 @@ def test_a_search_goes_to_the_other_laptop_and_back() -> None:
             headers = {"Authorization": f"Bearer {token}"}
             with httpx.Client(base_url=origin, headers=headers, timeout=20) as api:
                 assert api.get("/api/session").json()["mode"] == "dad"
-                assert api.post("/api/batches").is_success  # The other laptop is still off.
+                assert api.post(
+                    "/api/batches", json={}
+                ).is_success  # The other laptop is still off.
                 assert api.get("/api/jobs").json()["matching"] == 0
                 with running_worker(root / "worker", exchange):
                     until(

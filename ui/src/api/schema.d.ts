@@ -942,6 +942,8 @@ export interface components {
             day_number: number;
             /** Id */
             id: number;
+            /** Instructions */
+            instructions: string;
             /** Job Count */
             job_count: number;
             /** Local Date */
@@ -1624,6 +1626,17 @@ export interface components {
              */
             text?: string;
         };
+        /**
+         * NewSearch
+         * @description What Dad wants from this search only, in his own words.
+         */
+        NewSearch: {
+            /**
+             * Instructions
+             * @default
+             */
+            instructions?: string;
+        };
         /** NewStatus */
         NewStatus: {
             /**
@@ -2178,7 +2191,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSearch"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

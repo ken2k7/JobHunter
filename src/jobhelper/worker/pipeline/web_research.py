@@ -88,6 +88,7 @@ async def web_research(context: Context) -> None:
                 allow_web=True,
                 brief=brief,
                 known_urls=list(known)[:KNOWN_URLS],
+                instructions=payload.instructions,
                 profile_summary=summary,
                 preferences=payload.preferences,
             )

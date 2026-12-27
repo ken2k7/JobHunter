@@ -74,7 +74,8 @@ function CancelSearch({ request }: { request: Request }) {
   );
 }
 
-export function SearchPanel({ request }: { request: Request }) {
+export function SearchPanel({ batch }: { batch: Batch }) {
+  const { request, instructions } = batch;
   const session = useSession().data;
   const waiting = request.state === "queued";
   const text = waiting
@@ -89,6 +90,7 @@ export function SearchPanel({ request }: { request: Request }) {
       </div>
       {/* Only the message is read aloud, so it speaks once for each step and not every minute. */}
       <p role="status">{text}</p>
+      {instructions && <p className="muted own-words">{copy.search.asked(instructions)}</p>}
       {!waiting && (
         <>
           {step !== null && steps !== null && (

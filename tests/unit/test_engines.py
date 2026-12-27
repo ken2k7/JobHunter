@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PERSON = ROOT / "fixtures" / "sample_person"
 PROMPTS = {
     "extract_profile",
+    "read_instructions",
     "plan_searches",
     "employer_list",
     "web_research",
@@ -61,11 +62,13 @@ def prompt_for(task: str) -> str:
     sentences = [{"sentence_id": "a", "text": "Led a team", "source_ids": ["E1B1"]}]
     data: dict[str, dict[str, Any]] = {
         "extract_profile": {"resume_text": "Supervised a team"},
-        "plan_searches": {"profile": profile, "preferences": preferences},
+        "read_instructions": {"instructions": "In Germany", "preferences": preferences},
+        "plan_searches": {"profile": profile, "preferences": preferences, "instructions": ""},
         "employer_list": {"profile": profile, "preferences": preferences, "known_employers": []},
         "web_research": {
             "brief": "local employers",
             "known_urls": [],
+            "instructions": "",
             "profile_summary": {},
             "preferences": preferences,
         },
@@ -73,6 +76,7 @@ def prompt_for(task: str) -> str:
             "profile": profile,
             "preferences": preferences,
             "postings": [posting(), posting("Phantom Shipping", "Logistics Supervisor")],
+            "instructions": "",
         },
         "company_brief": {"posting": posting()},
         "tailor_resume": {"profile": profile, "posting": posting(), "fit": {}},
@@ -84,6 +88,7 @@ def prompt_for(task: str) -> str:
 
 ANSWERS: dict[str, Any] = {
     "extract_profile": answers.ProfileAnswer,
+    "read_instructions": answers.InstructionsAnswer,
     "plan_searches": answers.SearchPlanAnswer,
     "employer_list": answers.EmployerListAnswer,
     "web_research": answers.WebResearchAnswer,

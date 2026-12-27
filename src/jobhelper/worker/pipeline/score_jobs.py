@@ -115,6 +115,7 @@ async def _score_all(context: Context, items: list[CleanJob]) -> dict[str, JobSc
             answer = await context.ask(
                 "score_jobs",
                 ScoreAnswer,
+                instructions=payload.instructions,
                 profile=payload.profile,
                 preferences=payload.preferences,
                 postings=[posting_data(item.job) for item in group],
@@ -162,6 +163,8 @@ def choose(
         unverified = job.verification is None or job.verification.state != "confirmed_open"
         if score.asks_for_payment or asks_for_payment(job.description_text):
             reason = "payment"
+        elif score.against_instructions:
+            reason = "against_instructions"
         elif label is None:
             missing = score.missing_required_qualification
             reason = "missing_requirement" if missing else "weak_match"

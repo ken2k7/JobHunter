@@ -37,7 +37,7 @@ from jobhelper.shared.privacy import find_contact_details
 
 Outcome = Literal["running", "ready", "few", "none", "partial", "failed", "cancelled"]
 # Reasons that are about the job itself, and not for example a repeat of another one.
-WEAK = ("weak_match", "missing_requirement", "unverified")
+WEAK = ("weak_match", "missing_requirement", "unverified", "against_instructions")
 
 
 class BatchInfo(BaseModel):
@@ -45,6 +45,7 @@ class BatchInfo(BaseModel):
     local_date: str
     day_number: int
     created_at: str
+    instructions: str  # Dad's own words for this search. Mostly empty.
     outcome: Outcome
     job_count: int  # Jobs that this search added.
     websites_failed: bool
@@ -132,7 +133,7 @@ class Batches:
         self._clock = clock
         requests.importers["batch"] = self._import
         requests.when_finished["batch"] = self._finished
-        requests.restarts["batch"] = self.start
+        requests.restarts["batch"] = self._start_again
 
     # --- Reading --------------------------------------------------------------------------
 
@@ -177,7 +178,15 @@ class Batches:
 
     # --- Starting -------------------------------------------------------------------------
 
-    def start(self) -> RequestInfo:
+    def _start_again(self, request_id: str) -> RequestInfo:
+        with self._db.reading() as connection:
+            row = connection.execute(
+                "SELECT instructions FROM batches WHERE request_id = ?", (request_id,)
+            ).fetchone()
+        return self.start(row["instructions"])
+
+    def start(self, instructions: str = "") -> RequestInfo:
+        """``instructions`` are for this search only and change no saved preference."""
         profile = self._profiles.info().approved
         if profile is None:
             raise ApiError("no_approved_profile", "Please approve your profile first.", status=409)
@@ -188,14 +197,15 @@ class Batches:
             today = now.astimezone().date().isoformat()
             connection.execute(
                 "INSERT INTO batches (request_id, local_date, day_number, profile_id, "
-                "preferences_json, created_at) "
+                "preferences_json, instructions, created_at) "
                 "SELECT ?, ?, (SELECT COALESCE(MAX(day_number), 0) + 1 FROM batches "
-                "WHERE local_date = ?), id, ?, ? FROM profiles WHERE version = ?",
+                "WHERE local_date = ?), id, ?, ?, ? FROM profiles WHERE version = ?",
                 (
                     request_id,
                     today,
                     today,
                     preferences.model_dump_json(),
+                    instructions,
                     utc_text(now),
                     profile.version,
                 ),
@@ -206,6 +216,7 @@ class Batches:
             preferences=preferences,
             employers=[employer for employer in self._employers.all() if employer.enabled],
             known_jobs=self._known_jobs(),
+            instructions=instructions,
         )
         return self._requests.start("batch", payload, save_batch)
 
@@ -269,6 +280,7 @@ def _infos(connection: sqlite3.Connection, rows: list[sqlite3.Row]) -> list[Batc
                 local_date=row["local_date"],
                 day_number=row["day_number"],
                 created_at=row["created_at"],
+                instructions=row["instructions"],
                 outcome=_outcome(request, summary, jobs, _wanted(row)),
                 job_count=jobs,
                 websites_failed=bool(summary.failed_sources),

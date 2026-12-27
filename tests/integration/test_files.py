@@ -553,6 +553,8 @@ def test_an_uncertain_job_says_so_once(app: AppUnderTest) -> None:
 
 
 def test_the_batch_summary_lists_every_job(app: AppUnderTest) -> None:
+    with app.state.db.writing() as connection:
+        connection.execute("UPDATE batches SET instructions = 'Only day shifts'")
     make(app)
     summary = folder(app, "Batch summary.docx")
     lines = paragraphs(summary)
@@ -560,6 +562,7 @@ def test_the_batch_summary_lists_every_job(app: AppUnderTest) -> None:
     jobs = [text for style, text in lines if style == "Heading 2"]
     assert len(jobs) == 8
     assert jobs[0] == "1. Operations Supervisor"
+    assert ("Normal", "You asked for: Only day shifts") in lines
     text = "\n".join(text for _, text in lines)
     assert "Strong match. You have supervised a team of 18 across two shifts." in text
     assert "Be careful: the contact email does not belong to the company." in text

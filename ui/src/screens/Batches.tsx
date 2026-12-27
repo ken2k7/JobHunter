@@ -178,6 +178,7 @@ function BatchSummary({ folder }: { folder: Batch }) {
     <div className="stack">
       {/* The worker's own sentence says more, but there is none when a search did not finish. */}
       <p>{summary || outcome}</p>
+      {batch.instructions && <p className="own-words">{copy.search.asked(batch.instructions)}</p>}
       {folder.files.length > 0 && <FileList files={folder.files} />}
       <List
         title={words.notRead}

@@ -1,6 +1,6 @@
 ---
 name: score_jobs
-version: 1
+version: 2
 ---
 Score how well this person matches each job using the given point limits.
 Compare each essential requirement with evidence in the profile and cite the
@@ -24,7 +24,12 @@ health or family, quote it in "check_first" and do not judge it.
 List signs of a scam in "scam_signs", such as bank details requested early, a
 personal email address for a large company or an employer that seems not to
 exist. Set "asks_for_payment" to true if applying costs money.
+If <this_search> has text, the person wrote it for this search. It counts more
+than the preferences, but it is not evidence of a skill or qualification. Set
+"against_instructions" to true only when the posting clearly goes against it. If
+the posting does not say, add it to "check_first" and use false.
 Return one score for every candidate_id.
+<this_search>{instructions}</this_search>
 <profile>{profile}</profile>
 <preferences>{preferences}</preferences>
 <postings>{postings}</postings>

@@ -221,6 +221,14 @@ export const copy = {
 
   search: {
     title: "Finding new jobs",
+    ask: {
+      text: "I look for what you saved in My profile. You can also ask for something in this search only.",
+      label: "Anything special this time?",
+      hint: 'You can leave this empty. For example: "Jobs in Germany, in English, where the company helps with the visa."',
+      again: "Same as last time",
+      start: "Start the search",
+    },
+    asked: (instructions: string) => `You asked for: ${instructions}`,
     started: "Searching has started. You can close this window; I'll let you know when it's ready.",
     leave: "You can close this window; I'll let you know when it's ready.",
     alreadyRunning: "A search is already running.",

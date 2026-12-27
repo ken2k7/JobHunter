@@ -64,6 +64,11 @@ def add_job(db: sqlite3.Connection, **changes: object) -> int:
 
 @pytest.fixture
 def db_with_batch(db: sqlite3.Connection) -> sqlite3.Connection:
+    add_batch(db)
+    return db
+
+
+def add_batch(db: sqlite3.Connection) -> None:
     db.execute(
         "INSERT INTO profiles (version, data_json, state, created_at)"
         " VALUES (1, '{}', 'approved', ?)",
@@ -79,7 +84,6 @@ def db_with_batch(db: sqlite3.Connection) -> sqlite3.Connection:
         " created_at) VALUES (?, '2026-12-24', 1, 1, '{}', ?)",
         (REQUEST, NOW),
     )
-    return db
 
 
 def test_new_database_has_settings_tables_and_statuses(db: sqlite3.Connection) -> None:
@@ -103,7 +107,8 @@ def test_new_database_has_settings_tables_and_statuses(db: sqlite3.Connection) -
 def test_opening_again_changes_nothing(tmp_path: Path) -> None:
     for _ in range(2):
         connection = open_database(tmp_path / "jobhelper.db", tmp_path / "Backups")
-        assert connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == 1
+        count = connection.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0]
+        assert count == len(load_migrations())
         connection.close()
     assert not (tmp_path / "Backups").exists()
 
@@ -171,19 +176,36 @@ def test_transaction_rolls_back_everything(db: sqlite3.Connection) -> None:
 
 
 def test_update_makes_a_backup_first(db: sqlite3.Connection, tmp_path: Path) -> None:
-    extra = Migration(2, "CREATE TABLE extra (id INTEGER PRIMARY KEY);\n")
-    assert migrate(db, tmp_path / "Backups", [*load_migrations(), extra]) == 2
-    [saved] = (tmp_path / "Backups").glob("before-update-0001-*.db")
+    newest = len(load_migrations())
+    extra = Migration(newest + 1, "CREATE TABLE extra (id INTEGER PRIMARY KEY);\n")
+    assert migrate(db, tmp_path / "Backups", [*load_migrations(), extra]) == newest + 1
+    [saved] = (tmp_path / "Backups").glob(f"before-update-{newest:04d}-*.db")
     copy = connect(saved)
-    assert schema_version(copy) == 1
+    assert schema_version(copy) == newest
     copy.close()
 
 
+def test_the_first_version_can_be_updated(tmp_path: Path) -> None:
+    """Dad installs a new version over the old one and keeps everything."""
+    path = tmp_path / "jobhelper.db"
+    old = connect(path)
+    migrate(old, tmp_path / "Backups", load_migrations()[:1])
+    add_batch(old)
+    old.close()
+    updated = open_database(path, tmp_path / "Backups")
+    assert schema_version(updated) == len(load_migrations())
+    assert updated.execute("SELECT instructions FROM batches").fetchone()[0] == ""
+    updated.close()
+
+
 def test_failed_update_leaves_the_old_version(db: sqlite3.Connection, tmp_path: Path) -> None:
-    broken = Migration(2, "CREATE TABLE extra (id INTEGER);\nINSERT INTO missing VALUES (1);\n")
+    newest = len(load_migrations())
+    broken = Migration(
+        newest + 1, "CREATE TABLE extra (id INTEGER);\nINSERT INTO missing VALUES (1);\n"
+    )
     with pytest.raises(sqlite3.OperationalError):
         migrate(db, tmp_path / "Backups", [*load_migrations(), broken])
-    assert schema_version(db) == 1
+    assert schema_version(db) == newest
     assert db.execute("SELECT 1 FROM sqlite_master WHERE name = 'extra'").fetchone() is None
 
 

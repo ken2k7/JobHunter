@@ -11,7 +11,8 @@ export type Batch = Schema["BatchInfo"];
 export function useStartSearch() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api("post", "/api/batches"),
+    /** ``instructions`` are for this search only. */
+    mutationFn: (instructions: string) => api("post", "/api/batches", { body: { instructions } }),
     onSuccess: (batches) => {
       client.setQueryData(keys.batches, batches);
     },

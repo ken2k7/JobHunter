@@ -4,13 +4,13 @@ import { Outlet, useMatch } from "react-router";
 
 import { useBatches, useStatuses } from "../../app/data";
 import { useJobFilters, useJobs } from "../../app/jobs";
-import { useStartSearch } from "../../app/search";
 import { Button } from "../../components/Button";
 import { ExcelNotes } from "../../components/ExcelNotes";
 import { FinishQuestion } from "../../components/FinishQuestion";
 import { ErrorBanner } from "../../components/Messages";
 import { Page } from "../../components/Page";
-import { SearchPanel, SearchProblem, SearchResult } from "../../components/Search";
+import { SearchPanel, SearchResult } from "../../components/Search";
+import { StartSearch } from "../../components/StartSearch";
 import { ToastProvider } from "../../components/Toast";
 import { copy } from "../../copy";
 import { JobFilters, StatusCounts } from "./JobFilters";
@@ -112,7 +112,7 @@ function Panels({ children }: { children: ReactNode }) {
 
 export function Jobs() {
   const batches = useBatches();
-  const start = useStartSearch();
+  const [asking, setAsking] = useState(false);
   const newest = batches.data?.batches[0];
   const running = newest?.outcome === "running";
   const [sawRunning, setSawRunning] = useState(false);
@@ -127,18 +127,22 @@ export function Jobs() {
           <Button
             kind="primary"
             icon={<Search size="1.25em" aria-hidden="true" />}
-            busy={start.isPending}
             unavailable={running}
             title={running ? copy.search.alreadyRunning : undefined}
             onClick={() => {
-              start.mutate();
+              setAsking(true);
             }}
           >
             {copy.jobs.find}
           </Button>
         }
       >
-        {start.error && <SearchProblem error={start.error} />}
+        <StartSearch
+          open={asking}
+          onClose={() => {
+            setAsking(false);
+          }}
+        />
         <ExcelNotes />
         {batches.error && (
           <ErrorBanner
@@ -148,7 +152,7 @@ export function Jobs() {
             }}
           />
         )}
-        {newest && running && <SearchPanel request={newest.request} />}
+        {newest && running && <SearchPanel batch={newest} />}
         {newest && !running && newest.id > (batches.data?.seen_batch ?? 0) && (
           <SearchResult key={newest.id} batch={newest} announce={sawRunning} />
         )}

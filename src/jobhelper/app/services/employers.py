@@ -108,7 +108,7 @@ class Employers:
         self._events = events
         self._clock = clock
         requests.importers["employer_list"] = self._import
-        requests.restarts["employer_list"] = self._ask
+        requests.restarts["employer_list"] = lambda _: self._ask()
 
     def all(self) -> list[Employer]:
         with self._db.reading() as connection:

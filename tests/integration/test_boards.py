@@ -10,10 +10,12 @@ import pandas as pd
 import pytest
 
 from jobhelper.shared.answers import PlannedSearch
-from jobhelper.shared.engines.mock import MockEngine
+from jobhelper.shared.engines.base import AIResult, AITask, CancelToken
+from jobhelper.shared.engines.mock import MockEngine, read_tag
 from jobhelper.shared.models import Preferences
 from jobhelper.worker.context import Context
-from jobhelper.worker.pipeline.plan_searches import plan_searches, tidy_searches
+from jobhelper.worker.pipeline.clean_results import mismatch
+from jobhelper.worker.pipeline.plan_searches import batch_payload, plan_searches, tidy_searches
 from jobhelper.worker.pipeline.search_boards import SourceResults, search_boards
 from jobhelper.worker.services import Services
 from jobhelper.worker.sources.boards import (
@@ -53,6 +55,74 @@ async def test_simple_searches_are_used_when_the_ai_answer_is_invalid(tmp_path: 
     await plan_searches(context)
     titles = [(s.title, s.city) for s in saved_searches(context)]
     assert titles == [("Operations Supervisor", "Doha"), ("Warehouse Manager", "Doha")]
+
+
+# --- Instructions for one search ---
+
+GERMANY = "Jobs in Germany please, where the company helps with the visa."
+
+
+class ListeningEngine(MockEngine):
+    """Understands ``GERMANY``, and plans searches in two countries."""
+
+    def __init__(self, **answer: Any) -> None:
+        super().__init__()
+        self.answer = answer
+        self.prompts: dict[str, str] = {}
+
+    async def run(self, task: AITask, cancel: CancelToken) -> AIResult:
+        self.prompts[task.name] = task.prompt
+        result = await super().run(task, cancel)
+        if task.name == "read_instructions":
+            return AIResult(data={**result.data, **self.answer})
+        if task.name == "plan_searches":
+            places = [("Hamburg", "Germany"), ("Doha", "Qatar")]
+            found = [search("Lagerleiter", *place).model_dump() for place in places]
+            return AIResult(data={"searches": found})
+        return result
+
+
+async def test_instructions_change_the_places_of_this_search(tmp_path: Path) -> None:
+    engine = ListeningEngine(
+        locations=[{"country": "Germany", "cities": []}],
+        must_have=["visa support"],
+        posted_within_days=0,
+    )
+    context = make_context(tmp_path, engine=engine, instructions=GERMANY)
+    await plan_searches(context)
+    assert [(s.city, s.country) for s in saved_searches(context)] == [("Hamburg", "Germany")]
+    # Every later step uses the same preferences. What Dad did not mention stays.
+    preferences = batch_payload(context).preferences
+    assert [place.country for place in preferences.locations] == ["Germany"]
+    assert (preferences.must_have, preferences.posted_within_days) == (["visa support"], 1)
+    assert preferences.target_roles == load("preferences")["target_roles"]
+    today = NOW.date()
+    german = candidate(location="München, Deutschland", posted_on="2026-12-24")
+    assert mismatch(german, preferences, today) is None
+    assert mismatch(candidate(location="Doha, Qatar"), preferences, today) == "location"
+    assert GERMANY in read_tag(engine.prompts["plan_searches"], "this_search")
+    assert context.checkpoint.state.warnings == []
+
+
+async def test_an_answer_without_places_or_roles_keeps_the_saved_ones(tmp_path: Path) -> None:
+    engine = ListeningEngine(locations=[], target_roles=[])
+    context = make_context(tmp_path, engine=engine, instructions="Only day shifts")
+    await plan_searches(context)
+    assert batch_payload(context).preferences == Preferences.model_validate(load("preferences"))
+
+
+async def test_a_named_country_is_found_without_the_ai(tmp_path: Path) -> None:
+    context = make_context(tmp_path, engine=MockEngine("invalid_output"), instructions=GERMANY)
+    await plan_searches(context)
+    assert {(s.city, s.country) for s in saved_searches(context)} == {(None, "Germany")}
+    [warning] = context.checkpoint.state.warnings
+    assert warning.startswith("I could not fully read your instructions.")
+
+
+async def test_without_instructions_the_ai_is_not_asked_about_them(tmp_path: Path) -> None:
+    engine = MockEngine()
+    await plan_searches(make_context(tmp_path, engine=engine))
+    assert engine.calls == ["plan_searches"]
 
 
 def test_repeats_and_other_places_are_removed() -> None:

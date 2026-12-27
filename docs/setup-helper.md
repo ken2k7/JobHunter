@@ -132,7 +132,7 @@ Follow [setup-dad.md](setup-dad.md) together with him.
 ## 6. The first real search
 
 1. In Job Helper, open **My profile > What I'm looking for > More choices**. Choose **Up to 5 jobs**.
-2. Press **Find new jobs**. The worker shows the request in less than a minute.
+2. Press **Find new jobs**, then **Start the search**. The worker shows the request in less than a minute.
 3. When it is finished, check each job together:
    - Does the link open the right job, and is it still open?
    - Is **every** line of the resume true? If one is not, stop and look at the profile first.

@@ -16,12 +16,31 @@ from jobhelper.shared.models import (
     SourceLink,
     TailoredResume,
     Text,
+    WorkType,
 )
 
 
 class ProfileAnswer(Contract):
     profile: Profile
     questions_for_review: list[str]
+
+
+class WantedPlace(Contract):
+    country: Text
+    cities: list[Text]
+
+
+class InstructionsAnswer(Contract):
+    """Dad's preferences as they count for one search."""
+
+    target_roles: list[Text]
+    locations: list[WantedPlace]
+    work_types: list[WorkType]
+    remote: Literal["any", "remote", "hybrid", "on_site"]
+    avoid_companies: list[Text]
+    avoid_keywords: list[Text]
+    must_have: list[Text]
+    posted_within_days: int
 
 
 class PlannedSearch(Contract):
@@ -80,6 +99,7 @@ class JobScore(Contract):
     check_first: list[Text]
     scam_signs: list[Text]
     asks_for_payment: bool
+    against_instructions: bool
 
 
 class ScoreAnswer(Contract):

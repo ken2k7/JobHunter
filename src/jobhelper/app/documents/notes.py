@@ -51,6 +51,7 @@ class SummaryJob:
 class SummaryFacts:
     title: str
     asked_at: datetime
+    instructions: str
     summary: str
     jobs: Sequence[SummaryJob]
     failed_sources: Sequence[SourceFailure]
@@ -175,6 +176,8 @@ def make_batch_summary(facts: SummaryFacts, now: datetime) -> bytes:
     asked = facts.asked_at.astimezone()
     page = _Page(facts.title)
     page.line(f"Search of {asked.day} {MONTHS[asked.month - 1]} {asked.year}")
+    if facts.instructions:
+        page.line(f"You asked for: {facts.instructions}")
     page.line(facts.summary)
     page.heading("Jobs")
     for job in facts.jobs:

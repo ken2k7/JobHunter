@@ -58,6 +58,7 @@ def points(total: int, **changes: Any) -> dict[str, Any]:
         "check_first": [],
         "scam_signs": [],
         "asks_for_payment": False,
+        "against_instructions": False,
         **changes,
     }
 
@@ -323,6 +324,15 @@ async def test_payment_drops_a_job_and_other_signs_come_first(tmp_path: Path) ->
     assert results.removed == {"payment": 2}
     assert results.jobs[0].fit.check_first == [FREE_MAIL_WARNING, STILL_OPEN, "Ask about shifts"]
     assert results.jobs[1].fit.check_first == ["Be careful: No such company", "Ask about pay"]
+
+
+async def test_a_job_that_goes_against_the_instructions_is_dropped(tmp_path: Path) -> None:
+    engine = ScoringEngine({"a": points(90, against_instructions=True), "b": points(70)})
+    context = prepare(tmp_path, engine, [job("a"), job("b")], instructions="No night shifts")
+    await score_jobs(context)
+    results = context.checkpoint.load("score_jobs", ScoredResults)
+    assert (names(results), results.removed) == (["b"], {"against_instructions": 1})
+    assert "<this_search>No night shifts</this_search>" in engine.tasks[0].prompt
 
 
 # --- Company notes ---

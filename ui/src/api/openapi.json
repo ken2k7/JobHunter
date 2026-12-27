@@ -187,6 +187,10 @@
             "title": "Id",
             "type": "integer"
           },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
           "job_count": {
             "title": "Job Count",
             "type": "integer"
@@ -221,6 +225,7 @@
           "local_date",
           "day_number",
           "created_at",
+          "instructions",
           "outcome",
           "job_count",
           "websites_failed",
@@ -2150,6 +2155,20 @@
         "title": "NewMessage",
         "type": "object"
       },
+      "NewSearch": {
+        "additionalProperties": false,
+        "description": "What Dad wants from this search only, in his own words.",
+        "properties": {
+          "instructions": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Instructions",
+            "type": "string"
+          }
+        },
+        "title": "NewSearch",
+        "type": "object"
+      },
       "NewStatus": {
         "additionalProperties": false,
         "properties": {
@@ -3458,6 +3477,16 @@
       },
       "post": {
         "operationId": "start_batch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSearch"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

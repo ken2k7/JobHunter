@@ -41,7 +41,7 @@ function tree(resumeExists = true): Schema["FileTree"] {
 }
 
 const details: Schema["BatchDetails"] = {
-  batch: { ...batch, id: 2, outcome: "few", job_count: 1 },
+  batch: { ...batch, id: 2, outcome: "few", job_count: 1, instructions: "Only day shifts" },
   jobs: [
     {
       id: 1,
@@ -66,6 +66,7 @@ test("the newest batch opens with its summary", async () => {
   openApp("/batches", { "GET /api/files/tree": tree(), "GET /api/batches/2": details });
   const page = within(await screen.findByRole("region", { name: "2026-12-26 Batch 01" }));
   expect(await page.findByText(details.summary)).toBeTruthy();
+  expect(page.getByText(copy.search.asked("Only day shifts"))).toBeTruthy();
   expect(page.getByText("Indeed: The website did not answer")).toBeTruthy();
   expect(page.getByText(details.warnings[0] ?? "")).toBeTruthy();
   expect(page.getByText(words.searches(1))).toBeTruthy();

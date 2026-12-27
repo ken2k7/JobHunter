@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any, Literal, get_args
 
+from jobhelper.shared.answers import InstructionsAnswer
 from jobhelper.shared.engines.base import (
     AIResult,
     AITask,
@@ -69,6 +70,7 @@ class MockEngine:
         )
         self.calls: list[str] = []
         self._composed: dict[str, Callable[[str], dict[str, Any]]] = {
+            "read_instructions": self._read_instructions,
             "score_jobs": self._score_jobs,
             "tailor_resume": self._tailor_resume,
             "verify_resume": self._verify_resume,
@@ -125,6 +127,12 @@ class MockEngine:
                 return answer
         default: dict[str, Any] = data["default"]
         return default
+
+    @staticmethod
+    def _read_instructions(prompt: str) -> dict[str, Any]:
+        """Dad's saved preferences, because the sample jobs only fit those."""
+        saved = read_json_tag(prompt, "preferences")
+        return {name: saved[name] for name in InstructionsAnswer.model_fields}
 
     def _score_jobs(self, prompt: str) -> dict[str, Any]:
         good_jobs = self._load("score_jobs")["kept_when_few_jobs"]

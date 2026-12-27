@@ -48,6 +48,7 @@ def score(
         "check_first": check_first or [],
         "scam_signs": scam or [],
         "asks_for_payment": payment,
+        "against_instructions": False,
     }
 
 

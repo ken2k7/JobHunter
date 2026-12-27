@@ -57,7 +57,7 @@ Job Helper asks one thing at a time. You can stop and go on later.
 | What are you looking for? | At least one job title and one country |
 | Companies | Press **Find companies for me**, and add companies that Dad knows |
 | AI chat | Paste the Gemini key, or press **Skip for now** |
-| Ready | Press **Find new jobs** |
+| Ready | Press **Find new jobs**, then **Start the search** |
 
 The profile is the most important step. Every resume is made from it. Something wrong here is wrong in
 every resume.
@@ -67,7 +67,7 @@ warning at 15 QAR and a stop at 20 QAR).
 
 ## 5. Show Dad the main things
 
-1. **Find new jobs** starts a search. The laptop can be closed. It takes one to two hours.
+1. **Find new jobs** starts a search. You can first write what you want from this search only. The laptop can be closed. It takes one to two hours.
 2. **Open** shows a job. **Open posting and apply** opens the website.
 3. **Copy resume file location**, then **Ctrl+V** in the website's window, adds the right resume.
 4. The status can be changed in the list or in the Excel file.

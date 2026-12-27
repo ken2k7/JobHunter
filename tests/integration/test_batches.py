@@ -95,7 +95,7 @@ def make(app: AppUnderTest, scenario: str = "success") -> Worker:
 
 
 def start(app: AppUnderTest) -> dict[str, Any]:
-    answer = app.client.post("/api/batches")
+    answer = app.client.post("/api/batches", json={})
     assert answer.status_code == 200, answer.text
     return newest(app)
 
@@ -265,7 +265,7 @@ def test_a_search_is_saved_completely_or_not_at_all(
         raise OSError("disk full")
 
     monkeypatch.setattr(AppExchange, "send", full)
-    answer = app.client.post("/api/batches")
+    answer = app.client.post("/api/batches", json={})
     assert answer.json()["error"]["code"] == "folder_not_writable"
     assert app.client.get("/api/batches").json()["batches"] == []
     assert rows(app, "SELECT * FROM requests") == []
@@ -279,7 +279,7 @@ def test_a_search_needs_a_profile_and_preferences(tmp_path: Path) -> None:
         app.connect_folder()
 
         def refused() -> str:
-            answer = app.client.post("/api/batches")
+            answer = app.client.post("/api/batches", json={})
             assert answer.status_code == 409
             return str(answer.json()["error"]["code"])
 
@@ -290,7 +290,7 @@ def test_a_search_needs_a_profile_and_preferences(tmp_path: Path) -> None:
         app.client.post("/api/profile/approve")
         assert refused() == "no_preferences"
         app.client.put("/api/preferences", json=PREFERENCES)
-        assert app.client.post("/api/batches").status_code == 200
+        assert app.client.post("/api/batches", json={}).status_code == 200
         assert refused() == "already_running"
         assert len(app.client.get("/api/batches").json()["batches"]) == 1
     set_private_details(None)
@@ -396,6 +396,39 @@ async def test_a_failed_search_can_be_started_again(app: AppUnderTest) -> None:
     ]
 
 
+def test_a_search_can_have_its_own_instructions(app: AppUnderTest) -> None:
+    text = "Jobs in Germany,\nin English"
+    [first] = app.client.post("/api/batches", json={"instructions": f" {text} "}).json()["batches"]
+    assert first["instructions"] == text
+    request_id = first["request"]["id"]
+    payload = sent_payload(app, request_id)
+    assert payload["instructions"] == text
+    # They are for this search only.
+    assert payload["preferences"] == app.client.get("/api/preferences").json()["preferences"]
+
+    app.client.post(f"/api/requests/{request_id}/cancel")
+    again = app.client.post(f"/api/requests/{request_id}/retry").json()
+    assert sent_payload(app, again["id"])["instructions"] == text
+    app.client.post(f"/api/requests/{again['id']}/cancel")
+    assert start(app)["instructions"] == ""
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        (f"Call me on {CONTACT['phone']}", "contact_details_found"),
+        ("x" * 1001, "invalid_input"),
+    ],
+)
+def test_instructions_that_cannot_be_sent_start_nothing(
+    app: AppUnderTest, text: str, code: str
+) -> None:
+    answer = app.client.post("/api/batches", json={"instructions": text})
+    assert (answer.status_code, answer.json()["error"]["code"]) == (422, code)
+    assert text not in answer.text
+    assert app.client.get("/api/batches").json()["batches"] == []
+
+
 def test_other_work_can_be_started_again_too(app: AppUnderTest) -> None:
     request = app.client.post("/api/employers/find").json()["request"]
     app.client.post(f"/api/requests/{request['id']}/cancel")
@@ -445,6 +478,7 @@ def test_the_notification_is_true(changes: dict[str, Any], text: str | None) -> 
     batch = {
         **{"id": 1, "local_date": "2026-12-26", "day_number": 1, "created_at": "x"},
         **{"job_count": 0, "websites_failed": False, "request": request},
+        "instructions": "",
     }
     assert announcement(BatchInfo.model_validate(batch | changes)) == text
 

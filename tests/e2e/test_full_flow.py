@@ -111,6 +111,9 @@ def ask(page: Page, question: str) -> None:
 def first_visit(page: Page, program: Program) -> None:
     set_up(page)
     press(page, "Find new jobs")  # 3
+    page.get_by_label("Anything special this time?").fill("Only day shifts, please")
+    check_page(page, "question before a search")
+    press(page, "Start the search")
     heading(page, "Jobs")
     expect(page.get_by_text("8 jobs", exact=True)).to_be_visible(timeout=90_000)  # 4
     expect(page.get_by_role("row")).to_have_count(9)

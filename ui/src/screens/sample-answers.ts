@@ -55,6 +55,7 @@ export const batch: Schema["BatchInfo"] = {
   local_date: "2026-12-25",
   day_number: 1,
   created_at: "2026-12-25T10:00:00Z",
+  instructions: "",
   outcome: "running",
   job_count: 0,
   websites_failed: false,

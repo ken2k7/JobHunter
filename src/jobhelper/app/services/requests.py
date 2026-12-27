@@ -119,8 +119,8 @@ class Requests:
         self.importers: dict[RequestType, Importer] = {}
         #: Called after a request ended by itself, when everything is saved.
         self.when_finished: dict[RequestType, Callable[[str], None]] = {}
-        #: Starts the same work again with today's profile and preferences.
-        self.restarts: dict[RequestType, Callable[[], RequestInfo]] = {}
+        #: Starts the work of this request again with today's profile and preferences.
+        self.restarts: dict[RequestType, Callable[[str], RequestInfo]] = {}
         self._problem_since: dict[str, datetime] = {}
         self._settled: set[str] = set()
 
@@ -214,7 +214,7 @@ class Requests:
             raise ApiError(
                 "text_not_confirmed", "Please read the text again before it is sent.", status=409
             )
-        return restart()
+        return restart(request_id)
 
     def _finish(
         self, request_id: str, state: RequestState, code: str | None = None, message: str = ""

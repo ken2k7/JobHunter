@@ -218,7 +218,14 @@ textarea.control {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  justify-self: stretch;
   gap: var(--space-3);
+}
+
+/* What Dad wrote, with his own line breaks. */
+.own-words {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 /* Windows contrast themes remove backgrounds, so state needs a border or an outline. */

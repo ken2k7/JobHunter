@@ -191,7 +191,7 @@ Both share one Python package. They are packaged as **separate installers**, so 
 
 ### 4.4 Life of a batch
 
-1. Dad presses **Find new jobs**.
+1. Dad presses **Find new jobs**. He can write what he wants from this search only, or leave it empty.
 2. The app checks that the profile is approved, preferences are complete and no batch is active.
 3. The app builds a request **without contact details**, runs the privacy guard, saves the batch row and writes the request to the exchange folder.
 4. Cloud sync carries it to the Helper's laptop.
@@ -969,6 +969,7 @@ The worker runs these stages in order. After each stage it writes a checkpoint, 
 - Output: 10–15 searches with role titles, alternative titles, location and board suitability.
 - Code removes duplicates and rejects searches outside Dad's locations.
 - If AI fails, build simple searches from `target_roles` × `locations`.
+- Dad can write instructions for one search. If he did, one AI call first turns them into the preferences for this search. Places that he names replace the saved ones. All later stages use the result, and planning, web research and scoring also read his own words. A job that clearly goes against them is dropped. They are not evidence for a resume.
 
 ### 11.2 Stage 2: job boards
 

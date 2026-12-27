@@ -1,5 +1,6 @@
 /** Starting, following and ending a search (SPEC.md Sections 17.4 and 17.8). */
 import { screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { Schema } from "../../api/client";
@@ -12,8 +13,14 @@ type Batch = Schema["BatchInfo"];
 
 const heading = (name: string) => screen.findByRole("heading", { level: 1, name });
 const button = (name: string) => screen.getByRole("button", { name });
-const running = (changes: Partial<Batch["request"]> = {}): Batch => ({
+/** The question before a search can stay empty. */
+const startSearch = async (user: UserEvent) => {
+  await user.click(await screen.findByRole("button", { name: copy.jobs.find }));
+  await user.click(button(copy.search.ask.start));
+};
+const running = (changes: Partial<Batch["request"]> = {}, instructions = ""): Batch => ({
   ...batch,
+  instructions,
   request: {
     ...batch.request,
     state: "running",
@@ -53,7 +60,8 @@ test("a search starts, shows its steps and says when jobs are ready", async () =
     },
   });
   await screen.findByText(copy.jobs.empty);
-  await user.click(button(copy.jobs.find));
+  await startSearch(user);
+  expect(server.sent("POST /api/batches")).toEqual([{ instructions: "" }]);
   const panel = await screen.findByRole("region", { name: copy.search.title });
   expect(within(panel).getByRole("status").textContent).toBe(copy.search.started);
   expect(button(copy.jobs.find).getAttribute("aria-disabled")).toBe("true");
@@ -78,6 +86,34 @@ test("a search starts, shows its steps and says when jobs are ready", async () =
     expect(screen.queryByText("8 new jobs are ready.")).toBeNull();
   });
   expect(server.sent("PUT /api/settings")).toEqual([{ seen_batch: 1 }]);
+});
+
+test("Dad can ask for something in one search only", async () => {
+  const text = "Jobs in Germany, in English";
+  let now: Batches = ended({ instructions: "Only day shifts" });
+  const { server, user } = openApp("/jobs", {
+    "GET /api/batches": () => now,
+    "POST /api/batches": () => (now = { batches: [running({}, text)], seen_batch: 1 }),
+  });
+  await user.click(await screen.findByRole("button", { name: copy.jobs.find }));
+  const field = screen.getByLabelText<HTMLTextAreaElement>(copy.search.ask.label);
+  expect(document.activeElement).toBe(field);
+  await user.click(await screen.findByRole("button", { name: copy.search.ask.again }));
+  expect(field.value).toBe("Only day shifts");
+  expect(screen.queryByRole("button", { name: copy.search.ask.again })).toBeNull();
+  await user.clear(field);
+  await user.type(field, text);
+  await expectAccessible();
+
+  // Closing starts nothing, and his words are still there afterwards.
+  await user.click(button(copy.cancel));
+  expect(server.sent("POST /api/batches")).toEqual([]);
+  await user.click(button(copy.jobs.find));
+  expect(screen.getByLabelText<HTMLTextAreaElement>(copy.search.ask.label).value).toBe(text);
+  await user.click(button(copy.search.ask.start));
+  await screen.findByText(copy.search.asked(text));
+  expect(server.sent("POST /api/batches")).toEqual([{ instructions: text }]);
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("only a new step is read aloud, not the minutes", async () => {
@@ -167,7 +203,7 @@ test.each([
     "GET /api/profile": { resume: null, draft: null, approved: null, questions: [], request: null },
     "GET /api/preferences": { preferences: null },
   });
-  await user.click(await screen.findByRole("button", { name: copy.jobs.find }));
+  await startSearch(user);
   await screen.findByText("Something is missing.");
   await user.click(button(name));
   expect(router.state.location.pathname).toBe(path);
@@ -193,7 +229,7 @@ test("the setup ends with the first search", async () => {
   });
   await screen.findByText(copy.setup.ready.text);
   await expectAccessible();
-  await user.click(button(copy.jobs.find));
+  await startSearch(user);
   await heading(copy.jobs.title);
   await screen.findByText(copy.search.started);
   expect(server.sent("PUT /api/settings")).toEqual([{ setup_complete: true }]);
@@ -204,7 +240,7 @@ test("the setup is not finished when the search can't start", async () => {
     ...lastStep,
     "POST /api/batches": [409, problem("not_connected", "Connect the shared folder first.")],
   });
-  await user.click(await screen.findByRole("button", { name: copy.jobs.find }));
+  await startSearch(user);
   await screen.findByText("Connect the shared folder first.");
   expect(button(copy.search.toSettings)).toBeTruthy();
   expect(server.sent("PUT /api/settings")).toEqual([]);

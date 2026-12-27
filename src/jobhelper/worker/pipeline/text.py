@@ -20,6 +20,25 @@ _COUNTRY_ALIASES = {
     "us": "united states",
     "usa": "united states",
     "united states of america": "united states",
+    # As the countries call themselves, because their own job pages do so.
+    "deutschland": "germany",
+    "osterreich": "austria",
+    "schweiz": "switzerland",
+    "suisse": "switzerland",
+    "nederland": "netherlands",
+    "the netherlands": "netherlands",
+    "holland": "netherlands",
+    "belgie": "belgium",
+    "belgique": "belgium",
+    "danmark": "denmark",
+    "sverige": "sweden",
+    "norge": "norway",
+    "suomi": "finland",
+    "polska": "poland",
+    "espana": "spain",
+    "italia": "italy",
+    "turkiye": "turkey",
+    "czechia": "czech republic",
 }
 # ISO 3166 codes, used by structured page data and by some career systems.
 _CODES = (

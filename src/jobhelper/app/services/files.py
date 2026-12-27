@@ -78,6 +78,7 @@ class _Batch:
     name: str
     folder_path: str | None
     asked_at: datetime
+    instructions: str
     summary: StoredSummary
 
 
@@ -643,6 +644,7 @@ def _read_batch(connection: sqlite3.Connection, batch_id: int) -> _Batch:
         name=batch_folder_name(date.fromisoformat(row["local_date"]), row["day_number"]),
         folder_path=row["folder_path"],
         asked_at=datetime.fromisoformat(row["created_at"]),
+        instructions=row["instructions"],
         summary=StoredSummary.model_validate_json(row["summary_json"]),
     )
 
@@ -681,6 +683,7 @@ def _summary_facts(connection: sqlite3.Connection, batch: _Batch) -> SummaryFact
     return SummaryFacts(
         title=batch.name,
         asked_at=batch.asked_at,
+        instructions=batch.instructions,
         summary=batch.summary.summary,
         jobs=[
             SummaryJob(

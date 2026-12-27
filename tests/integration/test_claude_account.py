@@ -253,7 +253,7 @@ def test_a_search_that_waits_for_a_new_sign_in(
 ) -> None:
     pretend_claude.sign_in()
     laptop.claude.look()
-    assert laptop.app.client.post("/api/batches").is_success
+    assert laptop.app.client.post("/api/batches", json={}).is_success
     laptop.wait_with("usage_exhausted")
     assert laptop.shown == ("connected", None), "that goes on by itself"
     laptop.wait_with("not_signed_in")

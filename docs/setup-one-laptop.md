@@ -38,7 +38,7 @@ irm https://claude.ai/install.ps1 | iex
 | Profile | **Read and correct every line**, then press **Approve profile** |
 | What are you looking for? | At least one job title and one country |
 | Companies | Press **Find companies for me**, and add companies that you know |
-| Ready | Press **Find new jobs** |
+| Ready | Press **Find new jobs**, then **Start the search** |
 
 For the first search, open **My profile > What I'm looking for > More choices** and choose **Up to 5
 jobs**. Check each link and each resume of it together. It also shows how much of the limit of Claude Pro

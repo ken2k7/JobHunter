@@ -4,13 +4,12 @@ import { useNavigate } from "react-router";
 
 import { api, type Schema } from "../../api/client";
 import { keys, useProfile, useSession, useSettings } from "../../app/data";
-import { useStartSearch } from "../../app/search";
 import { Button } from "../../components/Button";
 import { ChatKey } from "../../components/ChatKey";
 import { ConnectClaude } from "../../components/ConnectClaude";
 import { FolderChoice } from "../../components/FolderChoice";
 import { Banner, ErrorBanner } from "../../components/Messages";
-import { SearchProblem } from "../../components/Search";
+import { StartSearch } from "../../components/StartSearch";
 import { helperOf } from "../../app/helper";
 import { copy, type Helper } from "../../copy";
 import { resumeSteps } from "./resumeSteps";
@@ -116,7 +115,7 @@ function ChatStep() {
 function ReadyStep(props: { goTo: (step: StepId) => void; finish: () => void }) {
   const profile = useProfile();
   const session = useSession();
-  const search = useStartSearch();
+  const [asking, setAsking] = useState(false);
   const tour = useMutation({ mutationFn: () => api("post", "/api/look-around") });
   const { ready } = copy.setup;
   const isApproved = Boolean(profile.data?.approved);
@@ -139,16 +138,21 @@ function ReadyStep(props: { goTo: (step: StepId) => void; finish: () => void }) 
           {ready.noProfile}
         </Banner>
       )}
-      {search.error && <SearchProblem error={search.error} />}
+      <StartSearch
+        open={asking}
+        onClose={() => {
+          setAsking(false);
+        }}
+        onStarted={props.finish}
+      />
       {tour.error && <ErrorBanner error={tour.error} />}
       {tour.isSuccess && <Banner announce>{ready.tourOpened}</Banner>}
       <StepActions
         {...(isApproved
           ? {
               label: copy.jobs.find,
-              busy: search.isPending,
               onNext: () => {
-                search.mutate(undefined, { onSuccess: props.finish });
+                setAsking(true);
               },
             }
           : { label: ready.finish })}

@@ -581,3 +581,19 @@ pretend Claude server on the same computer gave the sample answers.
   Code on Windows and on a Mac: 31 questions, and every answer had the right form.
 - Not tested: a real sign-in, answers from the real Claude, real job websites, the limits of a Pro plan,
   and Windows 10 itself. Steps 41 and 42 of SPEC.md Section 22 wait for the first real search.
+
+## 2026-12-27: instructions for one search
+
+The Helper asked that Dad can say what he wants from a single search, such as jobs in Germany. SPEC.md
+only had saved preferences, which count for every search. This changes Sections 4.4, 9.5 and 11.1.
+
+- **Find new jobs** now first asks "Anything special this time?". The field can stay empty.
+- The words go through the same privacy check as everything else that is sent. They are saved with the
+  search, shown in **Batches and files**, and used again when a failed search is started again.
+- One extra AI question turns them into preferences for this search. Without it, the location check
+  would remove every job in a country that is not in Dad's saved list. If that question fails, the
+  countries that he names are still found.
+- Scoring says whether a posting clearly goes against the instructions. Code then drops the job. When a
+  posting does not say, the job stays and the point is listed under what to check first.
+- The step that writes resumes does not get the instructions, so a wish can never become a claim.
+- Two laptops need the same version, because an older worker does not know the new field.

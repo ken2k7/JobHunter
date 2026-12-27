@@ -32,7 +32,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -60,7 +61,8 @@
      "Ask how many people report to this job"
     ],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -85,7 +87,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -110,7 +113,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -137,7 +141,8 @@
      "The posting says: \"Applicants must hold a transferable work permit\""
     ],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -163,7 +168,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -190,7 +196,8 @@
      "The job is in the evening"
     ],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -216,7 +223,8 @@
     "scam_signs": [
      "The contact address does not belong to the company"
     ],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -240,7 +248,8 @@
     "scam_signs": [
      "The posting asks for a registration fee"
     ],
-    "asks_for_payment": true
+    "asks_for_payment": true,
+    "against_instructions": false
    }
   },
   {
@@ -264,7 +273,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -288,7 +298,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -319,7 +330,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -350,7 +362,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -374,7 +387,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -398,7 +412,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   },
   {
@@ -422,7 +437,8 @@
     ],
     "check_first": [],
     "scam_signs": [],
-    "asks_for_payment": false
+    "asks_for_payment": false,
+    "against_instructions": false
    }
   }
  ],
@@ -442,7 +458,8 @@
   ],
   "check_first": [],
   "scam_signs": [],
-  "asks_for_payment": false
+  "asks_for_payment": false,
+  "against_instructions": false
  },
  "kept_when_few_jobs": [
   "Example Logistics",

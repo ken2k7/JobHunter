@@ -221,6 +221,9 @@ class Employer(Contract):
 RequestType = Literal["profile", "employer_list", "batch"]
 
 
+MOST_INSTRUCTIONS = 1000  # Letters that Dad can write about one search.
+
+
 class KnownJob(Contract):
     fingerprint: Sha256
     canonical_url: WebUrl
@@ -243,6 +246,7 @@ class BatchPayload(Contract):
     preferences: Preferences
     employers: list[Employer]
     known_jobs: list[KnownJob]
+    instructions: Annotated[str, StringConstraints(max_length=MOST_INSTRUCTIONS)] = ""
 
 
 RequestPayload = ProfilePayload | EmployerListPayload | BatchPayload
