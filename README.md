@@ -50,6 +50,9 @@ Your jobs, resumes, notes, settings and your Claude sign-in stay as they are.
   a few minutes and opens again by itself.
 - **Version 0.10.0 does not have this button yet.** For this one time, close Job Helper, download it again
   with the link above, and open the file. Do not remove the old version first.
+- **After the update from 0.10.0:** open **My profile**, press **Use a new resume** and add your Word file
+  again. Then Job Helper also knows your projects. Jobs from before can get back what was left out: open
+  **Resume changes** and press **Put everything back**.
 - To see your version, open **Settings** and look at **About**.
 
 If something does not work, look at [this page](docs/troubleshooting.md).

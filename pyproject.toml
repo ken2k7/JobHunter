@@ -1,6 +1,6 @@
 [project]
 name = "jobhelper"
-version = "0.10.0"
+version = "0.11.0"
 description = "Finds open jobs, tailors resumes and tracks applications for one person."
 readme = "README.md"
 requires-python = ">=3.12,<3.16"

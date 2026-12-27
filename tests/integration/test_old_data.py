@@ -116,7 +116,7 @@ def test_older_jobs_can_do_everything_that_is_new(tmp_path: Path, version: str) 
         assert "Sam Rivera" in text_of(old, "cover_letter_path")
     # Only what was changed on purpose is different. Every older file is as Dad left it.
     different = lost(version, folders.database, folders.files_root)
-    now_new = ("resume_json", "changes_json", "updated_at")
+    now_new = ("resume_json", "changes_json", "letter_json", "updated_at")
     allowed = {f"jobs {job}: {name}" for job in (old, *others) for name in now_new}
     assert set(different) <= {"chats 1: updated_at", *allowed}
 

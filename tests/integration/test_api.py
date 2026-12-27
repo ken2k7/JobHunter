@@ -214,7 +214,7 @@ def test_no_other_file_can_be_read(app: AppUnderTest, path: str) -> None:
 
 def test_a_new_app_starts_with_setup_and_large_text(app: AppUnderTest) -> None:
     assert app.client.get("/api/session").json() == {
-        "version": "0.10.0",
+        "version": "0.11.0",
         "mode": "dad",
         "sample_data": False,
         "setup_step": "welcome",
