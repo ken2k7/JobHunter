@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from jobhelper.shared.logging import log_event
 from jobhelper.shared.models import CandidateJob, Contract, Verification
@@ -15,10 +15,12 @@ from jobhelper.worker.pipeline.clean_results import (
     CleanResults,
     fingerprint,
     group_repeats,
+    listings,
     mismatch,
     unknowns,
 )
 from jobhelper.worker.pipeline.plan_searches import batch_payload
+from jobhelper.worker.pipeline.search_boards import shown_by
 from jobhelper.worker.pipeline.urls import clean_url, is_job_board, url_key
 from jobhelper.worker.services import Services
 from jobhelper.worker.sources.ats.base import LISTED
@@ -33,6 +35,8 @@ PAGES_PER_JOB = 3
 class VerifiedResults(Contract):
     jobs: list[CleanJob]
     removed: dict[str, int]
+    # Jobs that could fit, but whose text nobody could read. Another round looks for their own page.
+    unread: list[CleanJob] = Field(default_factory=list)
 
 
 @dataclass
@@ -134,6 +138,21 @@ def _reason_to_drop(checked: _Checked, context: Context) -> str | None:
     return reason
 
 
+def _one_job(items: list[CleanJob]) -> CleanJob:
+    """The copy whose page is open, with everything that is known about who listed the job."""
+    best = min(items, key=lambda item: not is_open(item.job))
+    job = best.job
+    job.flags = list(
+        dict.fromkeys([*listings(flag for item in items for flag in item.job.flags), *job.flags])
+    )
+    boards = shown_by(job)
+    if job.verification and not is_open(job) and boards:
+        # It says something about the job, even when the program may not open its page.
+        shown = f"{' and '.join(boards)} showed this job in this search."
+        job.verification.evidence = f"{shown} {job.verification.evidence}"
+    return best
+
+
 async def verify_postings(context: Context) -> None:
     payload = batch_payload(context)
     wanted = payload.preferences.locations
@@ -150,6 +169,7 @@ async def verify_postings(context: Context) -> None:
         context.mark_incomplete("There wasn't enough time to check every job page.")
 
     removed: Counter[str] = Counter()
+    unread: list[CleanJob] = []
     kept: dict[int, CleanJob] = {}
     for checked in work:
         item = checked.item
@@ -157,6 +177,8 @@ async def verify_postings(context: Context) -> None:
         log_event("job_checked", state=checked.verdict.state, dropped=reason)
         if reason:
             removed[reason] += 1
+            if reason == "too_little_text" and item.job.company:
+                unread.append(item)
             continue
         item.job.verification = Verification(
             state=checked.verdict.state,
@@ -173,20 +195,18 @@ async def verify_postings(context: Context) -> None:
     result: list[CleanJob] = []
     for group in group_repeats([item.job for item in kept.values()], wanted):
         items = [kept[id(job)] for job in group]
-        items.sort(key=lambda i: i.job.verification is None or not _is_open(i.job))
         removed["duplicate"] += len(items) - 1
         if any(item.fingerprint in known for item in items):
             removed["known"] += 1
         else:
-            result.append(items[0])
+            result.append(_one_job(items))
     order = {id(item): number for number, item in enumerate(found.jobs)}
     result.sort(key=lambda item: order[id(item)])
     counts = {reason: number for reason, number in sorted(removed.items()) if number}
-    context.checkpoint.save(
-        "verify_postings", VerifiedResults, VerifiedResults(jobs=result, removed=counts)
-    )
-    context.count(open=sum(_is_open(item.job) for item in result))
+    results = VerifiedResults(jobs=result, removed=counts, unread=unread)
+    context.checkpoint.save("verify_postings", VerifiedResults, results)
+    context.count(open=sum(is_open(item.job) for item in result))
 
 
-def _is_open(job: CandidateJob) -> bool:
+def is_open(job: CandidateJob) -> bool:
     return job.verification is not None and job.verification.state == "confirmed_open"

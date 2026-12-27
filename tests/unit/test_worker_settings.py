@@ -55,9 +55,20 @@ def test_a_value_that_toml_does_not_know_is_refused() -> None:
         to_toml({"x": None})
 
 
+def test_new_limits_reach_a_file_that_never_chose_its_own(tmp_path: Path) -> None:
+    """What version 0.10.0 wrote. Its limits were 60 calls and 90 minutes."""
+    file = tmp_path / "config.toml"
+    file.write_text('exchange_folder = "x"\n[engine]\nname = "claude"\n', encoding="utf-8")
+    config = load_worker_config(file)
+    assert (config.limits.ai_calls, config.limits.batch_minutes) == (180, 180)
+    file.write_text("[limits]\nai_calls = 40\n", encoding="utf-8")
+    config = load_worker_config(file)
+    assert (config.limits.ai_calls, config.limits.batch_minutes) == (40, 180), "his own choice"
+
+
 def test_only_changed_values_are_written(tmp_path: Path) -> None:
     file = tmp_path / "worker" / "config.toml"
-    save_settings(file, {"boards": {"bayt": False, "indeed": True}, "limits": {"ai_calls": 60}})
+    save_settings(file, {"boards": {"bayt": False, "indeed": True}, "limits": {"ai_calls": 180}})
     assert tomllib.loads(file.read_text()) == {"boards": {"bayt": False}}
     save_settings(file, {"engine": {"name": "codex"}, "limits": {"batch_minutes": 45}})
     config = load_worker_config(file)

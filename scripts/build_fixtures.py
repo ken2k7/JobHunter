@@ -455,17 +455,18 @@ POSTINGS: list[Posting] = [
         "p19",
         company="Hazy Harbour Services",
         title="Yard Coordinator",
-        host="linkedin.example.com",
-        path="/jobs/view/900119",
-        source="linkedin",
-        style="wall",
+        host="hazy-harbour.example.com",
+        path="/jobs/yard-coordinator",
+        source="web_research",
+        style="no_apply",
         posted_days_ago=13,
         expected_state="unverified",
         expected_outcome="dropped:unverified_and_not_strong",
         kinds=["unclear"],
         about=(
             "Hazy Harbour Services stores containers near the fictional port. The Yard "
-            "Coordinator tells drivers where to place each container."
+            "Coordinator tells drivers where to place each container and keeps the lanes free. "
+            "The yard works in two shifts, from early morning until late in the evening."
         ),
         duties=["Direct trucks in the yard", "Record container positions", "Answer the radio"],
         needs=["Yard or port experience", "Knowledge of container numbers", "Able to work outside"],

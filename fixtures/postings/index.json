@@ -406,7 +406,7 @@
     "id": "p19",
     "company": "Hazy Harbour Services",
     "title": "Yard Coordinator",
-    "source": "linkedin",
+    "source": "web_research",
     "city": "Doha",
     "country": "Qatar",
     "employment_type": "full_time",
@@ -418,9 +418,9 @@
     "kinds": [
       "unclear"
     ],
-    "url": "https://linkedin.example.com/jobs/view/900119",
+    "url": "https://hazy-harbour.example.com/jobs/yard-coordinator",
     "page": "pages/p19.html",
-    "description_text": "Hazy Harbour Services stores containers near the fictional port. The Yard Coordinator tells drivers where to place each container.\n\nWhat you will do\n- Direct trucks in the yard\n- Record container positions\n- Answer the radio\n\nWhat you need\n- Yard or port experience\n- Knowledge of container numbers\n- Able to work outside\n\nHow to apply\nUse the Apply now button on this page.",
+    "description_text": "Hazy Harbour Services stores containers near the fictional port. The Yard Coordinator tells drivers where to place each container and keeps the lanes free. The yard works in two shifts, from early morning until late in the evening.\n\nWhat you will do\n- Direct trucks in the yard\n- Record container positions\n- Answer the radio\n\nWhat you need\n- Yard or port experience\n- Knowledge of container numbers\n- Able to work outside\n\nHow to apply\nUse the Apply now button on this page.",
     "posted_on": "{{date:-13}}",
     "closes_on": null
   },

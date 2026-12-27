@@ -17,6 +17,8 @@ FOR_THIS_SEARCH = "read_instructions"
 
 def batch_payload(context: Context) -> BatchPayload:
     """What Dad asked for. The preferences are the ones that count for this search."""
+    if context.extra:
+        return context.extra.payload
     payload = context.request.parsed_payload()
     if not isinstance(payload, BatchPayload):
         raise TypeError("This stage only runs for a batch")
@@ -109,6 +111,12 @@ def tidy_searches(found: list[PlannedSearch], preferences: Preferences) -> list[
         if key[0] and key not in kept and inside_locations(search, preferences):
             kept[key] = search
     return list(kept.values())[:MAX_SEARCHES]
+
+
+def planned_titles(searches: list[PlannedSearch]) -> list[str]:
+    """Every name for the wanted work, because employers use different ones."""
+    others = (name for search in searches for name in search.alternative_titles)
+    return list(dict.fromkeys([*(search.title for search in searches), *others]))
 
 
 async def plan_searches(context: Context) -> None:

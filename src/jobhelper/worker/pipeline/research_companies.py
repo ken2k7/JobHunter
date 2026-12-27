@@ -1,4 +1,4 @@
-"""Stage 8: short notes about each company and position (SPEC.md Section 11.8)."""
+"""Stage 9: short notes about each company and position (SPEC.md Section 11.8)."""
 
 from __future__ import annotations
 

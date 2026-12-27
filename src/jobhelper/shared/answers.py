@@ -54,6 +54,11 @@ class SearchPlanAnswer(Contract):
     searches: list[PlannedSearch]
 
 
+class MorePlanAnswer(Contract):
+    searches: list[PlannedSearch]
+    briefs: list[Text]
+
+
 class FoundEmployer(Contract):
     name: Text
     website: str | None

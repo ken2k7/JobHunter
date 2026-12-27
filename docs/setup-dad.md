@@ -68,7 +68,7 @@ warning at 15 QAR and a stop at 20 QAR).
 
 ## 5. Show Dad the main things
 
-1. **Find new jobs** starts a search. You can first write what you want from this search only. The laptop can be closed. It takes one to two hours.
+1. **Find new jobs** starts a search. You can first write what you want from this search only. The laptop can be closed. It usually takes one to two hours, sometimes longer.
 2. **Open** shows a job. **Open posting and apply** opens the website.
 3. **Copy resume file location**, then **Ctrl+V** in the website's window, adds the right resume.
 4. The status can be changed in the list or in the Excel file.

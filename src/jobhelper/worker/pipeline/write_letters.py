@@ -1,4 +1,4 @@
-"""Stage 11: a cover letter for each job, from facts that Dad has approved (SPEC.md 14.6)."""
+"""Stage 12: a cover letter for each job, from facts that Dad has approved (SPEC.md 14.6)."""
 
 from __future__ import annotations
 

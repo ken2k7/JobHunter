@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,7 @@ from jobhelper.shared.models import Preferences
 from jobhelper.worker.context import Context
 from jobhelper.worker.pipeline.clean_results import mismatch
 from jobhelper.worker.pipeline.plan_searches import batch_payload, plan_searches, tidy_searches
-from jobhelper.worker.pipeline.search_boards import SourceResults, search_boards
+from jobhelper.worker.pipeline.search_boards import SourceResults, search_boards, shown_by
 from jobhelper.worker.services import Services
 from jobhelper.worker.sources.boards import (
     BoardPage,
@@ -191,7 +192,9 @@ ROW = {
 EMPTY_ROW = {**dict.fromkeys(ROW), "job_url": "https://indeed.example.com/2", "title": "Driver"}
 
 
-async def ask_jobspy(monkeypatch: pytest.MonkeyPatch, result: Any, board: str = "indeed") -> Any:
+async def ask_jobspy(
+    monkeypatch: pytest.MonkeyPatch, result: Any, query: BoardQuery | None = None
+) -> Any:
     asked: dict[str, Any] = {}
 
     def scrape_jobs(**options: Any) -> Any:
@@ -201,7 +204,7 @@ async def ask_jobspy(monkeypatch: pytest.MonkeyPatch, result: Any, board: str = 
         return result
 
     monkeypatch.setattr(jobspy, "scrape_jobs", scrape_jobs)
-    return await JobSpyBoards().search(board, QUERY), asked
+    return await JobSpyBoards().search("indeed", query or QUERY), asked
 
 
 async def test_rows_become_candidates(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -250,10 +253,23 @@ async def test_jobs_found_before_a_block_are_kept(monkeypatch: pytest.MonkeyPatc
     assert (page.state, len(page.jobs)) == ("blocked", 1)
 
 
-async def test_job_text_is_requested_only_from_linkedin(monkeypatch: pytest.MonkeyPatch) -> None:
-    for board, expected in (("linkedin", True), ("bayt", False)):
-        _, asked = await ask_jobspy(monkeypatch, frame([]), board)
-        assert asked["fetch_description"] is expected
+async def test_the_query_says_how_many_jobs_and_whether_to_read_their_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, asked = await ask_jobspy(monkeypatch, frame([]))
+    assert (asked["fetch_description"], asked["results_wanted"]) == (True, 25)
+    query = replace(QUERY, read_descriptions=False, results=13)
+    _, asked = await ask_jobspy(monkeypatch, frame([]), query=query)
+    assert (asked["fetch_description"], asked["results_wanted"]) == (False, 13)
+
+
+async def test_a_board_can_refuse_only_the_texts(monkeypatch: pytest.MonkeyPatch) -> None:
+    refused = {"indeed": ["job 1: response status code 403 (blocked: use a proxy)"]}
+    without = {**ROW, "description": None}
+    page, _ = await ask_jobspy(monkeypatch, frame([without], warnings=refused))
+    assert (page.state, page.refused_texts) == ("ok", True)
+    page, _ = await ask_jobspy(monkeypatch, frame([ROW, without], warnings=refused))
+    assert not page.refused_texts, "one missing text is not a refusal"
 
 
 # --- Stage 2 ---
@@ -265,6 +281,7 @@ class ScriptedBoards:
     def __init__(self, **states: Any) -> None:
         self.states = states
         self.asked: list[tuple[str, str]] = []
+        self.queries: list[tuple[str, BoardQuery]] = []
         self.active: dict[str, int] = {}
 
     async def search(self, board: str, query: BoardQuery) -> BoardPage:
@@ -273,11 +290,12 @@ class ScriptedBoards:
         await asyncio.sleep(0)
         self.active[board] = 0
         self.asked.append((board, query.title))
+        self.queries.append((board, query))
         state = self.states.get(board, "ok")
         if isinstance(state, list):
             state = state.pop(0) if state else "ok"
         number = len(self.asked)
-        many = 25 if self.states.get("many") else 1
+        many = query.results if self.states.get("many") else 1
         jobs = [
             candidate(
                 candidate_id=f"{board}-{number}-{n}",
@@ -285,7 +303,10 @@ class ScriptedBoards:
             )
             for n in range(many)
         ]
-        return BoardPage(state, jobs if state == "ok" else [])
+        warnings = ["job 1: status code 403"] if board in self.states.get("no_texts", ()) else []
+        if warnings:
+            jobs = [job.model_copy(update={"description_text": ""}) for job in jobs]
+        return BoardPage(state, jobs if state == "ok" else [], warnings)
 
 
 async def run_stage(folder: Path, boards: Any, **options: Any) -> tuple[Context, SourceResults]:
@@ -314,6 +335,7 @@ async def test_a_blocked_board_stops_and_the_others_continue(tmp_path: Path) -> 
     asked = [board for board, _ in boards.asked]
     assert (asked.count("linkedin"), asked.count("indeed"), asked.count("bayt")) == (2, 10, 10)
     assert [f.source for f in results.failures] == ["LinkedIn"]
+    assert results.stopped == ["linkedin"]
     assert context.checkpoint.state.warnings == ["LinkedIn could not be fully checked."]
     assert context.checkpoint.state.incomplete
 
@@ -333,10 +355,43 @@ async def test_empty_boards_are_not_failures(tmp_path: Path) -> None:
     assert not context.checkpoint.state.incomplete
 
 
-async def test_each_board_gives_at_most_150_jobs(tmp_path: Path) -> None:
-    _, results = await run_stage(tmp_path, ScriptedBoards(many=True))
+async def test_each_board_gives_at_most_150_jobs_from_all_searches(tmp_path: Path) -> None:
+    boards = ScriptedBoards(many=True)
+    _, results = await run_stage(tmp_path, boards)
     for board in ("linkedin", "indeed", "bayt"):
         assert sum(board in job.source_url for job in results.jobs) == 150
+        titles = {title for name, title in boards.asked if name == board}
+        assert len(titles) == 10, "no title is left out because the first ones had many jobs"
+
+
+async def test_a_search_with_few_jobs_leaves_more_for_the_next_ones(tmp_path: Path) -> None:
+    boards = ScriptedBoards()  # Each search gives one job.
+    await run_stage(tmp_path, boards)
+    wanted = [query.results for board, query in boards.queries if board == "indeed"]
+    assert wanted == [15, 16, 18, 21, 24, 25, 25, 25, 25, 25]
+
+
+async def test_the_board_that_showed_a_job_is_remembered(tmp_path: Path) -> None:
+    _, results = await run_stage(tmp_path, ScriptedBoards())
+    names = {job.canonical_url.split("//")[1].split(".")[0]: shown_by(job) for job in results.jobs}
+    assert names == {"linkedin": ["LinkedIn"], "indeed": ["Indeed"], "bayt": ["Bayt"]}
+
+
+async def test_job_texts_are_read_only_where_the_list_has_none(tmp_path: Path) -> None:
+    boards = ScriptedBoards(no_texts=("bayt",))
+    await run_stage(tmp_path, boards)
+    read = {
+        name: [query.read_descriptions for board, query in boards.queries if board == name]
+        for name in ("linkedin", "indeed", "bayt")
+    }
+    assert read["linkedin"] == [True] * 10
+    assert read["indeed"] == [False] * 10
+    assert read["bayt"] == [True] + [False] * 9, "a refusal is respected"
+
+    boards = ScriptedBoards()
+    off = {"sources": {"linkedin_descriptions": False}}
+    await run_stage(tmp_path / "2", boards, config=off)
+    assert not any(q.read_descriptions for board, q in boards.queries if board == "linkedin")
 
 
 async def test_all_boards_off_is_allowed(tmp_path: Path) -> None:

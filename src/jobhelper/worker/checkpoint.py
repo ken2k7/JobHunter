@@ -40,9 +40,22 @@ class CheckpointState(Contract):
 
 
 class Checkpoint:
-    def __init__(self, folder: Path, state: CheckpointState) -> None:
+    def __init__(self, folder: Path, state: CheckpointState, prefix: str = "") -> None:
         self.folder = folder
         self.state = state
+        self.prefix = prefix
+
+    def part(self, name: str) -> Checkpoint:
+        """The same saved work, with files of its own for one more round of searching."""
+        return Checkpoint(self.folder, self.state, f"{name}-")
+
+    # Steps inside a stage are remembered next to the stages themselves.
+
+    def is_done(self, step: str) -> bool:
+        return f"{self.prefix}{step}" in self.state.completed
+
+    def done(self, step: str) -> None:
+        self.state.completed.append(f"{self.prefix}{step}")
 
     @classmethod
     def open(
@@ -81,13 +94,16 @@ class Checkpoint:
         write_atomic(self.folder / "state.json", self.state.model_dump_json(indent=1).encode())
 
     def save[T](self, name: str, kind: type[T], value: T) -> None:
-        write_atomic(self.folder / f"{name}.json", TypeAdapter(kind).dump_json(value, indent=1))
+        write_atomic(self._path(name), TypeAdapter(kind).dump_json(value, indent=1))
 
     def load[T](self, name: str, kind: type[T]) -> T:
-        return TypeAdapter(kind).validate_json((self.folder / f"{name}.json").read_bytes())
+        return TypeAdapter(kind).validate_json(self._path(name).read_bytes())
 
     def has(self, name: str) -> bool:
-        return (self.folder / f"{name}.json").is_file()
+        return self._path(name).is_file()
+
+    def _path(self, name: str) -> Path:
+        return self.folder / f"{self.prefix}{name}.json"
 
     # AI answers are saved by the exact question, so a restart never pays for one twice.
 

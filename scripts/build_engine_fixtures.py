@@ -419,6 +419,26 @@ def answer_files() -> dict[str, dict[str, Any]]:
                 ]
             },
         },
+        # Other names for the same work. The sample websites show nothing new for them.
+        "plan_more": {
+            "saved": [],
+            "default": {
+                "searches": [
+                    {
+                        "title": title,
+                        "alternative_titles": [],
+                        "city": "Doha",
+                        "country": "Qatar",
+                        "boards": ["linkedin", "indeed", "bayt"],
+                    }
+                    for title in ("Dispatch Team Leader", "Transport Supervisor")
+                ],
+                "briefs": [
+                    "Dispatch and transport supervisor jobs at logistics companies in Doha, Qatar, "
+                    "on the companies' own career pages."
+                ],
+            },
+        },
         "employer_list": {
             "saved": [],
             "default": {
@@ -446,6 +466,11 @@ def answer_files() -> dict[str, dict[str, Any]]:
                                 f"{FOODS}?utm_campaign=winter&fbclid=abc123",
                                 "Fictional Foods",
                                 "Distribution Supervisor",
+                            ),
+                            possible_job(
+                                "https://hazy-harbour.example.com/jobs/yard-coordinator",
+                                "Hazy Harbour Services",
+                                "Yard Coordinator",
                             ),
                             possible_job(
                                 "https://brief-business.example.com/jobs/ws",

@@ -152,9 +152,9 @@ async def test_dad_sees_every_stage_in_plain_words(batch: Batch) -> None:
     batch.send()
     await batch.worker().run_next()
     shown = {(s.stage, s.stage_number, s.message) for s in batch.statuses if s.stage}
-    assert len(shown) == 12
+    assert len(shown) == 13
     assert ("verify_postings", 6, "Checking that jobs are still open") in shown
-    assert {s.stage_count for s in batch.statuses if s.state == "running"} == {12}
+    assert {s.stage_count for s in batch.statuses if s.state == "running"} == {13}
 
 
 async def test_wrong_jobs_never_reach_dad(batch: Batch) -> None:
@@ -304,7 +304,7 @@ async def test_a_time_limit_before_any_score_fails_clearly(batch: Batch, avoid: 
 
     def slow_web_search(task: AITask) -> None:
         if task.name == "web_research":
-            batch.time.now = batch.time.now.replace(hour=batch.time.now.hour + 2)
+            batch.time.now = batch.time.now.replace(hour=batch.time.now.hour + 3)
 
     await batch.worker(FailsAt(slow_web_search)).run_next()
     status = batch.status(request_id)

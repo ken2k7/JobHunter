@@ -32,8 +32,10 @@
    "Transport Supervisor in Doha",
    "Shift Operations Supervisor in Doha",
    "Operations Supervisor, Warehouse Manager, and other names for the same work, in Doha, Qatar. Posted in the last 30 days.",
-   "Operations Supervisor, Warehouse Manager at local employers in Doha, Qatar, on the employers' own career pages. Posted in the last 30 days.",
-   "Operations Supervisor, Warehouse Manager in Doha, Qatar, on job boards for the Gulf, such as GulfTalent and Naukrigulf. Posted in the last 30 days."
+   "Operations Supervisor, Warehouse Manager at local employers in Doha, Qatar, on the employers' own career pages. Think of the large employers there that need this work, and search for each by name. Posted in the last 30 days.",
+   "Operations Supervisor, Warehouse Manager in Doha, Qatar, on job boards for the Gulf, such as GulfTalent, Naukrigulf, foundit Gulf and Dubizzle, and Qatar Living. Posted in the last 30 days.",
+   "Operations Supervisor, Warehouse Manager in Doha, Qatar, on the career systems that companies use, such as Workday (myworkdayjobs.com), SmartRecruiters, SAP SuccessFactors, Oracle, Taleo, iCIMS, Greenhouse, Lever, Workable, Zoho Recruit, Teamtailor and Personio. Posted in the last 30 days.",
+   "Operations Supervisor, Warehouse Manager in Doha, Qatar, at recruitment agencies that publish jobs for employers there. Posted in the last 30 days."
   ],
   "failed_sources": [],
   "employer_checks": [
@@ -600,7 +602,7 @@
   "verification": {
    "state": "unverified",
    "checked_at": "2026-12-24T09:00:00Z",
-   "evidence": "The website asks for a sign-in before it shows the job."
+   "evidence": "LinkedIn showed this job in this search. The website asks for a sign-in before it shows the job."
   },
   "fit": {
    "score": 78,

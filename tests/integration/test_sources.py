@@ -8,14 +8,15 @@ from typing import Any
 
 import pytest
 
-from jobhelper.shared.engines.base import EngineError
+from jobhelper.shared.engines.base import AIResult, AITask, CancelToken, EngineError
 from jobhelper.shared.engines.mock import MockEngine
 from jobhelper.shared.models import Preferences
 from jobhelper.worker.context import Context
+from jobhelper.worker.pipeline.briefs import research_briefs
 from jobhelper.worker.pipeline.check_employers import EmployerResults, check_employers
 from jobhelper.worker.pipeline.plan_searches import plan_searches
 from jobhelper.worker.pipeline.search_boards import SourceResults, search_boards
-from jobhelper.worker.pipeline.web_research import research_briefs, web_research
+from jobhelper.worker.pipeline.web_research import web_research
 from jobhelper.worker.services import Services
 from jobhelper.worker.sources.sample import SampleBoards, SampleData, SampleWeb
 from jobhelper.worker.sources.web import FetchError, Page
@@ -177,15 +178,62 @@ async def test_cancelling_stops_the_employer_checks(tmp_path: Path) -> None:
 # --- Stage 4 ---
 
 
-def test_searches_use_gulf_boards_only_for_the_gulf() -> None:
-    preferences = Preferences.model_validate(load("preferences"))
-    briefs = research_briefs(preferences)
-    assert len(briefs) == 3
-    assert "GulfTalent" in briefs[2]
-    elsewhere = preferences.model_copy(
-        update={"locations": [preferences.locations[0].model_copy(update={"country": "Kenya"})]}
+def wishes(*countries: str, batch_size: int = 10) -> Preferences:
+    places = [{"country": country, "cities": []} for country in countries]
+    return Preferences.model_validate(
+        {**load("preferences"), "locations": places, "batch_size": batch_size}
     )
-    assert "GulfTalent" not in research_briefs(elsewhere)[2]
+
+
+def test_searches_name_the_job_boards_of_each_country() -> None:
+    assert "GulfTalent" in research_briefs(Preferences.model_validate(load("preferences")))[2]
+    kenya = research_briefs(wishes("Kenya"))[2]
+    assert "BrighterMonday" in kenya
+    assert "GulfTalent" not in kenya
+    both = research_briefs(wishes("Qatar", "Germany"))[2]
+    assert "GulfTalent" in both
+    assert "StepStone" in both
+    unknown = research_briefs(wishes("Iceland"))[2]
+    assert "job boards that are popular there" in unknown
+
+
+@pytest.mark.parametrize(("size", "number"), [(5, 3), (10, 5), (15, 6)])
+def test_more_wanted_jobs_mean_more_briefs(size: int, number: int) -> None:
+    briefs = research_briefs(wishes("Qatar", batch_size=size))
+    assert len(set(briefs)) == number
+    assert "local employers" in briefs[1]
+
+
+def test_each_country_gets_a_search_of_its_own() -> None:
+    briefs = research_briefs(wishes("Qatar", "Germany", "Kenya", "Poland", batch_size=5))
+    own = [b for b in briefs if "other names for the same work" in b]
+    assert [b.split("work, in ")[1].split(".")[0] for b in own] == ["Qatar", "Germany", "Kenya"]
+
+
+async def test_the_ai_is_told_what_is_known_but_not_about_the_large_boards(tmp_path: Path) -> None:
+    before = "https://old-employer.example.com/jobs/7"
+    known = [
+        {"fingerprint": "a" * 64, "canonical_url": before},
+        {"fingerprint": "b" * 64, "canonical_url": "https://www.linkedin.com/jobs/view/7"},
+        {"fingerprint": "c" * 64, "canonical_url": "https://www.gulftalent.com/jobs/7"},
+    ]
+    engine = Remembering()
+    context = make_context(tmp_path, services=sample_services(), engine=engine, known_jobs=known)
+    await run_all_sources(context)
+    asked = [prompt for name, prompt in engine.prompts if name == "web_research"]
+    assert len(asked) == 5
+    assert all(before in prompt and "gulftalent.com/jobs/7" in prompt for prompt in asked)
+    assert not any("linkedin.com" in prompt for prompt in asked)
+
+
+class Remembering(MockEngine):
+    def __init__(self) -> None:
+        super().__init__()
+        self.prompts: list[tuple[str, str]] = []
+
+    async def run(self, task: AITask, cancel: CancelToken) -> AIResult:
+        self.prompts.append((task.name, task.prompt))
+        return await super().run(task, cancel)
 
 
 async def run_all_sources(context: Context) -> SourceResults:

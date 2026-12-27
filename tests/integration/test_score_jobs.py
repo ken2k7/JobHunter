@@ -28,6 +28,7 @@ from jobhelper.worker.pipeline.scams import (
     scam_warnings,
 )
 from jobhelper.worker.pipeline.score_jobs import STILL_OPEN, ScoredResults, score_jobs
+from jobhelper.worker.pipeline.search_boards import ON_BOARD
 from jobhelper.worker.pipeline.verify_postings import VerifiedResults
 from jobhelper.worker.services import Services
 from jobhelper.worker.sources.sample import SampleBoards, SampleData, SampleWeb
@@ -98,9 +99,12 @@ class ScoringEngine:
 
 
 def job(name: str, state: str = "confirmed_open", **changes: Any) -> CandidateJob:
+    """A job of an employer's own page, unless ``board`` says which job board showed it."""
+    board = changes.pop("board", None)
     return candidate(
         **{
             "candidate_id": name,
+            "flags": [f"{ON_BOARD}{board}"] if board else [],
             "url": f"https://{name}.example.com/jobs/1",
             "company": f"Company {name}",
             "verification": Verification(state=state, checked_at=NOW, evidence="Test"),  # type: ignore[arg-type]
@@ -195,7 +199,67 @@ async def test_unverified_jobs_must_be_strong_and_at_most_two(tmp_path: Path) ->
     assert results.removed == {"unverified": 2}
 
 
+async def test_a_job_that_a_board_shows_today_follows_the_usual_rules(tmp_path: Path) -> None:
+    """LinkedIn and Indeed do not let the program open their pages, so this is most of the jobs."""
+    jobs = [job(f"b{n}", "unverified", board="linkedin") for n in range(5)]
+    table = {"b0": points(90), "b1": points(75), "b2": points(66), "b3": points(60)}
+    results = await score(tmp_path, {**table, "b4": points(44)}, jobs)
+    assert names(results) == ["b0", "b1", "b2", "b3"]
+    assert all(found.fit.check_first[0] == STILL_OPEN for found in results.jobs)
+    assert all(found.item.job.verification.state == "unverified" for found in results.jobs)  # type: ignore[union-attr]
+    assert results.removed == {"weak_match": 1}
+
+
+async def test_an_open_page_wins_when_two_jobs_fit_equally_well(tmp_path: Path) -> None:
+    jobs = [job("a", "unverified", board="indeed"), job("b")]
+    results = await score(tmp_path, {"a": points(70), "b": points(70)}, jobs)
+    assert names(results) == ["b", "a"]
+
+
+async def test_a_third_good_job_of_a_company_comes_before_a_stretch(tmp_path: Path) -> None:
+    jobs = [job(f"s{n}", company="Same Company LLC") for n in range(4)] + [job("far"), job("o")]
+    table = {f"s{n}": points(80 - n) for n in range(4)} | {"far": points(50), "o": points(61)}
+    results = await score(tmp_path, table, jobs, preferences={"batch_size": 5})
+    assert names(results) == ["s0", "s1", "s2", "s3", "o"]
+    assert results.removed == {"not_in_best": 1}
+
+
 # --- Asking the AI ---
+
+
+async def test_comparing_stops_when_enough_good_jobs_are_found(tmp_path: Path) -> None:
+    """The most likely jobs come first, so the rest would only use up Dad's plan."""
+    jobs = [job(f"j{n:02}") for n in range(90)]
+    table = {j.candidate_id: points(70 if n % 2 else 50) for n, j in enumerate(jobs)}
+    engine = ScoringEngine(table)
+    context = prepare(tmp_path, engine, jobs, preferences={"batch_size": 10})
+    await score_jobs(context)
+    assert len(engine.groups) == 6, "15 good ones among the first 30"
+    results = context.checkpoint.load("score_jobs", ScoredResults)
+    assert [found.fit.label for found in results.jobs] == ["good"] * 10
+    assert results.removed == {"not_compared": 60, "not_in_best": 20}
+    [warning] = context.checkpoint.state.warnings
+    assert warning.startswith("60 less likely jobs were not compared with your resume.")
+    assert not context.checkpoint.state.incomplete
+
+
+async def test_jobs_of_one_company_do_not_end_the_comparing(tmp_path: Path) -> None:
+    jobs = [job(f"j{n:02}", company="Same Company LLC") for n in range(40)]
+    engine = ScoringEngine({j.candidate_id: points(90) for j in jobs})
+    context = prepare(tmp_path, engine, jobs, preferences={"batch_size": 10})
+    await score_jobs(context)
+    assert len(engine.groups) == 8
+
+
+async def test_comparing_leaves_time_for_the_resumes(tmp_path: Path) -> None:
+    jobs = [job(f"j{n:02}") for n in range(40)]
+    engine = ScoringEngine({j.candidate_id: points(50) for j in jobs})
+    context = prepare(tmp_path, engine, jobs)
+    context.checkpoint.state.elapsed_seconds = 0.65 * 180 * 60
+    context.__post_init__()
+    await score_jobs(context)
+    assert len(engine.groups) == 3
+    assert context.checkpoint.state.limit_reached is None
 
 
 async def test_jobs_are_sent_in_groups_of_five(tmp_path: Path) -> None:
@@ -227,14 +291,22 @@ async def test_one_bad_group_does_not_lose_the_others(tmp_path: Path) -> None:
 async def test_calls_are_kept_for_the_resumes(tmp_path: Path) -> None:
     engine = ScoringEngine({f"j{n:02}": points(50) for n in range(60)})
     jobs = [job(f"j{n:02}") for n in range(60)]
-    context = prepare(
-        tmp_path, engine, jobs, config={"limits": {"ai_calls": 36}}, preferences={"batch_size": 10}
-    )
+    context = prepare(tmp_path, engine, jobs, preferences={"batch_size": 5})
+    context.checkpoint.state.ai_calls = 180 - 35 - 6
     await score_jobs(context)
     assert len(engine.groups) == 6
-    assert context.calls_left == 30
+    assert context.calls_left == 35, "seven for each of the five jobs"
     assert "30 less likely jobs" in context.checkpoint.state.warnings[0]
     assert not context.checkpoint.state.incomplete
+
+
+async def test_a_small_limit_of_calls_is_shared_with_the_resumes(tmp_path: Path) -> None:
+    jobs = [job(f"j{n:02}") for n in range(60)]
+    engine = ScoringEngine({j.candidate_id: points(50) for j in jobs})
+    limits = {"limits": {"ai_calls": 20}}
+    context = prepare(tmp_path, engine, jobs, config=limits, preferences={"batch_size": 15})
+    await score_jobs(context)
+    assert len(engine.groups) == 10
 
 
 async def test_the_limit_keeps_scored_jobs_or_reports_nothing_finished(tmp_path: Path) -> None:
@@ -246,7 +318,7 @@ async def test_the_limit_keeps_scored_jobs_or_reports_nothing_finished(tmp_path:
     assert context.checkpoint.state.limit_reached == "ai_calls"
 
     context = prepare(tmp_path / "2", ScoringEngine(table), jobs)
-    context.checkpoint.state.ai_calls = 60
+    context.checkpoint.state.ai_calls = 180
     with pytest.raises(LimitReachedError):
         await score_jobs(context)
 

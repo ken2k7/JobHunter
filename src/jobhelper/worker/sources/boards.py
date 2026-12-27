@@ -18,6 +18,7 @@ from jobhelper.shared.models import CandidateJob
 from jobhelper.worker.pipeline.text import clean_text, fold_country
 
 RESULTS_PER_SEARCH = 25
+FEWEST_RESULTS = 10
 RESULTS_PER_BATCH = 150
 
 _GULF = {"qatar", "saudi arabia", "united arab emirates", "kuwait", "bahrain", "oman"}
@@ -32,6 +33,9 @@ BOARD_COUNTRIES: dict[str, set[str] | None] = {
     "bdjobs": {"bangladesh"},
     "zip_recruiter": {"united states", "canada"},
 }
+# These boards leave the text of a job out of their lists, and it is needed to compare the job.
+# LinkedIn has a setting of its own. Bayt allows visits to the pages of single jobs.
+TEXT_ON_JOB_PAGE = frozenset({"linkedin", "bayt"})
 _BLOCKED = re.compile(r"\b(?:403|429)\b|blocked|captcha|too many requests|forbidden", re.I)
 _JOB_TYPES = {
     "fulltime": "full_time",
@@ -56,7 +60,8 @@ class BoardQuery:
     country: str
     posted_within_days: int
     remote_only: bool = False
-    read_descriptions: bool = False
+    read_descriptions: bool = False  # One more request for each job.
+    results: int = RESULTS_PER_SEARCH
 
     @property
     def location(self) -> str:
@@ -70,6 +75,12 @@ class BoardPage:
     state: Literal["ok", "empty", "blocked", "failed"]
     jobs: list[CandidateJob] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+
+    @property
+    def refused_texts(self) -> bool:
+        """The board answered the search, but not one question for the text of a job."""
+        refused = any(_BLOCKED.search(warning) for warning in self.warnings)
+        return refused and not any(job.description_text for job in self.jobs)
 
 
 class BoardSearcher(Protocol):
@@ -167,11 +178,11 @@ class JobSpyBoards:
                 site_name=[board],
                 search_term=query.title,
                 location=query.location,
-                results_wanted=RESULTS_PER_SEARCH,
+                results_wanted=query.results,
                 hours_old=query.posted_within_days * 24,
                 is_remote=query.remote_only,
                 description_format="plain",
-                fetch_description=query.read_descriptions and board == "linkedin",
+                fetch_description=query.read_descriptions,
                 verbose=0,
                 **options,
             )

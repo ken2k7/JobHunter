@@ -178,14 +178,14 @@ def test_unknown_is_kept_and_flagged() -> None:
     assert item.job.flags == ["other_city"]
 
 
-def test_the_best_60_are_kept() -> None:
+def test_the_best_100_are_kept() -> None:
     weak = [
         candidate(url=f"https://e.example.com/{n}", company=f"Company {n}", title="Pastry Chef")
-        for n in range(70)
+        for n in range(110)
     ]
     good = candidate(url="https://z.example.com/1")
     result = run(*weak, good)
-    assert len(result.jobs) == 60
+    assert len(result.jobs) == 100
     assert result.jobs[0].job.title == "Operations Supervisor"
     assert result.removed == {"over_limit": 11}
 

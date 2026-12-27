@@ -618,3 +618,61 @@ one, because it is good. This changes Section 14.3.
 - A PDF cannot be changed in this way. It still works for the profile.
 - Tested with seven invented resumes: simple, two columns with a photo, typed bullets, one paragraph for
   each job, sentences without points, tables with lines, and text boxes. Not tested: Dad's real file.
+
+## 2026-12-27: more good matches in each search
+
+Asked by the Helper after the first real search on Windows: a search for up to 10 jobs should bring at
+least 5 or 6 good ones. This changes Sections 11.1 to 11.7, 11.10 and 13 and adds Section 11.11. No score
+is raised for it, and no truth or privacy check changed.
+
+**Why so few came back** (found in the code; the files of that search were not opened)
+
+- LinkedIn forbids automatic visits to its pages and Indeed usually refuses them, so almost every job from
+  there was "unverified". Section 11.6 kept only two such jobs, and only with 75 points or more. Good jobs with 60 to
+  74 points were always lost.
+- Each board stopped at 150 jobs, and the first six searches used them up. The other titles and places of
+  the plan were never searched.
+- Bayt lists jobs without their text. Jobs without text were dropped.
+- Web research told Claude to open each page. It cannot: its search only gives titles and addresses.
+
+**What changed**
+
+- A job that a job board showed in this same search now follows the usual limits. It stays "unverified",
+  its evidence names the board, and the line "Check this job is still open." stays first. Jobs that neither
+  have an open page nor stand on a board keep the strict rule.
+- Each board's 150 jobs are shared evenly among all planned searches. The text of Bayt jobs is read from
+  their own pages, which its `robots.txt` allows. When a board refuses, the app stops asking.
+- Web research has five briefs instead of three for 10 jobs, and new instructions: many different
+  searches, only addresses that were really found, and no judging. Pages are still opened by our own code.
+- New stage **Looking for more good matches** (`search_again`). With fewer than 6 good jobs of 10, the AI
+  plans other titles and places from what fitted and what did not. This happens at most twice.
+- Up to 100 jobs are kept instead of 60. They are compared in order, and comparing stops when enough good
+  ones are found, so this costs no more of the plan. Dad reads how many were not compared.
+- If a list is not full, a third good job of one company now comes before a stretch at another company.
+- What a posting does not say takes no points away. The rule was in the spec, but the AI was not told so
+  clearly.
+
+**Model**
+
+- `opus`, the largest model of a Pro plan, now plans the searches and does web research. These are about 6
+  to 15 questions for each search and decide what can be found. Comparing jobs uses `sonnet` with
+  `high` effort. Everything else stays as it was. This replaces the earlier decision to use only `sonnet`.
+- If the account cannot use `opus`, or only its limit is used up, the same question goes to `sonnet`, and
+  so do all others for six hours. Claude Code does the same by itself when `opus` is too busy.
+- A model or an effort in the worker settings still counts for every question.
+- `fable` is never used, because it can cost money besides the plan.
+
+**Limits**
+
+- 180 minutes and 180 AI calls for each search, instead of 90 and 60. 65% of the time and all but 7 calls
+  for each wanted job may be used to find jobs. The rest is for notes, resumes and checks.
+- The settings file only holds what was changed by hand. A laptop that already has the app therefore gets
+  the new limits with the update, and a limit that the Helper chose stays.
+- A search that an older version began is finished without further rounds.
+
+**Not changed, because Dad chose it:** words to leave out (anywhere in a posting), companies to avoid, work
+types, the age of a posting and places.
+
+**Not tested:** real websites, answers of the real Claude, how much of a Pro plan one search uses, and
+whether Bayt accepts one more request for each job. If a search often pauses because the plan is used up,
+set the model in the worker settings to `sonnet` or ask for fewer jobs at once.

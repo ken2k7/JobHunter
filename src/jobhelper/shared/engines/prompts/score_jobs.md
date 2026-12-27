@@ -1,11 +1,13 @@
 ---
 name: score_jobs
-version: 2
+version: 3
 ---
 Score how well this person matches each job using the given point limits.
 Compare each essential requirement with evidence in the profile and cite the
 profile IDs that support it. A related skill is not the same skill.
-Mark missing information as "not stated", not as a failure.
+Mark missing information as "not stated", not as a failure. What a posting does
+not say, such as the salary, takes no points away. What it calls preferred or an
+advantage is not an essential requirement.
 Put anything the person must confirm in "check_first".
 Be realistic. Do not raise a score to be encouraging.
 

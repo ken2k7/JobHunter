@@ -21,7 +21,7 @@ from jobhelper.worker.pipeline.clean_results import (
     fingerprint,
 )
 from jobhelper.worker.pipeline.plan_searches import plan_searches
-from jobhelper.worker.pipeline.search_boards import search_boards
+from jobhelper.worker.pipeline.search_boards import ON_BOARD, search_boards
 from jobhelper.worker.pipeline.urls import clean_url
 from jobhelper.worker.pipeline.verify_postings import VerifiedResults, verify_postings
 from jobhelper.worker.pipeline.web_research import web_research
@@ -86,6 +86,32 @@ async def state_of(folder: Path, answer: Any, job: CandidateJob | None = None) -
     assert verification is not None
     assert verification.evidence
     return verification.state
+
+
+async def test_the_evidence_says_which_boards_showed_a_job_today(tmp_path: Path) -> None:
+    flags = [f"{ON_BOARD}linkedin", f"{ON_BOARD}bayt"]
+    shown = candidate(url=BOARD, flags=flags)
+    _, results = await verify(tmp_path, {BOARD: FetchError("not_allowed")}, shown)
+    [item] = results.jobs
+    assert item.job.verification is not None
+    assert item.job.verification.state == "unverified", "a listing is not an open page"
+    assert item.job.verification.evidence == (
+        "Bayt and LinkedIn showed this job in this search. "
+        "The website does not allow automatic checks."
+    )
+
+
+async def test_a_board_does_not_keep_a_closed_job(tmp_path: Path) -> None:
+    shown = candidate(url=URL, flags=[f"{ON_BOARD}linkedin"])
+    _, results = await verify(tmp_path, {URL: 404}, shown)
+    assert (results.jobs, results.removed) == ([], {"closed": 1})
+
+
+async def test_openings_without_text_are_remembered(tmp_path: Path) -> None:
+    job = candidate(url=BOARD, description_text="", flags=[f"{ON_BOARD}bayt"])
+    _, results = await verify(tmp_path, {BOARD: FetchError("blocked")}, job)
+    assert (results.jobs, results.removed) == ([], {"too_little_text": 1})
+    assert [item.job.title for item in results.unread] == ["Operations Supervisor"]
 
 
 CLOSED: dict[str, Any] = {

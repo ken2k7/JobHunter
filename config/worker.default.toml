@@ -7,7 +7,7 @@ automatic = true          # Start new requests without asking.
 [engine]
 name = "mock"             # "mock", "claude", "codex" or "gemini".
 scenario = "success"      # Only for the mock engine.
-model = ""                # Empty means the provider's default.
+model = ""                # Empty means that Job Helper chooses.
 effort = ""
 
 [gemini]                  # Only used when the engine is "gemini". Prices are in app.default.toml.
@@ -16,8 +16,8 @@ warning_qar = 0
 free_tier = false
 
 [limits]
-batch_minutes = 90
-ai_calls = 60
+batch_minutes = 180
+ai_calls = 180
 ai_call_minutes = 10
 batches_per_day = 2
 

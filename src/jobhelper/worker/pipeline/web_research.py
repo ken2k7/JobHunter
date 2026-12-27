@@ -6,46 +6,30 @@ It returns possible addresses only. Nothing is trusted until stage 6 opens the p
 from __future__ import annotations
 
 import hashlib
+import re
 
 from jobhelper.shared.answers import PossibleJob, WebResearchAnswer
 from jobhelper.shared.engines.base import EngineError
-from jobhelper.shared.models import CandidateJob, Preferences, SourceFailure
+from jobhelper.shared.models import CandidateJob, SourceFailure
 from jobhelper.worker.context import (
     SEARCH_SHARE,
     Context,
     LimitReachedError,
     raise_unless_recoverable,
 )
+from jobhelper.worker.pipeline.briefs import research_briefs
 from jobhelper.worker.pipeline.check_employers import EmployerResults
-from jobhelper.worker.pipeline.locations import GULF
 from jobhelper.worker.pipeline.plan_searches import batch_payload
 from jobhelper.worker.pipeline.search_boards import SourceResults
 from jobhelper.worker.pipeline.simple_requests import valid_url
-from jobhelper.worker.pipeline.text import clean_text, fold_country
+from jobhelper.worker.pipeline.text import clean_text
+from jobhelper.worker.pipeline.urls import is_job_board
 
 KNOWN_URLS = 150
 JOBS_PER_SEARCH = 20
-
-
-def research_briefs(preferences: Preferences) -> list[str]:
-    """Up to three focused searches: role variants, local employers and other job boards."""
-    roles = ", ".join(preferences.target_roles[:6])
-    places = "; ".join(
-        f"{', '.join(place.cities)}, {place.country}" if place.cities else place.country
-        for place in preferences.locations[:6]
-    )
-    age = f"Posted in the last {preferences.posted_within_days} days."
-    countries = {fold_country(place.country) for place in preferences.locations}
-    boards = (
-        "job boards for the Gulf, such as GulfTalent and Naukrigulf"
-        if countries & GULF
-        else "job boards that are popular in that country, other than LinkedIn and Indeed"
-    )
-    return [
-        f"{roles}, and other names for the same work, in {places}. {age}",
-        f"{roles} at local employers in {places}, on the employers' own career pages. {age}",
-        f"{roles} in {places}, on {boards}. {age}",
-    ]
+# The prompt leaves these out already, so their many addresses would only take room.
+_LEFT_OUT = re.compile(r"//(?:[\w-]+\.)*(?:linkedin|indeed)\.", re.IGNORECASE)
+BRIEFS = "briefs"  # What another round of searching planned for itself.
 
 
 def to_candidate(found: PossibleJob) -> CandidateJob | None:
@@ -68,7 +52,10 @@ async def web_research(context: Context) -> None:
     results = SourceResults(jobs=[], failures=[])
     boards = context.checkpoint.load("search_boards", SourceResults)
     employers = context.checkpoint.load("check_employers", EmployerResults)
-    known = dict.fromkeys(job.canonical_url for job in (*employers.jobs, *boards.jobs))
+    found_now = (job.canonical_url for job in (*employers.jobs, *boards.jobs))
+    known = dict.fromkeys([*found_now, *(job.canonical_url for job in payload.known_jobs)])
+    others = [url for url in known if not _LEFT_OUT.search(url)]
+    to_skip = sorted(others, key=is_job_board)[:KNOWN_URLS]  # Employers' own pages first.
     summary = {
         "headline": payload.profile.headline,
         "summary": [fact.text for fact in payload.profile.summary_facts],
@@ -76,7 +63,14 @@ async def web_research(context: Context) -> None:
     }
     jobs: dict[str, CandidateJob] = {}
     problem: str | None = None
-    briefs = research_briefs(payload.preferences) if context.config.sources.web_research else []
+    briefs: list[str] = []
+    if context.config.sources.web_research:
+        planned = context.checkpoint.has(BRIEFS)
+        briefs = (
+            context.checkpoint.load(BRIEFS, list[str])
+            if planned
+            else research_briefs(payload.preferences)
+        )
     for brief in briefs:
         if not context.ai_allowed or context.seconds_until(SEARCH_SHARE) <= 0:
             problem = "There wasn't enough time to finish."
@@ -87,7 +81,7 @@ async def web_research(context: Context) -> None:
                 WebResearchAnswer,
                 allow_web=True,
                 brief=brief,
-                known_urls=list(known)[:KNOWN_URLS],
+                known_urls=to_skip,
                 instructions=payload.instructions,
                 profile_summary=summary,
                 preferences=payload.preferences,
@@ -110,4 +104,4 @@ async def web_research(context: Context) -> None:
     results.jobs = list(jobs.values())
     results.searches = briefs
     context.checkpoint.save("web_research", SourceResults, results)
-    context.count(found=context.checkpoint.state.counts.found + len(results.jobs))
+    context.count_found(len(results.jobs))

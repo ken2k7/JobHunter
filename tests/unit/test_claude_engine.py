@@ -52,7 +52,9 @@ def chat(tmp_path: Path) -> ClaudeChat:
 
 
 def task(**changes: Any) -> AITask:
-    return AITask(name="score_jobs", prompt=PROMPT, output_schema=SCHEMA, **changes)
+    """A normal question, which uses the usual model."""
+    usual = {"name": "tailor_resume", "prompt": PROMPT, "output_schema": SCHEMA}
+    return AITask(**(usual | changes))
 
 
 async def fail(engine: ClaudeEngine, **changes: Any) -> EngineError:
@@ -85,6 +87,72 @@ async def test_the_exact_arguments(
     assert result.data == {"title": 'Zażółć "gęślą" jaźń'}
     assert (result.input_tokens, result.output_tokens, result.search_count) == (123, 7, 2)
     assert result.model == "claude-sonnet"
+
+
+def chosen(call: dict[str, Any]) -> tuple[str, str | None, str | None]:
+    arguments = call["arguments"]
+    return (
+        after(arguments, "--model"),
+        after(arguments, "--effort") if "--effort" in arguments else None,
+        after(arguments, "--fallback-model") if "--fallback-model" in arguments else None,
+    )
+
+
+async def test_the_questions_that_decide_what_is_found_get_more(
+    program: PretendClaude, engine: ClaudeEngine
+) -> None:
+    for name in ("web_research", "plan_searches", "plan_more", "score_jobs", "tailor_resume"):
+        await engine.run(task(name=name), CancelToken())
+    assert [chosen(call) for call in program.calls] == [
+        *[("opus", None, "sonnet")] * 3,
+        ("sonnet", "high", None),
+        ("sonnet", None, None),
+    ]
+
+
+async def test_the_helpers_own_choice_counts_for_every_question(
+    program: PretendClaude, tmp_path: Path
+) -> None:
+    own = ClaudeEngine(ClaudeCode(tmp_path / "empty"), "haiku")
+    effort = ClaudeEngine(ClaudeCode(tmp_path / "empty"), "", "low")
+    for name in ("web_research", "score_jobs"):
+        await own.run(task(name=name), CancelToken())
+        await effort.run(task(name=name), CancelToken())
+    assert [chosen(call) for call in program.calls] == [
+        ("haiku", None, None),
+        ("opus", "low", "sonnet"),
+        ("haiku", None, None),
+        ("sonnet", "low", None),
+    ]
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "You've hit your Opus limit · resets 3:45pm",
+        "There's an issue with the selected model (opus). It may not exist or you may not have "
+        "access to it.",
+    ],
+)
+async def test_an_account_without_the_largest_model_uses_the_usual_one(
+    program: PretendClaude, engine: ClaudeEngine, monkeypatch: pytest.MonkeyPatch, said: str
+) -> None:
+    program.set(failure(said), code=1, only_for="opus")
+    assert (await engine.run(task(name="web_research"), CancelToken())).data
+    await engine.run(task(name="web_research"), CancelToken())
+    assert [chosen(call)[0] for call in program.calls] == ["opus", "sonnet", "sonnet"]
+    monkeypatch.setattr(engine, "_best_again_at", 0.0)
+    await engine.run(task(name="web_research"), CancelToken())
+    assert chosen(program.calls[3])[0] == "opus", "later it is tried again"
+
+
+async def test_the_limit_of_the_whole_plan_is_not_hidden(
+    program: PretendClaude, engine: ClaudeEngine
+) -> None:
+    program.set(failure("You've hit your session limit · resets 3:45pm"), code=1)
+    with pytest.raises(EngineError, match="usage_exhausted"):
+        await engine.run(task(name="web_research"), CancelToken())
+    assert len(program.calls) == 1
 
 
 async def test_only_web_tasks_may_search_and_nothing_else(
@@ -210,7 +278,7 @@ async def test_private_text_is_not_logged(
     program.set(failure("SECRET"), problem="SECRET", code=1)
     await fail(engine)
     [line] = (tmp_path / "test.log").read_text(encoding="utf-8").splitlines()
-    assert line.endswith("claude_failed task=score_jobs code=unknown exit_code=1")
+    assert line.endswith("claude_failed task=tailor_resume code=unknown exit_code=1")
 
 
 async def test_the_end_of_the_limit_is_passed_on(

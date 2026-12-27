@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sys
+import time
 from collections.abc import AsyncIterator, Sequence
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
@@ -36,6 +37,19 @@ from jobhelper.shared.programs import Finished, find, run, search_path, start, s
 
 # Good answers for much less of the plan's limit than the largest model needs.
 MODEL = "sonnet"
+# The largest model of a Pro plan. It is used only where a few questions decide what is found.
+BEST_MODEL = "opus"
+WITHOUT_BEST = 6 * 60 * 60.0
+# The model and the effort for each question, unless the Helper chose one for everything.
+_FOR_TASK: dict[str, tuple[str, str]] = {
+    "plan_searches": (BEST_MODEL, ""),
+    "plan_more": (BEST_MODEL, ""),
+    "web_research": (BEST_MODEL, ""),
+    "score_jobs": (MODEL, "high"),
+}
+_NOT_THIS_MODEL = re.compile(
+    rf"selected model|model .*(not found|recognized)|hit your {BEST_MODEL}\b", re.IGNORECASE
+)
 INSTEAD = "JOBHELPER_CLAUDE"
 CHECK_SECONDS = 30.0
 READY_SECONDS = 600.0
@@ -253,6 +267,7 @@ class ClaudeEngine:
         self._one_at_a_time = asyncio.Lock()
         self._health: EngineHealth | None = None
         self._ask_again_at = 0.0
+        self._best_again_at = 0.0
 
     async def check(self) -> EngineHealth:
         """The worker asks every minute. Starting a program that often is only for a problem."""
@@ -265,9 +280,11 @@ class ClaudeEngine:
     async def run(self, task: AITask, cancel: CancelToken) -> AIResult:
         async with self._one_at_a_time:
             cancel.raise_if_cancelled()
-            finished = await self._program.run(self.arguments(task), task.prompt.encode("utf-8"))
-        result = _last_object(finished.stdout) or {}
-        if finished.exit_code != 0 or result.get("is_error") or "result" not in result:
+            finished, result = await self._ask(task)
+            if _failed(finished, result) and self._leave_best(task, finished, result):
+                cancel.raise_if_cancelled()
+                finished, result = await self._ask(task)
+        if _failed(finished, result):
             error = explain(result, finished.stderr, finished.exit_code)
             self._health = None
             log_event(
@@ -286,15 +303,45 @@ class ClaudeEngine:
             search_count=used["searches"],
         )
 
+    async def _ask(self, task: AITask) -> tuple[Finished, dict[str, Any]]:
+        finished = await self._program.run(self.arguments(task), task.prompt.encode("utf-8"))
+        return finished, _last_object(finished.stdout) or {}
+
+    def _choice(self, task: AITask) -> tuple[str, str]:
+        """The Helper's own choice always counts. Without one, each question has a good default."""
+        if self._model:
+            return self._model, self._effort
+        model, effort = _FOR_TASK.get(task.name, (MODEL, ""))
+        if model == BEST_MODEL and time.monotonic() < self._best_again_at:
+            model = MODEL
+        return model, self._effort or effort
+
+    def _leave_best(self, task: AITask, finished: Finished, result: dict[str, Any]) -> bool:
+        """The account cannot use the largest model now. The usual one still answers."""
+        said = f"{result.get('result')}\n{finished.stderr.decode('utf-8', 'replace')}"
+        if self._model or self._choice(task)[0] != BEST_MODEL or not _NOT_THIS_MODEL.search(said):
+            return False
+        self._best_again_at = time.monotonic() + WITHOUT_BEST
+        log_event("claude_model_changed", task=task.name, model=MODEL)
+        return True
+
     def arguments(self, task: AITask) -> list[str]:
+        model, effort = self._choice(task)
+        # Claude Code itself goes to the usual model when the largest one is too busy.
+        instead = ["--fallback-model", MODEL] if model == BEST_MODEL and not self._model else []
         # Searching happens at Anthropic. Claude cannot open a page from this laptop.
         web = ["WebSearch", "--allowedTools", "WebSearch"] if task.allow_web else [""]
         return [
-            *_common(self._model, self._effort, RULES),
+            *_common(model, effort, RULES),
+            *instead,
             *("--output-format", "json"),
             *("--tools", *web),
             *("--json-schema", json.dumps(task.output_schema)),
         ]
+
+
+def _failed(finished: Finished, result: dict[str, Any]) -> bool:
+    return finished.exit_code != 0 or bool(result.get("is_error")) or "result" not in result
 
 
 class ClaudeChat:

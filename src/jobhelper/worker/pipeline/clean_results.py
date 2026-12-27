@@ -1,4 +1,4 @@
-"""Stage 5: merge repeats, remove clear mismatches and keep the best 60 (Section 11.5)."""
+"""Stage 5: merge repeats, remove clear mismatches and keep the best 100 (Section 11.5)."""
 
 from __future__ import annotations
 
@@ -22,13 +22,13 @@ from jobhelper.shared.models import (
 from jobhelper.worker.context import Context
 from jobhelper.worker.pipeline.check_employers import EmployerResults
 from jobhelper.worker.pipeline.locations import countries_in, match_location
-from jobhelper.worker.pipeline.plan_searches import batch_payload
-from jobhelper.worker.pipeline.search_boards import SourceResults
+from jobhelper.worker.pipeline.plan_searches import batch_payload, planned_titles
+from jobhelper.worker.pipeline.search_boards import ON_BOARD, SourceResults
 from jobhelper.worker.pipeline.text import clean_text, contains_words, fold, fold_country
 from jobhelper.worker.pipeline.urls import clean_url, is_job_board, url_key
 from jobhelper.worker.sources.ats.base import LISTED, title_score
 
-KEEP = 60
+KEEP = 100
 SAME_TITLE = 92
 _COMPANY_ENDINGS = re.compile(
     r"(?: (?:llc|l l c|wll|w l l|ltd|limited|inc|incorporated|co|corp|corporation|company|plc|"
@@ -124,6 +124,11 @@ def _source_rank(job: CandidateJob) -> int:
     return 1 if own_page else 3
 
 
+def listings(flags: Iterable[str]) -> list[str]:
+    """Who listed the job. These flags are facts, so they stay. The others are made again."""
+    return sorted({flag for flag in flags if flag == LISTED or flag.startswith(ON_BOARD)})
+
+
 def merge(jobs: Sequence[CandidateJob]) -> tuple[CandidateJob, list[str]]:
     """The best record, with its gaps filled from the others."""
     ranked = sorted(
@@ -140,8 +145,7 @@ def merge(jobs: Sequence[CandidateJob]) -> tuple[CandidateJob, list[str]]:
         best.employer_job_id = best.employer_job_id or other.employer_job_id
         if best.apply_url is None and other.apply_url and not is_job_board(other.apply_url):
             best.apply_url = other.apply_url
-    if any(LISTED in job.flags for job in jobs):
-        best.flags = [LISTED]
+    best.flags = listings(flag for job in jobs for flag in job.flags)
     addresses = dict.fromkeys(job.canonical_url for job in ranked)
     return best, [url for url in addresses if url != best.canonical_url]
 
@@ -209,10 +213,9 @@ def unknowns(job: CandidateJob, preferences: Preferences) -> list[str]:
     place = match_location(
         job.location, preferences.locations, relocation=preferences.open_to_relocation
     )
-    return [
+    missing = [
         flag
         for flag, applies in (
-            (LISTED, LISTED in job.flags),
             ("location_unknown", place == "unknown"),
             ("other_city", place == "other_city"),
             ("posted_unknown", job.posted_on is None),
@@ -220,6 +223,7 @@ def unknowns(job: CandidateJob, preferences: Preferences) -> list[str]:
         )
         if applies
     ]
+    return [*listings(job.flags), *missing]
 
 
 def clean(
@@ -245,7 +249,7 @@ def clean(
             kept.append(
                 CleanJob(job=best, fingerprint=fingerprint(best, wanted), other_urls=others)
             )
-    titles = [*preferences.target_roles, *(search.title for search in searches)]
+    titles = list(dict.fromkeys([*preferences.target_roles, *planned_titles(searches)]))
     skills = [skill.name for skill in payload.profile.skills]
     home = {fold_country(place.country) for place in wanted}
 

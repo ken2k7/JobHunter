@@ -1,8 +1,7 @@
-"""Stage 12: turn the saved work into result files (SPEC.md Sections 8.5, 9.7 and 11.10)."""
+"""Stage 13: turn the saved work into result files (SPEC.md Sections 8.5, 9.7 and 11.10)."""
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping
 
 from jobhelper.shared.logging import log_event
@@ -16,13 +15,14 @@ from jobhelper.shared.models import (
 )
 from jobhelper.worker.context import Context
 from jobhelper.worker.pipeline.check_employers import EmployerResults, check_employers
-from jobhelper.worker.pipeline.clean_results import CleanResults, clean_results
+from jobhelper.worker.pipeline.clean_results import clean_results
 from jobhelper.worker.pipeline.plan_searches import batch_payload, plan_searches
 from jobhelper.worker.pipeline.research_companies import ResearchResults, research_companies
 from jobhelper.worker.pipeline.score_jobs import ScoredResults, score_jobs
-from jobhelper.worker.pipeline.search_boards import SourceResults, search_boards
+from jobhelper.worker.pipeline.search_again import round_totals, search_again
+from jobhelper.worker.pipeline.search_boards import search_boards
 from jobhelper.worker.pipeline.tailor_resumes import CheckedResumes, check_truth, tailor_resumes
-from jobhelper.worker.pipeline.verify_postings import VerifiedResults, verify_postings
+from jobhelper.worker.pipeline.verify_postings import verify_postings
 from jobhelper.worker.pipeline.web_research import web_research
 from jobhelper.worker.pipeline.write_letters import WrittenLetters, write_letters
 from jobhelper.worker.runner import NothingFinishedError, Plan, Stage
@@ -120,17 +120,9 @@ def _final_jobs(context: Context) -> tuple[list[FinalJob], list[str]]:
 async def package(context: Context) -> None:
     load = context.checkpoint.load
     state = context.checkpoint.state
-    boards = load("search_boards", SourceResults)
     employers = load("check_employers", EmployerResults)
-    web = load("web_research", SourceResults)
-    failures = [*boards.failures, *web.failures]
-    removed: Counter[str] = Counter()
-    for reasons in (
-        load("clean_results", CleanResults).removed,
-        load("verify_postings", VerifiedResults).removed,
-        load("score_jobs", ScoredResults).removed,
-    ):
-        removed.update(reasons)
+    totals = round_totals(context.checkpoint)
+    removed = totals.removed
     jobs, postings = _final_jobs(context)
     # The time can also run out without an AI call that would have noticed it.
     if not jobs and (state.limit_reached or context.seconds_left <= 0):
@@ -141,7 +133,7 @@ async def package(context: Context) -> None:
         raise NothingFinishedError(
             "no_sources", "I couldn't reach the job websites. Please try again later."
         )
-    if not jobs and removed["not_scored"]:
+    if not jobs and removed.get("not_scored"):
         raise NothingFinishedError(
             "not_scored", "I found jobs but couldn't compare them with your resume."
         )
@@ -156,8 +148,8 @@ async def package(context: Context) -> None:
     result = BatchResult(
         summary=summary_text(jobs, counts, wanted, partial=state.incomplete),
         counts=counts,
-        searches=list(dict.fromkeys([*boards.searches, *web.searches])),
-        failed_sources=failures,
+        searches=totals.searches,
+        failed_sources=totals.failures,
         employer_checks=employers.checks,
         warnings=state.warnings,
         job_files=[f"jobs/{job.job_key}.json" for job in jobs],
@@ -187,6 +179,7 @@ BATCH_PLAN = Plan(
         Stage("clean_results", "Removing repeats", clean_results),
         Stage("verify_postings", "Checking that jobs are still open", verify_postings),
         Stage("score_jobs", "Choosing the best matches", score_jobs),
+        Stage("search_again", "Looking for more good matches", search_again),
         Stage("research_companies", "Learning about each company", research_companies),
         Stage("tailor_resumes", "Tailoring your resume", tailor_resumes),
         Stage("check_truth", "Checking every resume line", check_truth),

@@ -22,13 +22,14 @@ from jobhelper.shared.engines.base import (
 )
 from jobhelper.shared.engines.prompts import render
 from jobhelper.shared.logging import log_event
-from jobhelper.shared.models import RequestEnvelope, utc_now
+from jobhelper.shared.models import BatchPayload, ProgressCounts, RequestEnvelope, utc_now
 from jobhelper.shared.schemas import strict_schema
 from jobhelper.worker.checkpoint import Checkpoint, LimitKind
 
 RATE_LIMIT_WAITS = (30.0, 60.0, 120.0)
-# Searching may use half of the time and checking pages a little more, so that there is always
-# time left to choose jobs and write resumes.
+# Finding jobs may use this share of the whole time, so that there is always time to write resumes.
+FINDING_SHARE = 0.65
+# Shares of the time for finding jobs: searching, and then checking pages. The rest is for scores.
 SEARCH_SHARE = 0.5
 VERIFY_SHARE = 0.65
 
@@ -39,6 +40,18 @@ class LimitReachedError(Exception):
     def __init__(self, kind: LimitKind) -> None:
         super().__init__(kind)
         self.kind: LimitKind = kind
+
+
+@dataclass
+class ExtraRound:
+    """One more round of searching. Its own limits end only this round, never the whole batch."""
+
+    payload: BatchPayload
+    earlier: list[Checkpoint]
+    starts_at: float  # Seconds of working time.
+    keep_calls: int  # AI calls that the rest of the batch still needs.
+    counts_before: ProgressCounts
+    is_over: bool = False
 
 
 @dataclass
@@ -53,6 +66,7 @@ class Context:
     monotonic: Callable[[], float] = time.monotonic
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
     services: Any = None
+    extra: ExtraRound | None = None
     _resumed_at: float = field(init=False)
     _elapsed_before: float = field(init=False)
 
@@ -69,18 +83,25 @@ class Context:
 
     @property
     def seconds_left(self) -> float:
+        if self.extra:
+            return self.seconds_until(1)
         return self.config.limits.batch_minutes * 60 - self.elapsed_seconds
 
     def seconds_until(self, share: float) -> float:
-        """Time left before this share of the whole batch is used."""
-        return self.config.limits.batch_minutes * 60 * share - self.elapsed_seconds
+        """Time left before this share of the time for finding jobs is used."""
+        start = self.extra.starts_at if self.extra else 0
+        end = self.config.limits.batch_minutes * 60 * FINDING_SHARE
+        return start + max(end - start, 0) * share - self.elapsed_seconds
 
     @property
     def calls_left(self) -> int:
-        return self.config.limits.ai_calls - self.checkpoint.state.ai_calls
+        kept = self.extra.keep_calls if self.extra else 0
+        return max(self.config.limits.ai_calls - self.checkpoint.state.ai_calls - kept, 0)
 
     @property
     def ai_allowed(self) -> bool:
+        if self.extra and self.extra.is_over:
+            return False
         return self.checkpoint.state.limit_reached is None
 
     def check_time(self) -> None:
@@ -97,7 +118,9 @@ class Context:
 
     def limit_reached(self, error: LimitReachedError) -> None:
         """Remember the limit, so later stages finish without AI."""
-        if self.checkpoint.state.limit_reached is None:
+        if self.extra:
+            self.extra.is_over = True
+        elif self.checkpoint.state.limit_reached is None:
             self.checkpoint.state.limit_reached = error.kind
             self.mark_incomplete(
                 "The search reached its time limit."
@@ -113,19 +136,33 @@ class Context:
         self.checkpoint.save_state(self.clock())
 
     def warn(self, message: str) -> None:
-        """Add a warning in plain English. Dad reads these."""
-        if message not in self.checkpoint.state.warnings:
+        """Add a warning in plain English. Dad reads these.
+
+        One more round is a bonus, so what it could not do is no warning about the search.
+        """
+        if self.extra is None and message not in self.checkpoint.state.warnings:
             self.checkpoint.state.warnings.append(message)
         self.save()
 
     def mark_incomplete(self, message: str) -> None:
         """The result is usable, but part of the search did not finish."""
-        self.checkpoint.state.incomplete = True
+        if self.extra is None:
+            self.checkpoint.state.incomplete = True
         self.warn(message)
 
     def count(self, **counts: int) -> None:
+        """What this round has so far. Dad sees it together with the rounds before it."""
         state = self.checkpoint.state
+        if self.extra:
+            before = self.extra.counts_before
+            counts = {name: number + getattr(before, name) for name, number in counts.items()}
         state.counts = state.counts.model_copy(update=counts)
+        self.save()
+        self.report()
+
+    def count_found(self, more: int) -> None:
+        state = self.checkpoint.state
+        state.counts = state.counts.model_copy(update={"found": state.counts.found + more})
         self.save()
         self.report()
 

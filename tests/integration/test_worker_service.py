@@ -173,7 +173,7 @@ def test_a_wrong_setting_changes_nothing(bench: Bench) -> None:
     with bench.service() as service:
         with pytest.raises(ConfigError):
             service.save({"limits": {"ai_calls": 0}})
-        assert service.snapshot["settings"]["limits"]["ai_calls"] == 60
+        assert service.snapshot["settings"]["limits"]["ai_calls"] == 180
         assert len(bench.engines) == 1
 
 

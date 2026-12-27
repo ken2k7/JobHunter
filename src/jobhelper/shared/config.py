@@ -28,8 +28,8 @@ class EngineConfig(Contract):
 
 
 class LimitsConfig(Contract):
-    batch_minutes: Annotated[float, Field(gt=0, le=600)] = 90
-    ai_calls: Annotated[int, Field(ge=1, le=500)] = 60
+    batch_minutes: Annotated[float, Field(gt=0, le=600)] = 180
+    ai_calls: Annotated[int, Field(ge=1, le=500)] = 180
     ai_call_minutes: Annotated[float, Field(gt=0, le=60)] = 10
     batches_per_day: Annotated[int, Field(ge=1, le=20)] = 2
 

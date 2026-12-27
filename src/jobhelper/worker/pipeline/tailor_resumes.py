@@ -1,4 +1,4 @@
-"""Stages 9 and 10: tailor each resume, then check every line (SPEC.md Sections 11.9 and 14.2)."""
+"""Stages 10 and 11: tailor each resume, then check every line (SPEC.md Sections 11.9 and 14.2)."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ async def tailor_resumes(context: Context) -> None:
     context.checkpoint.save("tailor_resumes", TailoredAnswers, TailoredAnswers(answers=answers))
 
 
-# --- Stage 10 -----------------------------------------------------------------------------
+# --- Stage 11 -----------------------------------------------------------------------------
 
 
 async def check_one(context: Context, job: CandidateJob, answer: TailorAnswer) -> CheckedResume:

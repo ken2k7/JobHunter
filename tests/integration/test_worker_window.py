@@ -303,7 +303,7 @@ def test_settings_and_waiting_requests_on_the_page(bench: Bench, monkeypatch: An
         field.fill("0")
         field.press("Tab")
         assert page.text("#message") == "Use a whole number from 1 to 500."
-        page.until(lambda: field.input_value() == "60")
+        page.until(lambda: field.input_value() == "180")
         field.fill("20")
         field.press("Tab")
         page.until(lambda: service.config.limits.ai_calls == 20)

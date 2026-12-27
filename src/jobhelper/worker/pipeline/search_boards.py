@@ -13,12 +13,16 @@ from jobhelper.worker.context import SEARCH_SHARE, Context, run_all
 from jobhelper.worker.pipeline.plan_searches import batch_payload
 from jobhelper.worker.services import Services
 from jobhelper.worker.sources.boards import (
+    FEWEST_RESULTS,
     RESULTS_PER_BATCH,
+    RESULTS_PER_SEARCH,
+    TEXT_ON_JOB_PAGE,
     BoardQuery,
     boards_for_country,
 )
 
 FAILURES_BEFORE_STOP = 2
+ON_BOARD = "on_board:"  # A flag. The name of the board that showed the job follows.
 BOARD_NAMES = {
     "linkedin": "LinkedIn",
     "indeed": "Indeed",
@@ -37,6 +41,13 @@ class SourceResults(Contract):
     jobs: list[CandidateJob]
     failures: list[SourceFailure]
     searches: list[str] = Field(default_factory=list)
+    stopped: list[str] = Field(default_factory=list)  # Boards that refuse more searches for now.
+
+
+def shown_by(job: CandidateJob) -> list[str]:
+    """The job boards that listed this job in this search."""
+    names = [flag.removeprefix(ON_BOARD) for flag in job.flags if flag.startswith(ON_BOARD)]
+    return [BOARD_NAMES.get(name, name) for name in names]
 
 
 @dataclass
@@ -45,6 +56,7 @@ class _BoardWork:
 
     jobs: dict[str, CandidateJob] = field(default_factory=dict)
     problem: str | None = "There wasn't enough time to finish searching it."
+    stopped: bool = False
 
 
 async def _search_one_board(
@@ -54,9 +66,15 @@ async def _search_one_board(
     services: Services = context.services
     preferences = batch_payload(context).preferences
     failed_in_a_row = 0
+    read_descriptions = board in TEXT_ON_JOB_PAGE and (
+        board != "linkedin" or context.config.sources.linkedin_descriptions
+    )
     for number, search in enumerate(searches):
-        if len(work.jobs) >= RESULTS_PER_BATCH:
+        left = RESULTS_PER_BATCH - len(work.jobs)
+        if left <= 0:
             break
+        # An even share, so that the last title or city counts as much as the first.
+        share = left // (len(searches) - number)
         if number:
             await context.sleep(services.board_pause())
         page = await services.boards.search(
@@ -67,19 +85,24 @@ async def _search_one_board(
                 country=search.country,
                 posted_within_days=preferences.posted_within_days,
                 remote_only=preferences.remote == "remote",
-                read_descriptions=context.config.sources.linkedin_descriptions,
+                read_descriptions=read_descriptions,
+                results=min(max(share, FEWEST_RESULTS), RESULTS_PER_SEARCH),
             ),
         )
         for job in page.jobs:
             if len(work.jobs) < RESULTS_PER_BATCH:
-                work.jobs.setdefault(job.source_url, job)
+                seen = job.model_copy(update={"flags": [*job.flags, f"{ON_BOARD}{board}"]})
+                work.jobs.setdefault(job.source_url, seen)
+        read_descriptions = read_descriptions and not page.refused_texts
         log_event("board_searched", board=board, state=page.state, jobs=len(page.jobs))
         if page.state == "blocked":
             work.problem = "It stopped answering our searches."
+            work.stopped = True
             return
         failed_in_a_row = failed_in_a_row + 1 if page.state == "failed" else 0
         if failed_in_a_row >= FAILURES_BEFORE_STOP:
             work.problem = "It could not be searched."
+            work.stopped = True
             return
     # A single search that failed does not mean that the board was checked.
     work.problem = "It could not be searched." if failed_in_a_row == len(searches) else None
@@ -109,6 +132,7 @@ async def search_boards(context: Context) -> None:
         jobs=[job for done in work.values() for job in done.jobs.values()],
         failures=failures,
         searches=[f"{s.title} in {s.city or s.country}" for s in searches] if by_board else [],
+        stopped=[board for board, done in work.items() if done.stopped],
     )
     context.checkpoint.save("search_boards", SourceResults, results)
     context.count(found=len(results.jobs))

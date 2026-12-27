@@ -14,7 +14,7 @@ from jobhelper.shared.models import (
     Preferences,
 )
 from jobhelper.worker.context import SEARCH_SHARE, Context, run_all
-from jobhelper.worker.pipeline.plan_searches import batch_payload
+from jobhelper.worker.pipeline.plan_searches import batch_payload, planned_titles
 from jobhelper.worker.pipeline.text import fold
 from jobhelper.worker.services import Services
 from jobhelper.worker.sources.ats import all_adapters
@@ -49,7 +49,7 @@ class _ManualCheckError(Exception):
 def job_query(
     employer: Employer, preferences: Preferences, searches: list[PlannedSearch]
 ) -> JobQuery:
-    titles = dict.fromkeys([*preferences.target_roles, *(s.title for s in searches)])
+    titles = dict.fromkeys([*preferences.target_roles, *planned_titles(searches)])
     return JobQuery(
         company=employer.name,
         titles=tuple(titles),
@@ -166,4 +166,4 @@ async def check_employers(context: Context) -> None:
     results.jobs.sort(key=lambda job: job.canonical_url)
     results.checks.sort(key=lambda check: check.employer_id)
     context.checkpoint.save("check_employers", EmployerResults, results)
-    context.count(found=context.checkpoint.state.counts.found + len(results.jobs))
+    context.count_found(len(results.jobs))

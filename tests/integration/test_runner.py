@@ -222,7 +222,7 @@ async def test_time_while_the_laptop_was_off_does_not_count(setup: Setup) -> Non
         left.append(context.seconds_left)
 
     await setup.worker([setup.stage("one", look)]).run_next()
-    assert left == [40 * 60]
+    assert left == [130 * 60]
 
 
 async def test_changed_request_does_not_reuse_old_work(setup: Setup) -> None:
@@ -292,7 +292,7 @@ async def test_time_limit_without_results_fails_clearly(setup: Setup) -> None:
     request_id = setup.send_batch()
 
     async def too_slow(context: Context) -> None:
-        setup.clock.now += timedelta(minutes=91)
+        setup.clock.now += timedelta(minutes=181)
         await ask(context)
 
     await setup.worker([setup.stage("one", too_slow)]).run_next()
@@ -494,7 +494,7 @@ def test_settings_merge_and_mistakes_are_named(tmp_path: Path) -> None:
     assert load_worker_config(file).engine.name == "mock"
     file.write_text("[limits]\nai_calls = 10\n[boards]\nbayt = false\n")
     config = load_worker_config(file, {"engine": {"scenario": "few_jobs"}})
-    assert (config.limits.ai_calls, config.limits.batch_minutes) == (10, 90)
+    assert (config.limits.ai_calls, config.limits.batch_minutes) == (10, 180)
     assert (config.boards["linkedin"], config.boards["bayt"]) == (True, False)
     assert config.engine.scenario == "few_jobs"
     file.write_text("[limits]\nai_calls = 0\n")

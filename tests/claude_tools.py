@@ -61,7 +61,8 @@ time.sleep(plan["seconds"])
 if plan["too_old"] and not (here / "updated").exists():
     sys.stderr.write("It looks like your version of Claude Code (1.0.0) needs an update.\n")
     sys.exit(1)
-if plan["output"] is not None:
+model = arguments[arguments.index("--model") + 1]
+if plan["output"] is not None and plan["only_for"] in (None, model):
     for line in plan["output"]:
         say(line)
     sys.stderr.write(plan["problem"])
@@ -96,6 +97,7 @@ class PretendClaude:
             "plan": "pro",
             "login": "ok",
             "output": None,
+            "only_for": None,  # The model that gives this output. The others answer.
             "problem": "",
             "code": 0,
             "answer": {"title": 'Zażółć "gęślą" jaźń'},
