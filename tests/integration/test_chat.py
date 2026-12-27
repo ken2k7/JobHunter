@@ -18,13 +18,13 @@ from hypothesis import strategies as st
 from PIL import Image
 
 from jobhelper.app.chat.checks import Restorer, find_secrets, hide_contact_details, shorten_posting
-from jobhelper.app.chat.context import INPUT_LETTERS
+from jobhelper.app.chat.context import INPUT_LETTERS, remembered
 from jobhelper.app.chat.images import prepare_image
 from jobhelper.app.errors import ApiError
 from jobhelper.app.services.chat import NewMessage
 from jobhelper.app.tour import fill_tour
 from jobhelper.app.windows import DesktopWindow
-from jobhelper.shared.engines.base import CancelToken, ChatEvent, ChatRequest, EngineError
+from jobhelper.shared.engines.base import CancelToken, ChatEvent, ChatRequest, ChatTurn, EngineError
 from jobhelper.shared.engines.mock import MockChatEngine
 from jobhelper.shared.logging import set_private_details
 from jobhelper.shared.models import ContactDetails
@@ -149,13 +149,30 @@ def test_the_context_has_every_part_in_order(app: AppUnderTest) -> None:
     ]
 
 
-def test_only_the_last_twenty_messages_are_sent(app: AppUnderTest) -> None:
+def test_the_whole_chat_is_remembered(app: AppUnderTest) -> None:
     engine = use(app, "Yes.")
     for number in range(13):
         ask(app, f"Question {number}?")
     turns = engine.requests[-1].turns
-    assert len(turns) == 1 + 20 + 1
-    assert turns[1].text == "Question 2?"
+    assert len(turns) == 1 + 24 + 1
+    assert turns[1].text == "Question 0?"
+
+
+def test_in_a_very_long_chat_his_own_words_stay_the_longest() -> None:
+    turns = [
+        ChatTurn(role=role, text=f"{role} {number} " + "word " * 400)
+        for number in range(40)
+        for role in ("user", "assistant")
+    ]
+    assert remembered(turns, 10_000_000) == turns
+    kept = remembered(turns, 110_000)
+    assert sum(len(turn.text) for turn in kept) <= 110_000
+    asked = [turn for turn in kept if turn.role == "user"]
+    assert asked == [turn for turn in turns if turn.role == "user"]
+    assert kept[-20:] == turns[-20:]
+    assert kept[1].text.endswith("(The rest is left out.)")
+    assert sum(len(turn.text) for turn in remembered(turns, 9_000)) <= 9_000
+    assert remembered(turns, 9_000)[-1].text.startswith("user 39")
 
 
 def test_a_posting_cannot_leave_its_own_part(app: AppUnderTest) -> None:

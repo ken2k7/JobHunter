@@ -16,6 +16,7 @@ from jobhelper.app.documents.resume import make_resume
 from jobhelper.app.services.contact import Contacts
 from jobhelper.app.services.layout import Layouts
 from jobhelper.app.services.records import JobRecord
+from jobhelper.app.services.resume_text import extract_text
 from jobhelper.app.services.versions import ResumeState
 from jobhelper.shared.letters import Letters
 from jobhelper.shared.logging import log_event
@@ -99,6 +100,18 @@ class Documents:
         new = [item for item in after.state.additions if item not in before.additions]
         known = with_additions(job.profile, [*before.additions, *new])
         return resume_changes(old.data, after.data, known, after.state.resume, after.state.reasons)
+
+    def edits(self, job: JobRecord, file: bytes) -> list[ResumeChange]:
+        """What Dad has changed in the newest file himself."""
+        made, _ = self._write(job, job.state)
+        known = with_additions(job.profile, job.state.additions)
+        return resume_changes(made.data, file, known, job.state.resume, [])
+
+    def original_words(self, job: JobRecord) -> str:
+        """The text of Dad's own resume, before anything was changed for this job."""
+        layout, contact = self._layout(job), self._contacts.require()
+        data = layout.original() if layout else self._standard_original(job, contact)
+        return extract_text("file.docx", data)
 
     def older_changes(self, job: JobRecord, file: bytes | None) -> list[ResumeChange]:
         """For a resume that an older version of Job Helper has made. The file stays as it is.

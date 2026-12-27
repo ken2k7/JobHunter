@@ -17,6 +17,8 @@ from pydantic import BaseModel
 
 from jobhelper.app.services.settings import Settings
 from jobhelper.shared.engines.base import (
+    AIEngine,
+    AIResult,
     AITask,
     CancelToken,
     ChatEngine,
@@ -24,6 +26,7 @@ from jobhelper.shared.engines.base import (
     ChatRequest,
     EngineError,
     EngineErrorCode,
+    EngineHealth,
     run_with_limits,
 )
 from jobhelper.shared.engines.claude import ClaudeChat, ClaudeCode, ClaudeEngine
@@ -118,6 +121,10 @@ class ClaudeAccount:
 
     def chat(self) -> ChatEngine | None:
         return _Chat(ClaudeChat(self._program), self._lost) if self.is_connected() else None
+
+    def writer(self) -> AIEngine | None:
+        """Changes resumes and letters with the same sign-in."""
+        return _Writer(ClaudeEngine(self._program), self._lost) if self.is_connected() else None
 
     def _set(
         self, cancel: CancelToken, state: ClaudeState, problem: ClaudeProblem | None = None
@@ -304,6 +311,27 @@ class _Chat:
             async with aclosing(self._chat.stream(request, cancel)) as events:  # type: ignore[type-var]
                 async for event in events:
                     yield event
+        except EngineError as error:
+            if error.code in _SIGN_IN_AGAIN:
+                self._lost()
+            raise
+
+
+class _Writer:
+    """Like the chat: it says when Claude wants a new sign-in."""
+
+    name = "claude"
+
+    def __init__(self, engine: ClaudeEngine, lost: Callable[[], None]) -> None:
+        self._engine = engine
+        self._lost = lost
+
+    async def check(self) -> EngineHealth:
+        return await self._engine.check()
+
+    async def run(self, task: AITask, cancel: CancelToken) -> AIResult:
+        try:
+            return await self._engine.run(task, cancel)
         except EngineError as error:
             if error.code in _SIGN_IN_AGAIN:
                 self._lost()

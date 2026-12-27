@@ -42,10 +42,12 @@ from jobhelper.app.services.records import (
     read_batch,
     read_job,
 )
+from jobhelper.app.services.resume_text import extract_text
 from jobhelper.app.services.versions import (
     DocumentKind,
     MadeBy,
     ResumeState,
+    Version,
     newest_version,
     one_version,
     save_letter,
@@ -369,9 +371,13 @@ class Files:
         """The resume to start a change from. Nothing is missing that Dad did not want out."""
         return self._documents.checked(job, job.state)[0]
 
-    def change_resume(self, job_id: int, state: ResumeState, made_by: MadeBy) -> NewVersion:
+    def change_resume(
+        self, job_id: int, state: ResumeState, made_by: MadeBy, based_on: int | None = None
+    ) -> NewVersion:
+        """``based_on`` is the version that ``state`` was made from. It must be the newest."""
         with self._lock:
             job = self.ready_job(job_id)
+            _still_newest(job.resume_version, based_on)
             before = self.complete_state(job)
             made = self._documents.resume(job, state)
             changes = self._documents.difference(job, before, made)
@@ -399,9 +405,12 @@ class Files:
         made_by: MadeBy,
         changes: list[ResumeChange],
         put_back: bool = False,
+        same_as: int | None = None,
     ) -> NewVersion:
         def save(connection: sqlite3.Connection) -> int:
-            return save_resume(connection, job.id, made.state, made.changes, made_by, self._now())
+            return save_resume(
+                connection, job.id, made.state, made.changes, made_by, self._now(), same_as
+            )
 
         stem = resume_file_stem(self._contacts.require().full_name, job.company)
         number, path, was_edited = self._write_next(job, "resume", stem, made.data, save)
@@ -409,16 +418,22 @@ class Files:
         self._events.publish("jobs")
         return NewVersion("resume", number, changes, path.name, was_edited, put_back)
 
-    def change_letter(self, job_id: int, letter: CoverLetter, made_by: MadeBy) -> NewVersion:
+    def change_letter(
+        self, job_id: int, letter: CoverLetter, made_by: MadeBy, based_on: int | None = None
+    ) -> NewVersion:
         with self._lock:
-            return self._add_letter(self.ready_job(job_id), letter, made_by)
+            job = self.ready_job(job_id)
+            _still_newest(job.letter_version, based_on)
+            return self._add_letter(job, letter, made_by)
 
-    def _add_letter(self, job: JobRecord, letter: CoverLetter, made_by: MadeBy) -> NewVersion:
+    def _add_letter(
+        self, job: JobRecord, letter: CoverLetter, made_by: MadeBy, same_as: int | None = None
+    ) -> NewVersion:
         old = letter_text(job.letter) if job.letter and job.letter_version else None
         changes = letter_changes(old, letter_text(letter)) if old is not None else []
 
         def save(connection: sqlite3.Connection) -> int:
-            return save_letter(connection, job.id, letter, changes, made_by, self._now())
+            return save_letter(connection, job.id, letter, changes, made_by, self._now(), same_as)
 
         stem = letter_file_stem(self._contacts.require().full_name, job.company)
         data = self._documents.letter(job, letter)
@@ -427,23 +442,19 @@ class Files:
         return NewVersion("cover_letter", number, changes, path.name, was_edited, put_back=False)
 
     def undo(self, job_id: int, kind: DocumentKind, number: int) -> NewVersion:
-        """Goes back to the version before ``number``, if nothing newer was made since."""
+        """Takes back what version ``number`` changed, if nothing was changed after it."""
         with self._lock:
             job = self.ready_job(job_id)
             with self._db.reading() as connection:
                 newest = newest_version(connection, job_id, kind)
                 before = one_version(connection, job_id, kind, number - 1)
-            if newest is None or newest.number != number or before is None:
-                raise ApiError(
-                    "changed",
-                    "This was changed again since then. Ask in the chat for what you want.",
-                    status=409,
-                )
+            if newest is None or newest.shows != number or before is None:
+                raise _changed_since()
             if kind == "cover_letter":
-                return self._add_letter(job, before.letter(), "undo")
+                return self._add_letter(job, before.letter(), "undo", before.shows)
             made = self._documents.resume(job, before.resume())
             changes = self._documents.difference(job, job.state, made)
-            return self._add_resume(job, made, "undo", changes)
+            return self._add_resume(job, made, "undo", changes, same_as=before.shows)
 
     def _write_next(
         self,
@@ -498,6 +509,39 @@ class Files:
             path.unlink(missing_ok=True)
             raise
         return number, path, was_edited
+
+    # --- What the files say now (Section 18.2) --------------------------------------------
+
+    def words(self, job: JobRecord, kind: DocumentKind) -> str:
+        """The text of the newest file exactly as it is on the disk, also when Dad edited it."""
+        data = self._current(job.id, kind)
+        try:
+            return extract_text("file.docx", data) if data else ""
+        except ApiError:
+            return ""
+
+    def own_edits(self, job: JobRecord, kind: DocumentKind) -> list[ResumeChange]:
+        """The words that Dad has changed in Word himself since the file was made."""
+        version = job.resume_version if kind == "resume" else job.letter_version
+        data = self._current(job.id, kind)
+        if version is None or data is None or not self._is_edited(job.id, kind):
+            return []
+        try:
+            if kind == "resume":
+                if is_older(job):
+                    return []  # An older version of Job Helper made it in its own way.
+                found = self._documents.edits(job, data)
+            elif job.letter is not None:
+                made = extract_text("file.docx", self._documents.letter(job, job.letter))
+                found = letter_changes(made, extract_text("file.docx", data))
+            else:
+                found = []
+        except Exception as error:  # The change itself is more important.
+            log_event("own_edits_not_read", job_id=job.id, error=error)
+            return []
+        return [
+            change for change in found if change.kind not in ("moved", "reordered", "look", "gap")
+        ]
 
     def _is_edited(self, job_id: int, kind: FileKind) -> bool:
         with self._db.reading() as connection:
@@ -819,6 +863,20 @@ class Files:
 def is_older(job: JobRecord) -> bool:
     """Whether the resume is from a version of Job Helper that left lines out."""
     return job.resume_version is not None and job.resume_version.made_by == "older"
+
+
+def _still_newest(version: Version | None, based_on: int | None) -> None:
+    """Writing new words takes a minute. Another change must not get lost by it."""
+    if based_on is not None and (version is None or version.number != based_on):
+        raise _changed_since()
+
+
+def _changed_since() -> ApiError:
+    return ApiError(
+        "changed",
+        "This was changed again since then. Ask in the chat for what you want.",
+        status=409,
+    )
 
 
 def _not_saved() -> ApiError:

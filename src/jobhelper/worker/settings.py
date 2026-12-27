@@ -32,7 +32,7 @@ def _text(value: str) -> str:
 
 
 def _key(name: str) -> str:
-    return name if _PLAIN_KEY.match(name) else _text(name)
+    return name if _PLAIN_KEY.fullmatch(name) else _text(name)
 
 
 def _value(value: Any) -> str:

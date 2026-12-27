@@ -14,7 +14,13 @@ test("starts with the jobs and shows where Dad is", async () => {
     within(menu)
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual([copy.nav.jobs, copy.nav.batches, copy.nav.profile, copy.nav.settings]);
+  ).toEqual([
+    copy.nav.jobs,
+    copy.nav.batches,
+    copy.nav.together,
+    copy.nav.profile,
+    copy.nav.settings,
+  ]);
   expect(within(menu).getByRole("link", { current: "page" }).textContent).toBe(copy.nav.jobs);
   expect(within(menu).getByRole("status").textContent).toBe(copy.helper.ready);
   expect(document.title).toBe("Jobs - Job Helper");
@@ -28,7 +34,7 @@ test("works with the keyboard and moves the focus to the new heading", async () 
   await user.tab();
   expect(document.activeElement?.textContent).toBe(copy.skipToContent);
   await user.tab(); // The menu button, which wide windows hide.
-  for (const name of [copy.nav.jobs, copy.nav.batches, copy.nav.profile]) {
+  for (const name of [copy.nav.jobs, copy.nav.batches, copy.nav.together, copy.nav.profile]) {
     await user.tab();
     expect(document.activeElement?.textContent).toBe(name);
   }

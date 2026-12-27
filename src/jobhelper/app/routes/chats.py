@@ -1,4 +1,4 @@
-"""The chat window of each job (SPEC.md Section 18)."""
+"""The chat of each job, and the one for several resumes (SPEC.md Section 18). It is job 0."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends
 from fastapi.sse import EventSourceResponse
 from pydantic import BaseModel
 
-from jobhelper.app.services.chat import ChatInfo, ChatPiece, NewMessage, Question
+from jobhelper.app.services.chat import Again, ChatInfo, ChatPiece, NewMessage, Question, ToUndo
 from jobhelper.app.services.spend import SpendInfo
 from jobhelper.app.state import State
 
@@ -68,6 +68,29 @@ async def send_message(
     question: Annotated[Question, Depends(_asked)], state: State
 ) -> AsyncIterator[ChatPiece]:
     async with aclosing(state.chats.answer(question)) as pieces:
+        async for piece in pieces:
+            yield piece
+
+
+@router.post("/chats/{job_id}/messages/{message_id}/undo")
+def undo_change(job_id: int, message_id: int, wanted: ToUndo, state: State) -> ChatInfo:
+    return state.chats.undo(job_id, message_id, wanted)
+
+
+def _tried_again(job_id: int, message_id: int, state: State) -> Iterator[Again]:
+    wanted = state.chats.prepare_again(job_id, message_id)
+    try:
+        yield wanted
+    finally:
+        state.chats.release(wanted)
+
+
+@router.post("/chats/{job_id}/messages/{message_id}/again", response_class=EventSourceResponse)
+async def change_again(
+    wanted: Annotated[Again, Depends(_tried_again)], state: State
+) -> AsyncIterator[ChatPiece]:
+    """Only the files that could not be changed before."""
+    async with aclosing(state.chats.change_again(wanted)) as pieces:
         async for piece in pieces:
             yield piece
 

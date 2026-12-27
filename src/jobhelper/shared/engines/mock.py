@@ -216,7 +216,7 @@ class MockEngine:
         best = max(
             lines, key=lambda item: len(words & set(_fold(item[1]["text"]).split())), default=None
         )
-        added = re.search(r"\badd that (I [^.!?]*)", wish)
+        added = re.search(r"\badd that (I [^.!?\n]*)", wish)
         if added:
             place = next((p["list_id"] for p in parts if p["list_id"][0] == "E"), "summary")
             text = re.sub(r"^I (?:also )?", "", added[1])
@@ -266,6 +266,17 @@ class MockEngine:
         return {"lines": [{key: line[key] for key in keys} for line in lines]}
 
 
+def _order(asked: str) -> str:
+    """Plain wishes for a change get an order, like from the real chat."""
+    if not re.search(r"\b(?:add that|remove|delete|put|move|cover letter)\b", asked, re.IGNORECASE):
+        return ""
+    if not re.search(r"\bletter\b", asked, re.IGNORECASE):
+        return f"I will change that in your resume. <change_resume>{asked}</change_resume>"
+    is_new = re.search(r"\bwrite\b.*\bletter\b", asked, re.IGNORECASE)
+    order = "Write a cover letter" if is_new else asked
+    return f"I will do that for you. <change_letter>{order}</change_letter>"
+
+
 class MockChatEngine:
     """Streams a saved chat reply in small pieces."""
 
@@ -289,10 +300,11 @@ class MockChatEngine:
         if self.scenario == "not_signed_in":
             raise EngineError("not_signed_in", "Mock scenario")
         saved = json.loads((self.folder / "chat.json").read_text(encoding="utf-8"))
-        question = _fold(request.turns[-1].text) if request.turns else ""
+        asked = request.turns[-1].text if request.turns else ""
+        question = _fold(asked)
         reply = next(
             (i["answer"] for i in saved["saved"] if any(_fold(m) in question for m in i["match"])),
-            saved["default"],
+            _order(asked) or saved["default"],
         )
         for piece in re.findall(r"\S+\s*", reply):
             cancel.raise_if_cancelled()

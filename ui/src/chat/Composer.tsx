@@ -36,7 +36,9 @@ type Props = {
   text: string;
   onText: (text: string) => void;
   picture: File | null;
-  onPicture: (picture: File | null) => void;
+  /** Left out where a picture makes no sense. */
+  onPicture: ((picture: File | null) => void) | undefined;
+  placeholder: string;
   isAnswering: boolean;
   unavailable: boolean;
   onSend: () => void;
@@ -49,6 +51,7 @@ export function Composer({
   onText,
   picture,
   onPicture,
+  placeholder,
   isAnswering,
   unavailable,
   onSend,
@@ -59,7 +62,7 @@ export function Composer({
   const files = useRef<HTMLInputElement>(null);
   const id = useId();
   const choose = (file: File | null | undefined) => {
-    if (!file) {
+    if (!file || !onPicture) {
       return;
     }
     const wrong = !KINDS.includes(file.type)
@@ -92,7 +95,7 @@ export function Composer({
           {problem}
         </Banner>
       )}
-      {picture && (
+      {picture && onPicture && (
         <Preview
           picture={picture}
           onRemove={() => {
@@ -109,7 +112,7 @@ export function Composer({
         className="control"
         rows={2}
         maxLength={4000}
-        placeholder={words.placeholder}
+        placeholder={placeholder}
         value={text}
         onChange={(event) => {
           onText(event.target.value);
@@ -143,12 +146,14 @@ export function Composer({
         }}
       />
       <div className="chat-buttons">
-        <Button
-          icon={<ImagePlus size="1.2em" aria-hidden="true" />}
-          onClick={() => files.current?.click()}
-        >
-          {words.addPicture}
-        </Button>
+        {onPicture && (
+          <Button
+            icon={<ImagePlus size="1.2em" aria-hidden="true" />}
+            onClick={() => files.current?.click()}
+          >
+            {words.addPicture}
+          </Button>
+        )}
         {isAnswering ? (
           <Button icon={<Square size="1.1em" aria-hidden="true" />} onClick={onStop}>
             {words.stop}

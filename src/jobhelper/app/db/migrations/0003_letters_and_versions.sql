@@ -32,6 +32,7 @@ CREATE TABLE document_versions (
   changes_json TEXT NOT NULL DEFAULT '[]',
   made_by TEXT NOT NULL CHECK (made_by IN
     ('search', 'older', 'asked', 'chat', 'together', 'undo')),
+  same_as INTEGER,  -- After "Undo": the version whose words these are.
   created_at TEXT NOT NULL,
   UNIQUE (job_id, kind, version)
 );

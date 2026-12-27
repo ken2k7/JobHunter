@@ -91,6 +91,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{job_id}/messages/{message_id}/again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Again
+         * @description Only the files that could not be changed before.
+         */
+        post: operations["change_again"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{job_id}/messages/{message_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Change */
+        post: operations["undo_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chats/{job_id}/stop": {
         parameters: {
             query?: never;
@@ -1075,10 +1112,80 @@ export interface components {
             /** Year */
             year: string | null;
         };
-        /** ChatInfo */
-        ChatInfo: {
+        /**
+         * ChatChange
+         * @description What an answer did to one file.
+         */
+        ChatChange: {
+            /**
+             * Can Undo
+             * @default false
+             */
+            can_undo?: boolean;
+            /**
+             * Changes
+             * @default []
+             */
+            changes?: components["schemas"]["ResumeChange"][];
             /** Company */
             company: string;
+            /**
+             * File Name
+             * @default
+             */
+            file_name?: string;
+            /**
+             * Is New
+             * @default false
+             */
+            is_new?: boolean;
+            /** Job Id */
+            job_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "resume" | "cover_letter";
+            /**
+             * Not Done
+             * @default []
+             */
+            not_done?: string[];
+            /** Problem */
+            problem?: ("not_signed_in" | "not_installed" | "rate_limited" | "usage_exhausted" | "blocked_by_admin" | "timeout" | "invalid_output" | "network" | "cancelled" | "unknown") | ("changed" | "not_saved" | "not_ready" | "gone") | null;
+            /**
+             * Put Back
+             * @default false
+             */
+            put_back?: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "working" | "done" | "nothing" | "failed";
+            /** Title */
+            title: string;
+            /**
+             * Undone
+             * @default false
+             */
+            undone?: boolean;
+            /** Version */
+            version?: number | null;
+            /**
+             * Was Edited
+             * @default false
+             */
+            was_edited?: boolean;
+        };
+        /** ChatInfo */
+        ChatInfo: {
+            /** Chosen */
+            chosen: components["schemas"]["ChatJob"][];
+            /** Company */
+            company: string;
+            /** Has Letter */
+            has_letter: boolean;
             /** Is Answering */
             is_answering: boolean;
             /** Is Connected */
@@ -1092,14 +1199,33 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ChatJob */
+        ChatJob: {
+            /** Company */
+            company: string;
+            /** Job Id */
+            job_id: number;
+            /** Title */
+            title: string;
+        };
         /** ChatMessage */
         ChatMessage: {
+            /**
+             * Changes
+             * @default []
+             */
+            changes?: components["schemas"]["ChatChange"][];
             /** Created At */
             created_at: string;
             /** Had Image */
             had_image: boolean;
             /** Id */
             id: number;
+            /**
+             * Jobs
+             * @default []
+             */
+            jobs?: components["schemas"]["ChatJob"][];
             /**
              * Role
              * @enum {string}
@@ -1116,6 +1242,8 @@ export interface components {
         /**
          * ChatPiece
          * @description Part of an answer. The last piece is always "done" or "failed".
+         *
+         *     "changing" says that the answer is saved and that files are being changed now.
          */
         ChatPiece: {
             /** Code */
@@ -1124,7 +1252,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "text" | "done" | "failed";
+            kind: "text" | "changing" | "done" | "failed";
             /**
              * Text
              * @default
@@ -1733,6 +1861,11 @@ export interface components {
              */
             is_checked?: boolean;
             /**
+             * Jobs
+             * @default []
+             */
+            jobs?: number[];
+            /**
              * Text
              * @default
              */
@@ -2268,6 +2401,16 @@ export interface components {
              */
             what: "resume" | "cover_letter";
         };
+        /**
+         * ToUndo
+         * @description Without a job, everything that this answer changed.
+         */
+        ToUndo: {
+            /** Job Id */
+            job_id?: number | null;
+            /** Kind */
+            kind?: ("resume" | "cover_letter") | null;
+        };
         /** UpdateInfo */
         UpdateInfo: {
             /** Percent */
@@ -2523,6 +2666,74 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    change_again: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    undo_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToUndo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

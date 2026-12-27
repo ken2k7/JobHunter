@@ -144,3 +144,67 @@
     display: none;
   }
 }
+
+/* What an answer changed in the files. */
+.chat-changes,
+.chat-changes > ul {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0;
+  list-style: none;
+}
+.chat-changes > .row:empty {
+  display: none;
+}
+.chat-change {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.chat-change[data-state="done"] {
+  border-inline-start-color: var(--primary);
+}
+.chat-change[data-state="failed"] {
+  border-inline-start-color: var(--amber-ink);
+}
+.chat-change :is(h2, h3) {
+  font-size: var(--text-body);
+}
+.chat-change summary {
+  cursor: pointer;
+}
+.chat-change .change-list {
+  margin-top: var(--space-2);
+}
+
+/* The chat for several resumes is part of a normal screen. */
+.chat-in-page {
+  display: grid;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.chat-in-page .chat-messages {
+  max-height: 65dvh;
+}
+.chat-note {
+  padding: 0 var(--space-4) var(--space-2);
+}
+.resume-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-1) var(--space-4);
+  width: 100%;
+  max-height: 24rem;
+  padding: var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  list-style: none;
+}

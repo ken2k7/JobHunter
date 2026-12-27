@@ -4,28 +4,46 @@ import { eventReader } from "../api/events";
 
 export type Piece = Schema["ChatPiece"];
 
+type Watch = {
+  onText?: (text: string) => void;
+  /** The answer is saved, and files are being changed now. */
+  onChanging: () => void;
+};
+
 /** Resolves as soon as the question is accepted. ``finished`` gives the last piece. */
 export async function ask(
   jobId: number,
   message: Schema["NewMessage"],
-  onText: (text: string) => void,
+  watch: Watch,
 ): Promise<{ finished: Promise<Piece> }> {
   const response = await send(`/api/chats/${String(jobId)}/messages`, {
     method: "POST",
     body: JSON.stringify(message),
     headers: { "Content-Type": "application/json" },
   });
-  return { finished: read(response, onText) };
+  return { finished: read(response, watch) };
 }
 
-async function read(response: Response, onText: (text: string) => void): Promise<Piece> {
+/** Changes the files again that could not be changed before. */
+export async function changeAgain(
+  jobId: number,
+  messageId: number,
+  onChanging: () => void,
+): Promise<Piece> {
+  const path = `/api/chats/${String(jobId)}/messages/${String(messageId)}/again`;
+  return read(await send(path, { method: "POST" }), { onChanging });
+}
+
+async function read(response: Response, watch: Watch): Promise<Piece> {
   let last: Piece = { kind: "failed", text: "", code: "unknown" };
   const reader = response.body?.getReader();
   const decoder = new TextDecoder();
   const take = eventReader((data) => {
     const piece = JSON.parse(data) as Piece;
     if (piece.kind === "text") {
-      onText(piece.text ?? "");
+      watch.onText?.(piece.text ?? "");
+    } else if (piece.kind === "changing") {
+      watch.onChanging();
     } else {
       last = piece;
     }

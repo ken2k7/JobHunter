@@ -16,6 +16,7 @@ RESUME = ROOT / "fixtures" / "sample_person" / "resume_detailed.docx"
 FIRST = "Operations Supervisor"
 NOTE = "Call them on Sunday about the shift times"
 QUESTION = "What should I write about my experience?"
+WISH = "Please add that I repaired 9 forklifts"
 HEADER = 3
 
 
@@ -108,6 +109,22 @@ def ask(page: Page, question: str) -> None:
     expect(page.get_by_role("button", name="Stop", exact=True)).to_have_count(0)
 
 
+def change_together(page: Page) -> None:
+    """The same wish for two resumes, and then one of them goes back."""
+    page.get_by_role("link", name="Change resumes").click()
+    heading(page, "Change several resumes")
+    for company in ("Sample Stores", "Fictional Foods"):
+        page.get_by_role("checkbox", name=re.compile(company)).check()
+    page.get_by_label("Your question").fill(WISH)
+    press(page, "Send")
+    expect(page.get_by_text("I changed your resume")).to_have_count(2, timeout=30_000)
+    check_page(page, "several resumes")
+    page.get_by_role("button", name=re.compile("^Undo the change for .*Fictional Foods")).click()
+    expect(page.get_by_text("You took this change back.")).to_have_count(1)
+    page.get_by_role("link", name="Jobs", exact=True).click()
+    heading(page, "Jobs")
+
+
 def first_visit(page: Page, program: Program) -> None:
     set_up(page)
     press(page, "Find new jobs")  # 3
@@ -145,6 +162,12 @@ def first_visit(page: Page, program: Program) -> None:
     expect(chat).to_have_title(re.compile(f"^Ask about: {FIRST}"))
     ask(chat, QUESTION)  # 7
     check_page(chat, "chat")
+    chat.get_by_label("Your question").fill(WISH)
+    press(chat, "Send")
+    expect(chat.get_by_text("I changed your resume")).to_be_visible(timeout=30_000)
+    expect(chat.get_by_text("Repaired 9 forklifts").first).to_be_visible()
+    check_page(chat, "chat with a change")
+    change_together(page)
 
     shown = until(  # 9
         lambda: (found := cells(program)).get("Status") == "Applied" and found,
@@ -180,4 +203,6 @@ def test_the_whole_flow_with_sample_data() -> None:
             second_visit(screen.page)
             assert program.problems() == ""
         resumes = list((data / "files" / "Jobs").rglob("Resume - Sam Rivera - *.docx"))
-        assert len(resumes) == 8
+        # Two jobs have a second file, and one that went back has a third.
+        assert len(resumes) == 8 + 1 + 1 + 2
+        assert sum(path.stem.endswith(" v2") for path in resumes) == 3

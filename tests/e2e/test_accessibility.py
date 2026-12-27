@@ -24,6 +24,8 @@ PLACES = {
     "contact details": "/profile/contact",
     "settings": "/settings",
     "chat": "/windows/chat/1",
+    "chat with a change": "/windows/chat/3",
+    "several resumes": "/together",
     "setup": "/setup",
     "a wrong address": "/nothing",
 }
@@ -45,7 +47,17 @@ def program() -> Iterator[Program]:
         origin, _, token = started.address.partition("/#token=")
         with httpx.Client(base_url=origin, headers={"Authorization": f"Bearer {token}"}) as api:
             assert api.put("/api/settings", json={"text_size": "extra_large"}).is_success
+            ask_for_a_change(api, 3)
+            ask_for_a_change(api, 0, jobs=[4, 5])
         yield started
+
+
+def ask_for_a_change(api: httpx.Client, chat: int, **more: object) -> None:
+    question = {"text": "Please add that I repaired 9 forklifts", **more}
+    answer = api.post(f"/api/chats/{chat}/messages", json=question, timeout=60)
+    assert answer.is_success, answer.text
+    changes = api.get(f"/api/chats/{chat}").json()["messages"][-1]["changes"]
+    assert {change["state"] for change in changes} == {"done"}, changes
 
 
 def go(page: Page, place: str) -> None:

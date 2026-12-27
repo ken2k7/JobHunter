@@ -634,6 +634,7 @@ h2 + .item {
 }
 .filter-area {
   container: filters / inline-size;
+  width: 100%;
 }
 @container filters (min-width: 42rem) {
   .filters {

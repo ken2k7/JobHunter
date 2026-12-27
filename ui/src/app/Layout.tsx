@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, FolderOpen, Menu, Settings, UserRound } from "lucide-react";
+import { BriefcaseBusiness, FilePen, FolderOpen, Menu, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useMatch, useNavigate } from "react-router";
 
@@ -16,6 +16,7 @@ import { HelperState } from "./HelperState";
 const SCREENS = [
   { to: "/jobs", label: copy.nav.jobs, Icon: BriefcaseBusiness },
   { to: "/batches", label: copy.nav.batches, Icon: FolderOpen },
+  { to: "/together", label: copy.nav.together, Icon: FilePen },
   { to: "/profile", label: copy.nav.profile, Icon: UserRound },
   { to: "/settings", label: copy.nav.settings, Icon: Settings },
 ];

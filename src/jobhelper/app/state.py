@@ -17,7 +17,9 @@ from jobhelper.app.db.store import Database
 from jobhelper.app.documents.word import MicrosoftWord, WordProgram
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.batches import Batches
+from jobhelper.app.services.changing import Changing
 from jobhelper.app.services.chat import Chats
+from jobhelper.app.services.chat_facts import ChatFacts
 from jobhelper.app.services.chat_key import ChatKey, KeyStore
 from jobhelper.app.services.claude import ClaudeAccount
 from jobhelper.app.services.cleanup import Cleanup, Wipe
@@ -39,9 +41,9 @@ from jobhelper.app.services.updates import Updates
 from jobhelper.app.tour import open_tour
 from jobhelper.app.windows import Desktop, open_path, show_in_folder
 from jobhelper.shared.config import GeminiConfig
-from jobhelper.shared.engines.base import ChatEngine
+from jobhelper.shared.engines.base import AIEngine, ChatEngine
 from jobhelper.shared.engines.claude import ClaudeCode
-from jobhelper.shared.engines.mock import MockChatEngine
+from jobhelper.shared.engines.mock import MockChatEngine, MockEngine
 from jobhelper.shared.keys import GeminiKey
 from jobhelper.shared.models import utc_now
 from jobhelper.shared.paths import AppFolders
@@ -74,6 +76,7 @@ class AppState:
     wipe: Wipe | None = None  # Dad chose to delete everything, once the app is closed.
     key_store: KeyStore = field(default_factory=lambda: GeminiKey("JobHelper"))
     _sample_chat: ChatEngine = field(default_factory=MockChatEngine)
+    _sample_writer: AIEngine = field(default_factory=MockEngine)
     word: WordProgram = field(default_factory=MicrosoftWord)
     settings: Settings = field(init=False)
     connection: Connection = field(init=False)
@@ -91,6 +94,7 @@ class AppState:
     tracker: Tracker = field(init=False)
     spending: Spending = field(init=False)
     chat_key: ChatKey = field(init=False)
+    changing: Changing = field(init=False)
     chats: Chats = field(init=False)
     cleanup: Cleanup = field(init=False)
 
@@ -155,8 +159,18 @@ class AppState:
 
         self.spending = Spending(self.db, self.settings, self.gemini, self.clock)
         self.chat_key = ChatKey(self.key_store, self.spending)
+        self.changing = Changing(
+            self.contacts, self.preferences, self.files, self.documents, self.writing_engine
+        )
         self.chats = Chats(
-            self.db, self.contacts, self.chat_engine, self.is_chat_connected, self.clock
+            self.db,
+            self.contacts,
+            self.files,
+            ChatFacts(self.files, self.documents),
+            self.changing,
+            self.chat_engine,
+            self.is_chat_connected,
+            self.clock,
         )
         self.cleanup = Cleanup(
             self.db, self.folders, self.chats, self.connection, self.events, self.move_to_bin
@@ -198,6 +212,12 @@ class AppState:
         if self.sample_data:
             return self._sample_chat
         return self.claude.chat() if self.claude else self.chat_key.engine()
+
+    def writing_engine(self) -> AIEngine | None:
+        """Changes resumes and letters when Dad asks for it in a chat."""
+        if self.sample_data:
+            return self._sample_writer
+        return self.claude.writer() if self.claude else self.chat_key.writer()
 
     def is_chat_connected(self) -> bool:
         if self.sample_data:

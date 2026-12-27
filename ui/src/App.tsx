@@ -18,6 +18,7 @@ import {
 } from "./screens/profile/ProfileScreens";
 import { Settings } from "./screens/settings/Settings";
 import { Setup } from "./screens/setup/Setup";
+import { Together } from "./screens/together/Together";
 
 export const routes: RouteObject[] = [
   {
@@ -36,6 +37,7 @@ export const routes: RouteObject[] = [
             children: [{ path: ":jobId", element: <JobPanel /> }],
           },
           { path: "batches/:batchId?/:jobId?", element: <Batches /> },
+          { path: "together", element: <Together /> },
           { path: "profile/resume", element: <NewResume /> },
           {
             path: "profile",

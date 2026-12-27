@@ -358,11 +358,156 @@
         "title": "Certification",
         "type": "object"
       },
-      "ChatInfo": {
+      "ChatChange": {
+        "description": "What an answer did to one file.",
         "properties": {
+          "can_undo": {
+            "default": false,
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ResumeChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "company": {
             "title": "Company",
             "type": "string"
+          },
+          "file_name": {
+            "default": "",
+            "title": "File Name",
+            "type": "string"
+          },
+          "is_new": {
+            "default": false,
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "resume",
+              "cover_letter"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "not_done": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Done",
+            "type": "array"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_signed_in",
+                  "not_installed",
+                  "rate_limited",
+                  "usage_exhausted",
+                  "blocked_by_admin",
+                  "timeout",
+                  "invalid_output",
+                  "network",
+                  "cancelled",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "changed",
+                  "not_saved",
+                  "not_ready",
+                  "gone"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "put_back": {
+            "default": false,
+            "title": "Put Back",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "working",
+              "done",
+              "nothing",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "undone": {
+            "default": false,
+            "title": "Undone",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "was_edited": {
+            "default": false,
+            "title": "Was Edited",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "job_id",
+          "title",
+          "company",
+          "kind",
+          "state"
+        ],
+        "title": "ChatChange",
+        "type": "object"
+      },
+      "ChatInfo": {
+        "properties": {
+          "chosen": {
+            "items": {
+              "$ref": "#/components/schemas/ChatJob"
+            },
+            "title": "Chosen",
+            "type": "array"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "has_letter": {
+            "title": "Has Letter",
+            "type": "boolean"
           },
           "is_answering": {
             "title": "Is Answering",
@@ -397,15 +542,48 @@
           "company",
           "title",
           "posting_url",
+          "has_letter",
           "is_connected",
           "is_answering",
-          "messages"
+          "messages",
+          "chosen"
         ],
         "title": "ChatInfo",
         "type": "object"
       },
+      "ChatJob": {
+        "properties": {
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "title",
+          "company"
+        ],
+        "title": "ChatJob",
+        "type": "object"
+      },
       "ChatMessage": {
         "properties": {
+          "changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChatChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -417,6 +595,14 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "jobs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChatJob"
+            },
+            "title": "Jobs",
+            "type": "array"
           },
           "role": {
             "enum": [
@@ -452,7 +638,7 @@
         "type": "object"
       },
       "ChatPiece": {
-        "description": "Part of an answer. The last piece is always \"done\" or \"failed\".",
+        "description": "Part of an answer. The last piece is always \"done\" or \"failed\".\n\n\"changing\" says that the answer is saved and that files are being changed now.",
         "properties": {
           "code": {
             "anyOf": [
@@ -480,6 +666,7 @@
           "kind": {
             "enum": [
               "text",
+              "changing",
               "done",
               "failed"
             ],
@@ -2245,6 +2432,15 @@
             "title": "Is Checked",
             "type": "boolean"
           },
+          "jobs": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "title": "Jobs",
+            "type": "array"
+          },
           "text": {
             "default": "",
             "maxLength": 4000,
@@ -3579,6 +3775,40 @@
         "title": "ToPrint",
         "type": "object"
       },
+      "ToUndo": {
+        "additionalProperties": false,
+        "description": "Without a job, everything that this answer changed.",
+        "properties": {
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "resume",
+                  "cover_letter"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          }
+        },
+        "title": "ToUndo",
+        "type": "object"
+      },
       "UpdateInfo": {
         "properties": {
           "percent": {
@@ -3961,6 +4191,135 @@
           }
         },
         "summary": "Send Message"
+      }
+    },
+    "/api/chats/{job_id}/messages/{message_id}/again": {
+      "post": {
+        "description": "Only the files that could not be changed before.",
+        "operationId": "change_again",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "title": "Message Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "$ref": "#/components/schemas/ChatPiece"
+                      },
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Change Again"
+      }
+    },
+    "/api/chats/{job_id}/messages/{message_id}/undo": {
+      "post": {
+        "operationId": "undo_change",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "title": "Message Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToUndo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Undo Change"
       }
     },
     "/api/chats/{job_id}/stop": {

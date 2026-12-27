@@ -43,6 +43,11 @@ class Version:
     created_at: str
     _row: sqlite3.Row
 
+    @property
+    def shows(self) -> int:
+        """The version whose words these are. After "Undo", that is an earlier one."""
+        return int(self._row["same_as"] or self.number)
+
     def resume(self) -> ResumeState:
         return ResumeState(
             resume=TailoredResume.model_validate_json(self._row["content_json"]),
@@ -97,6 +102,7 @@ def _save(
     changes: list[ResumeChange],
     made_by: MadeBy,
     now: str,
+    same_as: int | None,
     **content: str,
 ) -> int:
     newest = newest_version(connection, job_id, kind)
@@ -111,13 +117,14 @@ def _save(
         "version": number,
         "changes": _CHANGES.dump_json(changes).decode(),
         "made_by": made_by,
+        "same_as": same_as,
         "now": now,
     }
     connection.execute(
         "INSERT INTO document_versions (job_id, kind, version, content_json, reasons_json, "
-        "additions_json, left_out_json, changes_json, made_by, created_at) VALUES "
+        "additions_json, left_out_json, changes_json, made_by, same_as, created_at) VALUES "
         "(:job_id, :kind, :version, :content, :reasons, :additions, :left_out, :changes, "
-        ":made_by, :now)",
+        ":made_by, :same_as, :now)",
         values,
     )
     return number
@@ -130,6 +137,7 @@ def save_resume(
     changes: list[ResumeChange],
     made_by: MadeBy,
     now: str,
+    same_as: int | None = None,
 ) -> int:
     content, reasons = state.resume.model_dump_json(), _REASONS.dump_json(state.reasons).decode()
     if made_by != "older":  # An update leaves every record as it was.
@@ -144,6 +152,7 @@ def save_resume(
         changes,
         made_by,
         now,
+        same_as,
         content=content,
         reasons=reasons,
         additions=_ADDITIONS.dump_json(state.additions).decode(),
@@ -158,7 +167,10 @@ def save_letter(
     changes: list[ResumeChange],
     made_by: MadeBy,
     now: str,
+    same_as: int | None = None,
 ) -> int:
     content = letter.model_dump_json()
     connection.execute("UPDATE jobs SET letter_json = ? WHERE id = ?", (content, job_id))
-    return _save(connection, job_id, "cover_letter", changes, made_by, now, content=content)
+    return _save(
+        connection, job_id, "cover_letter", changes, made_by, now, same_as, content=content
+    )

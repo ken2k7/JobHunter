@@ -11,7 +11,7 @@ from pydantic import BaseModel, SecretStr
 from jobhelper.app.errors import ApiError
 from jobhelper.app.services.spend import Spending
 from jobhelper.shared.config import ConfigError
-from jobhelper.shared.engines.base import ChatEngine, EngineError, EngineErrorCode
+from jobhelper.shared.engines.base import AIEngine, ChatEngine, EngineError, EngineErrorCode
 from jobhelper.shared.logging import log_event
 
 
@@ -78,6 +78,15 @@ class ChatKey:
         from jobhelper.shared.engines.gemini import GeminiChat  # Takes a moment to load.
 
         return GeminiChat(key.get_secret_value(), self._spending.model, self._spending.guard)
+
+    def writer(self) -> AIEngine | None:
+        """Changes resumes and letters. It counts for the same monthly limit."""
+        key = self._read()
+        if key is None:
+            return None
+        from jobhelper.shared.engines.gemini import GeminiEngine
+
+        return GeminiEngine(key.get_secret_value(), self._spending.model, self._spending.guard)
 
     def test(self) -> ChatTest | None:
         """Only asks Google which models this key can use, which is free."""
