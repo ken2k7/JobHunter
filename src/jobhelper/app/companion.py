@@ -1,7 +1,7 @@
 """One laptop for everything: the worker is installed beside this app and works for it alone.
 
 It stays a program of its own, so a search goes on after Dad closes the window. Dad's app still
-contains no searching and no Codex.
+contains no searching.
 """
 
 from __future__ import annotations
@@ -51,6 +51,14 @@ class Companion:
             log_event("companion_not_started", error=error)
         else:
             log_event("companion_started")
+
+    def use_claude(self) -> None:
+        """Claude was just connected. The worker looks for this file and goes on with its work."""
+        try:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            WorkerFolders(self.folder).claude_connected.touch()
+        except OSError as error:  # Then it goes on by itself, only later.
+            log_event("companion_not_told", error=error)
 
     def stop(self) -> bool:
         try:

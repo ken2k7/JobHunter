@@ -546,3 +546,26 @@ refusal by Windows, right after the file was written, made the app forget what i
 empty cell then looked like a change by Dad, and his new note and status in the app were undone. Now
 the app remembers the content of the file first, and an empty cell deletes a note only when the app
 knows that the note was in the file. It is not proven that this was the reason for the failed run.
+
+## 2026-12-27: Claude does the searching on Dad's laptop
+
+SPEC.md D1 said that the app never uses Claude at runtime. The Helper dropped that rule and wants Dad
+to use a Claude Pro plan of his own. This changes D1, D2 and D3 for the installer with everything on
+one laptop. Codex and Gemini stay as they were for two laptops.
+
+- The app starts Anthropic's own Claude Code (`claude -p`) as a separate program, as it did with Codex.
+  Dad signs in on Anthropic's page. The app never sees, reads or keeps that sign-in.
+- It never uses an API key. Every setting that could move the use to a paid account is removed before
+  Claude Code starts, and a sign-in with a key is refused.
+- Claude gets no tool that can touch the laptop. Only searches may use web search, which runs at
+  Anthropic. The privacy check before each request and all checks of facts are the same as before.
+- One button, **Connect Claude**, does everything: it installs Claude Code with Anthropic's installer
+  if it is missing, opens the sign-in page, and asks one tiny question to prove that it works.
+- The chat about a job uses the same plan, so the setup has no step for a Gemini key.
+- When the limit of the plan is reached, a search pauses and goes on by itself. When Claude asks for a
+  new sign-in, the app says so on every screen and the same button repairs it.
+- The app runs `claude update` once a week while no search runs, because Claude Code updates itself only
+  in a terminal.
+- The model is `sonnet`. The largest model would use up a Pro plan much faster.
+- Each person who uses the app needs a plan of their own. Anthropic's terms do not allow sharing one,
+  and do not allow an app to handle the sign-in for other people.

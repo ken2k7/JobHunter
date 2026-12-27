@@ -25,9 +25,18 @@ from jobhelper.worker.verify.fetch import SafeFetcher
 def make_engine(config: WorkerConfig, folders: WorkerFolders) -> AIEngine:
     if config.engine.name == "mock":
         return MockEngine(config.engine.scenario)
+    if config.engine.name == "claude":
+        return _claude(config, folders)
     if config.engine.name == "codex":
         return _codex(config, folders)
     return _gemini(config, folders)
+
+
+def _claude(config: WorkerConfig, folders: WorkerFolders) -> AIEngine:
+    from jobhelper.shared.engines.claude import ClaudeCode, ClaudeEngine
+
+    program = ClaudeCode(folders.claude_empty)
+    return ClaudeEngine(program, model=config.engine.model, effort=config.engine.effort)
 
 
 def _codex(config: WorkerConfig, folders: WorkerFolders) -> AIEngine:
@@ -42,11 +51,11 @@ def _gemini(config: WorkerConfig, folders: WorkerFolders) -> AIEngine:
     from jobhelper.shared.engines.gemini import GeminiEngine
 
     if config.gemini.stop_qar <= 0:
-        raise ConfigError("Gemini has a limit of 0 QAR. Set a limit first, or choose Codex.")
+        raise ConfigError("Gemini has a limit of 0 QAR. Set a limit first, or choose another AI.")
     key = read_gemini_key()
     if not key:
-        raise ConfigError("Save a Gemini key first, or choose Codex.")
-    # engine.model can still hold the name of a Codex model.
+        raise ConfigError("Save a Gemini key first, or choose another AI.")
+    # engine.model can still hold the name of another model.
     chosen = config.engine.model
     model = chosen if chosen in config.gemini.prices else config.gemini.chat_model
     limits = Limits(stop_qar=config.gemini.stop_qar, is_free=False)

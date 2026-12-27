@@ -48,13 +48,18 @@ class Poller(Repeater):
             "poller", seconds or (LOCAL_POLL_SECONDS if local else POLL_SECONDS), self.look
         )
         self._state = state
-        self._seen: tuple[str, bool] | None = None
+        self._seen: tuple[object, ...] | None = None
         self._next_clean_up = utc_now()
 
     def look(self) -> None:
         self._state.files.look()
         self._state.requests.poll()
-        seen = (self._state.connection.state(), self._state.space_needed_mb() > 0)
+        claude = self._state.claude
+        seen = (
+            self._state.connection.state(),
+            self._state.space_needed_mb() > 0,
+            claude.info().state if claude else None,
+        )
         if seen != self._seen:
             self._seen = seen
             self._state.events.publish("session")

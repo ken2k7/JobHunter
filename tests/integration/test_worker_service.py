@@ -254,6 +254,24 @@ def test_a_signed_out_engine_is_shown(bench: Bench, monkeypatch: pytest.MonkeyPa
         assert (found["Shared folder"], found["Codex sign-in"]) == ("ok", "problem")
 
 
+@pytest.mark.parametrize("before", ["claude", "codex"])
+def test_connecting_claude_in_the_app_ends_the_pause(bench: Bench, before: str) -> None:
+    bench.go_on.set()
+    with bench.service(engine={"name": before}) as service:
+        until(lambda: service.snapshot["engine"]["state"] == "ready")
+        bench.failure = EngineError("not_signed_in")
+        request_id = bench.send()
+        until(lambda: service.snapshot["state"] == "problem")
+        assert bench.state(request_id) == "accepted"
+        service.take_claude()
+        assert service.snapshot["state"] == "problem", "nothing happened yet"
+        bench.folders.claude_connected.touch()
+        service.take_claude()
+        assert not bench.folders.claude_connected.exists()
+        until(lambda: bench.state(request_id) == "ready")
+        assert service.config.engine.name == "claude"
+
+
 def test_a_mistake_in_the_file_is_shown_and_can_be_corrected(bench: Bench) -> None:
     bench.folders.root.mkdir()
     bench.folders.config.write_text("[limits]\nai_calls = 0\n")

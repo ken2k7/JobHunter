@@ -7,6 +7,7 @@ import { keys, useProfile, useSession, useSettings } from "../../app/data";
 import { useStartSearch } from "../../app/search";
 import { Button } from "../../components/Button";
 import { ChatKey } from "../../components/ChatKey";
+import { ConnectClaude } from "../../components/ConnectClaude";
 import { FolderChoice } from "../../components/FolderChoice";
 import { Banner, ErrorBanner } from "../../components/Messages";
 import { SearchProblem } from "../../components/Search";
@@ -47,6 +48,30 @@ function WelcomeStep() {
         <p>{welcome.askFirst}</p>
       </div>
       <StepActions />
+    </>
+  );
+}
+
+function ClaudeStep({ claude }: { claude: Schema["ClaudeInfo"] }) {
+  const words = copy.setup.claude;
+  const isReady = claude.state === "connected";
+  return (
+    <>
+      <p>{copy.claude.use}</p>
+      {!isReady && (
+        <>
+          <p>{words.text}</p>
+          <ol className="plain-list">
+            {words.how.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      <ConnectClaude claude={claude} />
+      <StepActions
+        {...(isReady ? {} : { label: copy.setup.doLater, kind: "secondary" as const })}
+      />
     </>
   );
 }
@@ -151,6 +176,7 @@ export function Setup() {
   const navigate = useNavigate();
   const [step, setStep] = useState<StepId>(session.data?.setup_step ?? "welcome");
   const isHere = useHelper() === null;
+  const claude = session.data?.claude;
   const save = useMutation({
     mutationFn: (change: Schema["SettingsChange"]) => api("put", "/api/settings", { body: change }),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.session }),
@@ -173,9 +199,19 @@ export function Setup() {
     { id: "welcome", title: copy.setup.welcome.title, content: <WelcomeStep /> },
     // Without another laptop there is nothing to connect.
     ...(isHere ? [] : [{ id: "folder", title: copy.setup.folder.title, content: <FolderStep /> }]),
+    ...(claude
+      ? [
+          {
+            id: "claude",
+            title: copy.setup.claude.title,
+            content: <ClaudeStep claude={claude} />,
+          },
+        ]
+      : []),
     ...resumeSteps,
     ...searchSteps,
-    { id: "chat", title: copy.setup.chat.title, content: <ChatStep /> },
+    // Claude answers in the chat, too.
+    ...(claude ? [] : [{ id: "chat", title: copy.setup.chat.title, content: <ChatStep /> }]),
     {
       id: "ready",
       title: copy.setup.ready.title,

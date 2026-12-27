@@ -675,6 +675,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/claude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect Claude
+         * @description Installs Claude Code if it is missing, and opens Anthropic's sign-in page.
+         */
+        post: operations["connect_claude"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/exchange-folder": {
         parameters: {
             query?: never;
@@ -1063,6 +1083,16 @@ export interface components {
             /** Job Id */
             job_id: number;
         };
+        /** ClaudeInfo */
+        ClaudeInfo: {
+            /** Problem */
+            problem?: ("not_signed_in" | "install_failed" | "sign_in_failed" | "no_plan" | "network" | "other") | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "checking" | "not_connected" | "installing" | "signing_in" | "testing" | "connected";
+        };
         /**
          * Confirmed
          * @description Nothing is deleted by an empty request.
@@ -1088,7 +1118,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "not_connected" | "folder_missing" | "update_needed" | "off" | "needs_help" | "working" | "ready";
+            state: "not_connected" | "folder_missing" | "update_needed" | "off" | "needs_help" | "resting" | "working" | "ready";
         };
         /** ConnectionTest */
         ConnectionTest: {
@@ -1850,6 +1880,7 @@ export interface components {
             can_make_pdf: boolean;
             /** Chat Ready */
             chat_ready: boolean;
+            claude: components["schemas"]["ClaudeInfo"] | null;
             /** Has Window */
             has_window: boolean;
             /** Helper Here */
@@ -1860,7 +1891,7 @@ export interface components {
              * Helper State
              * @enum {string}
              */
-            helper_state: "not_connected" | "folder_missing" | "update_needed" | "off" | "needs_help" | "working" | "ready";
+            helper_state: "not_connected" | "folder_missing" | "update_needed" | "off" | "needs_help" | "resting" | "working" | "ready";
             /**
              * Mode
              * @enum {string}
@@ -1876,7 +1907,7 @@ export interface components {
              * Setup Step
              * @enum {string}
              */
-            setup_step: "welcome" | "folder" | "resume" | "contact" | "preview" | "profile" | "looking_for" | "companies" | "chat" | "ready";
+            setup_step: "welcome" | "claude" | "folder" | "resume" | "contact" | "preview" | "profile" | "looking_for" | "companies" | "chat" | "ready";
             /** Space Needed Mb */
             space_needed_mb: number;
             /**
@@ -1938,7 +1969,7 @@ export interface components {
              * @default welcome
              * @enum {string}
              */
-            setup_step?: "welcome" | "folder" | "resume" | "contact" | "preview" | "profile" | "looking_for" | "companies" | "chat" | "ready";
+            setup_step?: "welcome" | "claude" | "folder" | "resume" | "contact" | "preview" | "profile" | "looking_for" | "companies" | "chat" | "ready";
             /**
              * Text Size
              * @default large
@@ -3589,6 +3620,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsInfo"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    connect_claude: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeInfo"];
                 };
             };
             /** @description Default Response */

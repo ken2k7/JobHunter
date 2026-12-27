@@ -23,7 +23,7 @@ from jobhelper.worker import build
 from jobhelper.worker.keys import has_gemini_key
 from jobhelper.worker.verify.browser import BROWSER_NAMES, installed_channel
 
-ENGINE_NAMES = {"mock": "Sample data", "codex": "Codex", "gemini": "Gemini"}
+ENGINE_NAMES = {"mock": "Sample data", "claude": "Claude", "codex": "Codex", "gemini": "Gemini"}
 ENGINE_SECONDS = 60
 _PAGE = """<html><head><script type="application/ld+json">{"@context": "https://schema.org",
 "@type": "JobPosting", "title": "Driver"}</script></head><body><main><h1>Driver</h1>
@@ -35,6 +35,16 @@ FILES_LOOKED_AT = 500
 _ONLY_IN_CLOUD_WINDOWS = 0x1000 | 0x40000 | 0x400000  # Offline, recall on open or on read.
 _ONLY_IN_CLOUD_MAC = 0x40000000  # SF_DATALESS
 
+_CONNECT_CLAUDE = 'Open Job Helper, then Settings, and press "Connect Claude".'
+_CLAUDE_FIXES = {
+    "not_installed": _CONNECT_CLAUDE,
+    "not_signed_in": _CONNECT_CLAUDE,
+    "usage_exhausted": "The limit of the Claude plan is used up for now. Work goes on by itself.",
+    "rate_limited": "Claude is busy. Work goes on by itself in some minutes.",
+    "blocked_by_admin": f"This Claude account needs Claude Pro. Then: {_CONNECT_CLAUDE}",
+    "timeout": "Claude did not answer in time. Try again.",
+    "network": "Claude cannot be reached. Check the internet connection.",
+}
 _CODEX_FIXES = {
     "not_installed": "Open PowerShell and run: "
     'powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"'
@@ -58,7 +68,7 @@ _GEMINI_FIXES = {
 
 def engine_problem(engine: str, code: str | None) -> str:
     """What the Helper can do about an error code of an engine."""
-    fixes = _GEMINI_FIXES if engine == "gemini" else _CODEX_FIXES
+    fixes = {"claude": _CLAUDE_FIXES, "gemini": _GEMINI_FIXES}.get(engine, _CODEX_FIXES)
     name = ENGINE_NAMES.get(engine, engine)
     return fixes.get(code or "", f"{name} does not work now. Try again, or look in the log.")
 
@@ -158,25 +168,28 @@ async def _health(engine: AIEngine) -> EngineHealth:
         return EngineHealth(ready=False, code="unknown")
 
 
-async def _check_codex(config: WorkerConfig, engine: AIEngine | ConfigError) -> list[Check]:
-    chosen = config.engine.name == "codex"
+async def _check_program(
+    kind: Literal["claude", "codex"], config: WorkerConfig, engine: AIEngine | ConfigError
+) -> list[Check]:
+    chosen = config.engine.name == kind
+    name = ENGINE_NAMES[kind]
     bad: Literal["note", "problem"] = "problem" if chosen else "note"
     if isinstance(engine, ConfigError):
-        return [Check("Codex", bad, str(engine))]
+        return [Check(name, bad, str(engine))]
     health = await _health(engine)
     later = "" if chosen else " (needed only for real searches)"
     if health.code == "not_installed":
-        fix = engine_problem("codex", "not_installed") + later
+        fix = engine_problem(kind, "not_installed") + later
         return [
-            Check("Codex program", bad, fix),
-            Check("Codex sign-in", bad, "This is checked when Codex is installed."),
+            Check(f"{name} program", bad, fix),
+            Check(f"{name} sign-in", bad, f"This is checked when {name} is installed."),
         ]
-    installed = Check("Codex program", "ok", "Installed.")
+    installed = Check(f"{name} program", "ok", "Installed.")
     if health.ready:
-        return [installed, Check("Codex sign-in", "ok", "Signed in.")]
+        return [installed, Check(f"{name} sign-in", "ok", "Signed in.")]
     detail = f" ({health.detail})" if health.detail else ""
-    text = engine_problem("codex", health.code) + detail + later
-    return [installed, Check("Codex sign-in", bad, text)]
+    text = engine_problem(kind, health.code) + detail + later
+    return [installed, Check(f"{name} sign-in", bad, text)]
 
 
 async def _check_gemini(config: WorkerConfig, engine: AIEngine | ConfigError) -> list[Check]:
@@ -191,7 +204,7 @@ async def _check_gemini(config: WorkerConfig, engine: AIEngine | ConfigError) ->
     if limit > 0:
         checks.append(Check("Gemini monthly limit", "ok", f"{limit:g} QAR."))
     else:
-        text = "The limit is 0 QAR, so Gemini is not used. Change the limit, or choose Codex."
+        text = "The limit is 0 QAR, so Gemini is not used. Change the limit, or choose another AI."
         checks.append(Check("Gemini monthly limit", "problem", text))
     if saved and limit > 0:
         if isinstance(engine, ConfigError):
@@ -248,7 +261,7 @@ def _check_sources(config: WorkerConfig) -> Check:
 async def run_checks(config: WorkerConfig, folders: WorkerFolders) -> list[Check]:
     """Leaves nothing behind in the shared folder. The test file is deleted again."""
 
-    def engine(name: Literal["codex", "gemini"]) -> AIEngine | ConfigError:
+    def engine(name: Literal["claude", "codex", "gemini"]) -> AIEngine | ConfigError:
         chosen = config.engine.model_copy(update={"name": name})
         try:
             return build.make_engine(config.model_copy(update={"engine": chosen}), folders)
@@ -257,15 +270,17 @@ async def run_checks(config: WorkerConfig, folders: WorkerFolders) -> list[Check
 
     checks = [check_version("Job Helper Worker"), _check_parts()]
     if config.engine.name == "mock":
-        text = "Sample data is on. All jobs are made up. Choose Codex for real searches."
+        text = "Sample data is on. All jobs are made up. Choose another AI for real searches."
         checks.append(Check("AI", "note", text))
     else:
         checks.append(Check("AI", "ok", f"{ENGINE_NAMES[config.engine.name]} is chosen."))
     checks += check_folder(config)
     if config.engine.name == "gemini":
         checks += await _check_gemini(config, engine("gemini"))
+    elif config.engine.name == "claude":
+        checks += await _check_program("claude", config, engine("claude"))
     else:
-        checks += await _check_codex(config, engine("codex"))
+        checks += await _check_program("codex", config, engine("codex"))
     checks.append(_check_browser(installed_channel()))
     checks.append(_check_sources(config))
     checks.append(check_space(folders.root))

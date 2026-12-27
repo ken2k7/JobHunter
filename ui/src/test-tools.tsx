@@ -19,6 +19,7 @@ export const session: Schema["SessionInfo"] = {
   helper_here: false,
   can_make_pdf: false,
   chat_ready: false,
+  claude: null,
   has_window: true,
   setup_step: "welcome",
   setup_complete: true,

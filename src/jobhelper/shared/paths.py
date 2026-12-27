@@ -202,6 +202,11 @@ class AppFolders:
         return self.data_root / "config.toml"
 
     @property
+    def claude_empty(self) -> Path:
+        """Claude Code starts here, so it never sees a folder with Dad's files."""
+        return self.data_root / "claude-empty"
+
+    @property
     def logs(self) -> Path:
         return self.data_root / "logs"
 
@@ -247,6 +252,15 @@ class WorkerFolders:
     @property
     def codex_empty(self) -> Path:
         return self.root / "codex-empty"
+
+    @property
+    def claude_empty(self) -> Path:
+        return self.root / "claude-empty"
+
+    @property
+    def claude_connected(self) -> Path:
+        """The app beside this worker leaves this empty file when Dad connected Claude."""
+        return self.root / "claude-connected"
 
     @property
     def logs(self) -> Path:

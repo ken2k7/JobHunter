@@ -48,7 +48,7 @@
       <section id="waiting-part" aria-labelledby="waiting-title" hidden>
         <h2 id="waiting-title" tabindex="-1">Waiting requests</h2>
         <p id="holds-samples" class="note" hidden>
-          Sample data is on, so requests from Dad's app wait here. Choose Codex first. If you press
+          Sample data is on, so requests from Dad's app wait here. Choose a real AI first. If you press
           Start now, Dad gets jobs that are made up.
         </p>
         <ul id="waiting" class="rows"></ul>
@@ -59,6 +59,7 @@
         <fieldset id="engine">
           <legend>AI</legend>
           <label><input type="radio" name="engine" value="mock" /> Sample data (free, made-up jobs)</label>
+          <label><input type="radio" name="engine" value="claude" /> Claude (a Claude Pro account)</label>
           <label><input type="radio" name="engine" value="codex" /> Codex (your ChatGPT account)</label>
           <label><input type="radio" name="engine" value="gemini" /> Gemini (costs money)</label>
         </fieldset>

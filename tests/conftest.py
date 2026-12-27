@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import socket
+from pathlib import Path
 from typing import Any
 
 import pytest
+
+from jobhelper.shared.engines import claude
+from tests.claude_tools import PretendClaude
 
 _LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
@@ -41,3 +46,19 @@ def block_internet(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(socket.socket, "connect", connect)
     monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
     monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+
+
+@pytest.fixture(autouse=True)
+def no_real_claude(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """This computer may have a real Claude Code. Tests must never find it or its sign-in."""
+    monkeypatch.setenv(claude.INSTEAD, json.dumps([str(tmp_path / "no-claude")]))
+    monkeypatch.setattr(claude, "FIND_AGAIN_SECONDS", 0)
+
+
+@pytest.fixture
+def pretend_claude(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, no_real_claude: None
+) -> PretendClaude:
+    pretend = PretendClaude(tmp_path / "pretend claude")
+    monkeypatch.setenv(claude.INSTEAD, pretend.command)
+    return pretend

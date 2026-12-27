@@ -52,6 +52,14 @@ RATE_LIMIT_PAUSE = timedelta(minutes=15)
 
 LAST_SUCCESS = "last-success.json"
 
+# What Dad reads while his search waits.
+SAVED = "Your search is saved."
+PAUSED = {
+    "usage_exhausted": f"The AI has reached its limit for now. {SAVED} It continues by itself, "
+    "often within a few hours.",
+    "not_signed_in": f"The AI needs to be connected again. {SAVED} It continues after that.",
+}
+
 FinalState = Literal["ready", "partial", "failed", "cancelled"]
 
 
@@ -427,7 +435,7 @@ class Worker:
             StatusFile(
                 request_id=context.request.request_id,
                 state="accepted",
-                message="Your search is saved. It will continue soon.",
+                message=PAUSED.get(error.code, f"{SAVED} It will continue soon."),
                 counts=context.checkpoint.state.counts,
                 warnings=context.checkpoint.state.warnings,
                 error_code=error.code,

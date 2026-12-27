@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, type Schema } from "../../api/client";
 import { keys, useSession, useSettings } from "../../app/data";
 import { OneChoice } from "../../components/Choices";
+import { ConnectClaude } from "../../components/ConnectClaude";
 import { Field } from "../../components/Field";
 import { FolderChoice } from "../../components/FolderChoice";
 import { ErrorBanner, SaveNote, type SaveState } from "../../components/Messages";
@@ -114,7 +115,15 @@ export function Settings() {
           <TextSize settings={settings.data} />
           <FilesAndBackups folder={settings.data.files_folder} />
           <Statuses />
-          <AiChat settings={settings.data} />
+          {session.data.claude ? (
+            <section className="section stack">
+              <h2>{copy.claude.title}</h2>
+              <p>{copy.claude.use}</p>
+              <ConnectClaude claude={session.data.claude} />
+            </section>
+          ) : (
+            <AiChat settings={settings.data} />
+          )}
           <Connection settings={settings.data} session={session.data} />
           <section className="section stack">
             <h2>{copy.settings.about}</h2>

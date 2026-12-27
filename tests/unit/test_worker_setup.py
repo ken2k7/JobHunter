@@ -153,7 +153,7 @@ def test_the_app_brings_its_folder_and_the_helper_keeps_the_ai(tmp_path: Path) -
     file = tmp_path / "config.toml"
     join_app(file, tmp_path / "exchange")
     config = load_worker_config(file)
-    assert (config.engine.name, config.exchange_folder) == ("codex", str(tmp_path / "exchange"))
+    assert (config.engine.name, config.exchange_folder) == ("claude", str(tmp_path / "exchange"))
     save_settings(file, {"engine": {"name": "gemini"}, "limits": {"batches_per_day": 3}})
     before = file.read_bytes()
     join_app(file, tmp_path / "exchange")

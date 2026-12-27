@@ -131,7 +131,7 @@ Wait-For { (Get-Process JobHelper -ErrorAction SilentlyContinue).MainWindowTitle
 Wait-For { Test-Path (Join-Path $data 'exchange\worker\heartbeat.json') } 'searching is there by itself'
 Confirm-That (-not (Get-Process JobHelperWorker).MainWindowTitle) 'the worker shows no window'
 $settings = Get-Content "$env:LOCALAPPDATA\JobHelperWorker\config.toml" -Raw
-Confirm-That ($settings -match 'name = "codex"') 'it uses the ChatGPT account'
+Confirm-That ($settings -match 'name = "claude"') 'it uses the Claude account'
 $null = (Get-Process JobHelper).CloseMainWindow()
 Wait-For { -not (Get-Process JobHelper -ErrorAction SilentlyContinue) } 'the app closes'
 Start-Sleep -Seconds 3

@@ -4,9 +4,10 @@ import { Navigate, NavLink, Outlet, useLocation, useMatch, useNavigate } from "r
 
 import { ApiError, type Schema } from "../api/client";
 import { Button } from "../components/Button";
+import { ConnectClaude } from "../components/ConnectClaude";
 import { DataNotes } from "../components/DataNotes";
 import { Banner, ErrorBanner } from "../components/Messages";
-import { helperOf } from "./helper";
+import { helperOf, needsClaude } from "./helper";
 import { copy } from "../copy";
 import { useLiveEvents, useSession } from "./data";
 import { HelperState } from "./HelperState";
@@ -121,6 +122,16 @@ export function FirstScreen() {
   return <Navigate to={session.data?.setup_complete ? "/jobs" : "/setup"} replace />;
 }
 
+/** Settings has the same button in its own place. */
+function ClaudeNote({ claude }: { claude: Schema["ClaudeInfo"] }) {
+  return useLocation().pathname === "/settings" ? null : (
+    <section className="panel stack" aria-label={copy.claude.title}>
+      <p>{copy.claude.needed}</p>
+      <ConnectClaude claude={claude} />
+    </section>
+  );
+}
+
 /** The menu beside every screen except the setup. */
 export function Layout() {
   const { data: session } = useSession();
@@ -135,6 +146,10 @@ export function Layout() {
         <div className="stack">
           {session.sample_data && <Banner>{copy.sampleData}</Banner>}
           <DataNotes session={session} />
+          {session.setup_complete &&
+            session.claude &&
+            session.claude.state !== "checking" &&
+            needsClaude(session) && <ClaudeNote claude={session.claude} />}
           {!session.setup_complete && (
             <Banner
               action={

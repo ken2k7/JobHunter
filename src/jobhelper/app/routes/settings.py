@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 from jobhelper.app.errors import ApiError
 from jobhelper.app.services.chat_key import ChatTest
+from jobhelper.app.services.claude import ClaudeInfo
 from jobhelper.app.services.connection import ConnectionInfo
 from jobhelper.app.services.settings import SettingsChange, TextSize
 from jobhelper.app.state import State
@@ -109,6 +110,14 @@ def delete_gemini_key(state: State) -> SettingsInfo:
     _refuse_sample(state)
     state.chat_key.delete()
     return _key_changed(state)
+
+
+@router.post("/claude")
+def connect_claude(state: State) -> ClaudeInfo:
+    """Installs Claude Code if it is missing, and opens Anthropic's sign-in page."""
+    if state.claude is None:
+        raise ApiError("not_available", "Claude is not used on this laptop.", status=409)
+    return state.claude.connect()
 
 
 @router.post("/test-connections")

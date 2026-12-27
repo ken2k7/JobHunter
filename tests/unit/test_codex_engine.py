@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from jobhelper.shared import programs
 from jobhelper.shared.engines import codex
 from jobhelper.shared.engines.base import AITask, CancelToken, EngineError, run_with_limits
 from jobhelper.shared.engines.codex import CodexEngine
@@ -122,7 +123,7 @@ class PretendCodex:
 def only_the_pretend_one(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """This computer may have a real Codex. These tests must never find it or its sign-in."""
     home = tmp_path / "home"
-    monkeypatch.setattr(codex, "SYSTEM_FOLDERS", ())
+    monkeypatch.setattr(programs, "SYSTEM_FOLDERS", ())
     for name in ("HOME", "USERPROFILE", "PROGRAMFILES", "CODEX_HOME"):
         monkeypatch.setenv(name, str(home))
     system = Path(os.environ.get("SYSTEMROOT", "/usr")) / ("System32" if os.name == "nt" else "bin")

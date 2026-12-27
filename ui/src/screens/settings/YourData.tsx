@@ -135,7 +135,8 @@ function DeleteChats({ info }: { info: Info }) {
 function DeleteAll({ info, hasKey }: { info: Info; hasKey: boolean }) {
   const [asking, setAsking] = useState(false);
   const [isSure, setIsSure] = useState(false);
-  const isHere = helperOf(useSession().data) === null;
+  const session = useSession().data;
+  const isHere = helperOf(session) === null;
   const remove = useMutation({
     mutationFn: () => api("post", "/api/data/delete-all", { body: { delete_everything: true } }),
     onSettled: () => {
@@ -188,6 +189,7 @@ function DeleteAll({ info, hasKey }: { info: Info; hasKey: boolean }) {
         </ul>
         <p>{words.all.ai}</p>
         {!isHere && <p>{words.all.helper}</p>}
+        {session?.claude && <p>{words.all.claude}</p>}
         <p>
           <strong>{words.all.undo}</strong>
         </p>

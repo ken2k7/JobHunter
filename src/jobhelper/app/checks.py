@@ -5,6 +5,7 @@ It only looks. A small hidden test file in each folder is deleted again.
 
 from __future__ import annotations
 
+import asyncio
 import sys
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from jobhelper.app.state import AppState
 from jobhelper.app.windows import has_webview
 from jobhelper.shared.checks import Check, check_parts, check_space, check_version
 from jobhelper.shared.config import load_app_config
+from jobhelper.shared.engines.claude import ClaudeCode
 from jobhelper.shared.paths import AppFolders, resource_folder
 
 _HELPER: dict[HelperState, tuple[str, str]] = {
@@ -36,6 +38,7 @@ _HELPER: dict[HelperState, tuple[str, str]] = {
         "note",
         'The Helper\'s laptop is on. Open Job Helper Worker there and press "Test connection".',
     ),
+    "resting": ("note", "The AI has reached its limit. The search goes on by itself."),
     "working": ("ok", "The Helper's laptop is working on a search."),
     "ready": ("ok", "The Helper's laptop is ready."),
 }
@@ -90,6 +93,13 @@ def _check_chat(state: AppState, test: ChatTest | None) -> Check:
     return Check("AI chat", "problem", text)
 
 
+def _check_claude(state: AppState) -> Check:
+    """This starts Claude Code for a moment, but asks Claude nothing."""
+    if asyncio.run(ClaudeCode(state.folders.claude_empty).check()).ready:
+        return Check("Claude", "ok", "Connected.")
+    return Check("Claude", "note", 'Open Settings in Job Helper and press "Connect Claude".')
+
+
 def _check_records(state: AppState) -> list[Check]:
     checks = []
     if state.settings.read().setup_complete:
@@ -103,7 +113,10 @@ def _check_records(state: AppState) -> list[Check]:
     if folder is not None and folder.is_dir() and not can_write(folder):
         kind, text = "problem", "Files cannot be saved in the shared folder. Check its rights."
     checks.append(Check("Searching" if here else "Shared folder", kind, text))  # type: ignore[arg-type]
-    checks.append(_check_chat(state, state.chat_key.test()))
+    if here:
+        checks.append(_check_claude(state))
+    else:
+        checks.append(_check_chat(state, state.chat_key.test()))
     return checks
 
 

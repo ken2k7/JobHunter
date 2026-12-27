@@ -13,7 +13,7 @@ import pytest
 from jobhelper.shared import space
 from jobhelper.shared.checks import Check, all_right, report
 from jobhelper.shared.config import ConfigError, WorkerConfig, load_worker_config
-from jobhelper.shared.engines.base import EngineHealth
+from jobhelper.shared.engines.base import AITask, CancelToken, EngineHealth
 from jobhelper.shared.engines.gemini import GeminiEngine
 from jobhelper.shared.paths import WorkerFolders
 from jobhelper.worker import build, checks, keys
@@ -21,6 +21,7 @@ from jobhelper.worker.checks import run_checks
 from jobhelper.worker.instance import Instance
 from jobhelper.worker.main import main
 from jobhelper.worker.verify import browser
+from tests.claude_tools import PretendClaude
 from tests.integration.worker_tools import KEY, FakeEngine, MemoryKeyring, memory_keyring
 
 
@@ -167,6 +168,19 @@ async def test_codex_is_not_signed_in(computer: Computer) -> None:
     assert '"codex login"' in found["Codex sign-in"].text
 
 
+async def test_claude_is_connected_in_dads_app(computer: Computer) -> None:
+    claude = {"name": "claude"}
+    found = await computer.check(engine=claude)
+    assert {found["Claude program"].state, found["Claude sign-in"].state} == {"ok"}
+    for code in ("not_installed", "not_signed_in"):
+        computer.broken(code)
+        assert "Connect Claude" in " ".join(
+            check.text for check in (await computer.check(engine=claude)).values()
+        )
+    computer.broken("usage_exhausted")
+    assert "by itself" in (await computer.check(engine=claude))["Claude sign-in"].text
+
+
 async def test_codex_is_only_a_note_for_sample_data(computer: Computer) -> None:
     computer.broken("not_signed_in")
     found = await computer.check(engine={"name": "mock"})
@@ -282,6 +296,20 @@ def test_gemini_starts_only_with_a_limit_and_a_key(tmp_path: Path, store: Memory
     keys.delete_gemini_key()
     with pytest.raises(ConfigError, match="key"):
         make(gemini={"stop_qar": 5})
+
+
+async def test_claude_gets_its_settings_and_an_empty_folder(
+    tmp_path: Path, pretend_claude: PretendClaude
+) -> None:
+    config = WorkerConfig.model_validate(
+        {"engine": {"name": "claude", "model": "opus", "effort": "low"}}
+    )
+    folders = WorkerFolders(tmp_path)
+    engine = build.make_engine(config, folders)
+    await engine.run(AITask(name="x", prompt="x", output_schema={"properties": {}}), CancelToken())
+    [call] = pretend_claude.calls
+    assert {"opus", "low"} <= set(call["arguments"])
+    assert Path(call["folder"]).samefile(folders.claude_empty)
 
 
 def test_codex_gets_its_settings_and_an_empty_folder(

@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from jobhelper import __version__
 from jobhelper.app.errors import ApiError
 from jobhelper.app.events import AppEvent
+from jobhelper.app.services.claude import ClaudeInfo
 from jobhelper.app.services.connection import HelperState
 from jobhelper.app.services.settings import SetupStep, TextSize
 from jobhelper.app.state import Mode, State
@@ -34,6 +35,7 @@ class SessionInfo(BaseModel):
     helper_name: str
     helper_state: HelperState
     helper_here: bool  # This laptop also does the searching, so there is no other one.
+    claude: ClaudeInfo | None  # ``None`` when Dad needs no Claude account of his own.
     chat_ready: bool
     has_window: bool  # ``False`` in a normal browser, which has no window to keep on top.
     can_make_pdf: bool  # Microsoft Word is on this laptop.
@@ -59,6 +61,7 @@ def session(state: State) -> SessionInfo:
         helper_name=settings.helper_name,
         helper_state=state.connection.state(),
         helper_here=state.own_exchange is not None,
+        claude=state.claude.info() if state.claude else None,
         has_window=state.desktop is not None,
         chat_ready=state.chats.is_connected(),
         can_make_pdf=state.word.is_installed(),

@@ -176,6 +176,7 @@ class WorkerWindow:
             return
         if self._instance.is_asked_to_show():
             self.show()
+        self._service.take_claude()
         now = self._service.snapshot
         problem = now["text"] if now["state"] == "problem" else ""
         if self._tray and problem and problem != self._told:

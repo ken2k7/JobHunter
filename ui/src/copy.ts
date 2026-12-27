@@ -55,6 +55,7 @@ export const copy = {
       name === null
         ? "Searching needs to be checked"
         : `${name || "Your Helper"} needs to check their laptop`,
+    resting: "Searching is paused and continues by itself",
     notConnected: "The shared folder is not connected yet",
     folderMissing: "The shared folder can't be found",
     updateNeeded: "Job Helper needs an update",
@@ -95,6 +96,7 @@ export const copy = {
     undo: "Undo",
     ask: "Ask about this job",
     noChat: (name: Helper) => `Chat isn't connected. ${askHelper(name)} to check Settings.`,
+    noClaude: "The chat needs Claude. Open Settings in Job Helper and press Connect Claude.",
     openPosting: "Open job posting",
     openResume: "Open resume",
     openNotes: "Open notes",
@@ -307,6 +309,8 @@ export const copy = {
       timeout: "The answer took too long. Your question is saved. Please try again.",
       rate_limited: "The chat is busy. Wait a minute, then try again.",
       usage_exhausted: "AI chat has reached its monthly limit. It starts again on the 1st.",
+      claude_limit:
+        "Claude has reached its limit for now. Your question is saved. Please try again in a few hours.",
       invalid_output: "I couldn't answer that. Try again, or ask in other words.",
       cancelled: "The answer was stopped.",
       unknown: "Something went wrong with the answer. Your question is saved. Please try again.",
@@ -360,11 +364,43 @@ export const copy = {
       worker: "The settings and working files of the search program on this laptop",
       sharedMissing: "The shared folder can't be found now, so its files will stay there",
       ai: "What was already sent to an AI service stays in that account. Your Helper can delete it there.",
+      claude:
+        "Claude Code stays on this laptop and stays signed in, because it is a program of its own.",
       helper: "Your Helper's laptop keeps its working copies for up to 14 days.",
       undo: "This can't be undone.",
       confirm: "I want to delete everything",
       closing: "Job Helper is closing and deleting your data...",
     },
+  },
+  claude: {
+    title: "Claude",
+    connect: "Connect Claude",
+    again: "Open the sign-in page again",
+    test: "Test Claude",
+    states: {
+      checking: "Looking for Claude on this laptop...",
+      not_connected: "Claude is not connected.",
+      installing:
+        "Getting Claude Code, a program from Anthropic. This can take a few minutes. Please wait.",
+      signing_in:
+        "Your browser opens Claude's sign-in page. Sign in there and press Authorize. Then come back here.",
+      testing: "Checking that Claude answers...",
+      connected: "Claude is connected.",
+    },
+    noPage:
+      "If no page opens, look for a small black window at the bottom of your screen. It shows the link.",
+    problems: {
+      not_signed_in: "Claude asks you to sign in again. Press Connect Claude.",
+      install_failed:
+        "Claude Code could not be installed. Check the internet, then press Connect Claude again.",
+      sign_in_failed: "The sign-in was not finished. Press Connect Claude to try again.",
+      no_plan:
+        "This Claude account has no Claude Pro plan. Get Claude Pro at claude.ai, or sign in with the account that has it.",
+      network: "I can't reach Claude. Check the internet, then press Connect Claude again.",
+      other: "Claude doesn't answer now. Please press Connect Claude again in a few minutes.",
+    },
+    use: "Claude reads your resume, finds jobs and answers your questions. It uses your own Claude Pro plan.",
+    needed: "New searches and the chat need Claude. Your saved jobs still work.",
   },
   chatKey: {
     connected: "The chat is connected. Windows keeps the key safe, and it is never shown.",
@@ -474,6 +510,7 @@ export const copy = {
       name === null
         ? "Your request is saved, but searching does not work now. Close Job Helper and open it again. If that does not help, ask your Helper."
         : `Your request is saved. It will start when ${laptop(name)} is on and online.`,
+    needsClaude: "Your request is saved. It starts when Claude is connected.",
     running: "Working on it",
     cancel: "Stop",
   },
@@ -694,6 +731,15 @@ export const copy = {
         "The kind of work, places and companies you are interested in",
       ],
       askFirst: "You see your resume text and agree before it is sent the first time.",
+    },
+    claude: {
+      title: "Connect Claude",
+      text: "You do this only once. You need a Claude account with the Claude Pro plan.",
+      how: [
+        "If you don't have Claude Pro yet, open claude.ai in your browser. Make an account, then choose Upgrade and Pro.",
+        "Press Connect Claude here. Job Helper gets Claude Code, a program from Anthropic that it needs.",
+        "Your browser opens. Sign in to Claude and press Authorize.",
+      ],
     },
     folder: {
       title: "Connect the shared folder",

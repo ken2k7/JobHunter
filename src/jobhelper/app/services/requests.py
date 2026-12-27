@@ -143,6 +143,15 @@ class Requests:
             raise ApiError("not_found", "This request doesn't exist.", status=404)
         return request_info(row)
 
+    def paused_because(self) -> str | None:
+        """The error code of the work that waits for something, for example a new sign-in."""
+        with self._db.reading() as connection:
+            row = connection.execute(
+                "SELECT error_code FROM requests "
+                "WHERE finished_at IS NULL AND error_code IS NOT NULL"
+            ).fetchone()
+        return row["error_code"] if row else None
+
     # --- Starting and cancelling ----------------------------------------------------------
 
     def start(
@@ -285,12 +294,13 @@ class Requests:
                 counts=status.counts,
                 warnings=status.warnings,
             ).model_dump_json()
-            new = (state, status.stage, status.stage_number, status.stage_count, progress)
+            paused = status.error_code if status.state == "accepted" else None
+            new = (state, status.stage, status.stage_number, status.stage_count, progress, paused)
             changed = connection.execute(
                 "UPDATE requests SET state = ?1, stage = ?2, stage_number = ?3, "
-                "stage_count = ?4, progress_json = ?5, updated_at = ?6 "
-                "WHERE id = ?7 AND finished_at IS NULL AND (state, stage, stage_number, "
-                "stage_count, progress_json) IS NOT (?1, ?2, ?3, ?4, ?5)",
+                "stage_count = ?4, progress_json = ?5, error_code = ?6, updated_at = ?7 "
+                "WHERE id = ?8 AND finished_at IS NULL AND (state, stage, stage_number, "
+                "stage_count, progress_json, error_code) IS NOT (?1, ?2, ?3, ?4, ?5, ?6)",
                 (*new, now, request_id),
             ).rowcount
         return bool(changed)

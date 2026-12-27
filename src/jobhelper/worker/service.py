@@ -151,6 +151,21 @@ class WorkerService:
 
         self._do(act)
 
+    def take_claude(self) -> None:
+        """Dad pressed "Connect Claude" in the app on this laptop, so it should do the work now."""
+        try:
+            self.folders.claude_connected.unlink()
+        except OSError:
+            return
+        log_event("claude_connected")
+        if self._config.engine.name == "claude":
+            self.retry()
+            return
+        try:
+            self.save({"engine": {"name": "claude"}})
+        except (ConfigError, OSError) as error:  # The window shows what is wrong with the file.
+            log_event("settings_not_saved", error=error)
+
     def look_again(self) -> None:
         """After a test, so that the sign-in state in the window is new too."""
         self._do(lambda: self._worker.look_now() if self._worker else None)

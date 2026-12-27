@@ -5,7 +5,7 @@ exchange_folder = ""
 automatic = true          # Start new requests without asking.
 
 [engine]
-name = "mock"             # "mock", "codex" or "gemini". The Helper changes this at the end.
+name = "mock"             # "mock", "claude", "codex" or "gemini".
 scenario = "success"      # Only for the mock engine.
 model = ""                # Empty means the provider's default.
 effort = ""

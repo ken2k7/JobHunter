@@ -5,8 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 import { api, type Schema } from "../api/client";
 import { useAskLater } from "../components/FinishQuestion";
 import { useToast } from "../components/Toast";
-import { helperOf } from "./helper";
-import { copy } from "../copy";
+import { noChatText } from "./helper";
 import { useSession } from "./data";
 import { showSaved, useSetStatus, type JobRow } from "./jobs";
 
@@ -18,7 +17,6 @@ export function useJobActions(job: JobRow) {
   const { search } = useLocation();
   const toast = useToast();
   const session = useSession().data;
-  const helper = helperOf(session);
   const askLater = useAskLater();
   const { setStatus, shown } = useSetStatus(job);
   const open = useMutation({
@@ -67,7 +65,7 @@ export function useJobActions(job: JobRow) {
       if (session?.chat_ready) {
         openChat.mutate();
       } else {
-        toast.say(copy.jobs.noChat(helper));
+        toast.say(noChatText(session));
       }
     },
     openPosting: () => {

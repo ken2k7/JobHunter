@@ -15,6 +15,7 @@ from jobhelper.shared.models import utc_now, utc_text
 TextSize = Literal["normal", "large", "extra_large"]
 SetupStep = Literal[
     "welcome",
+    "claude",
     "folder",
     "resume",
     "contact",
@@ -53,6 +54,7 @@ class StoredSettings(BaseModel):
     chat_stop_qar: Money | None = None
     chat_free_tier: bool | None = None
     chat_model: str = ""
+    claude_updated_at: str = ""
 
 
 class SettingsChange(BaseModel):

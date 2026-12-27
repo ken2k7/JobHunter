@@ -581,6 +581,46 @@
         "title": "ChatWindow",
         "type": "object"
       },
+      "ClaudeInfo": {
+        "properties": {
+          "problem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_signed_in",
+                  "install_failed",
+                  "sign_in_failed",
+                  "no_plan",
+                  "network",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "state": {
+            "enum": [
+              "checking",
+              "not_connected",
+              "installing",
+              "signing_in",
+              "testing",
+              "connected"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "ClaudeInfo",
+        "type": "object"
+      },
       "Confirmed": {
         "description": "Nothing is deleted by an empty request.",
         "properties": {
@@ -628,6 +668,7 @@
               "update_needed",
               "off",
               "needs_help",
+              "resting",
               "working",
               "ready"
             ],
@@ -2809,6 +2850,16 @@
             "title": "Chat Ready",
             "type": "boolean"
           },
+          "claude": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaudeInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "has_window": {
             "title": "Has Window",
             "type": "boolean"
@@ -2828,6 +2879,7 @@
               "update_needed",
               "off",
               "needs_help",
+              "resting",
               "working",
               "ready"
             ],
@@ -2865,6 +2917,7 @@
           "setup_step": {
             "enum": [
               "welcome",
+              "claude",
               "folder",
               "resume",
               "contact",
@@ -2906,6 +2959,7 @@
           "helper_name",
           "helper_state",
           "helper_here",
+          "claude",
           "chat_ready",
           "has_window",
           "can_make_pdf",
@@ -2970,6 +3024,7 @@
             "default": "welcome",
             "enum": [
               "welcome",
+              "claude",
               "folder",
               "resume",
               "contact",
@@ -5176,6 +5231,35 @@
           }
         },
         "summary": "Change Settings"
+      }
+    },
+    "/api/settings/claude": {
+      "post": {
+        "description": "Installs Claude Code if it is missing, and opens Anthropic's sign-in page.",
+        "operationId": "connect_claude",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaudeInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Connect Claude"
       }
     },
     "/api/settings/exchange-folder": {

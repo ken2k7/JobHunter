@@ -11,13 +11,8 @@ import asyncio
 import json
 import os
 import re
-import shutil
-import signal
-import subprocess
-import sys
 import tempfile
 from collections.abc import Sequence
-from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -32,9 +27,9 @@ from jobhelper.shared.engines.base import (
     EngineHealth,
 )
 from jobhelper.shared.logging import log_event
+from jobhelper.shared.programs import Finished, find, run, search_path
 
 CHECK_SECONDS = 20.0
-STOP_SECONDS = 5.0
 TURNED_OFF = (
     "shell_tool",
     "unified_exec",
@@ -47,7 +42,6 @@ TURNED_OFF = (
 )
 # With one of these, Codex could charge a paid account instead of using the ChatGPT plan.
 PAID_KEYS = frozenset({"OPENAI_API_KEY", "CODEX_API_KEY"})
-SYSTEM_FOLDERS = (Path("/opt/homebrew/bin"), Path("/usr/local/bin"))
 # The shell did not find the program, or Codex did not find Node.js.
 _NOT_FOUND_CODES = frozenset({126, 127, 9009})
 # Windows runs codex.cmd through its command line, which gives these a meaning of their own.
@@ -99,13 +93,6 @@ _RETRY_TIME = re.compile(
     re.IGNORECASE,
 )
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
-
-
-@dataclass(frozen=True)
-class _Finished:
-    exit_code: int
-    stdout: bytes
-    stderr: bytes
 
 
 @dataclass
@@ -203,112 +190,29 @@ class CodexEngine:
             raise _explain(finished, _Events())
         return (finished.stdout + finished.stderr).decode("utf-8", "replace")
 
-    async def _start(self, arguments: Sequence[str], text: bytes = b"") -> _Finished:
+    async def _start(self, arguments: Sequence[str], text: bytes = b"") -> Finished:
         program = _find_program()
         if program.suffix.lower() in {".cmd", ".bat"} and any(
             _SPECIAL_FOR_CMD.search(part) for part in (str(program), *arguments)
         ):
             raise EngineError("unknown", "A folder name has a character that Windows cannot use.")
-        self._empty_folder.mkdir(parents=True, exist_ok=True)
         try:
-            process = await asyncio.create_subprocess_exec(
-                program,
-                *arguments,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                cwd=self._empty_folder,
-                env=_environment(program),
-                **_start_options(),
-            )
+            return await run([program, *arguments], self._empty_folder, _environment(program), text)
         except OSError:
             raise EngineError("not_installed", "Codex could not be started.") from None
-        try:
-            stdout, stderr = await process.communicate(text)
-        except BaseException:  # Mostly a timeout or a cancelled search.
-            await _stop_tree(process)
-            raise
-        return _Finished(process.returncode or 0, stdout, stderr)
-
-
-def _start_options() -> dict[str, Any]:
-    if sys.platform == "win32":
-        return {"creationflags": subprocess.CREATE_NO_WINDOW}
-    return {"start_new_session": True}  # A group of its own, so that all of it can be stopped.
-
-
-async def _stop_tree(process: asyncio.subprocess.Process) -> None:
-    """Codex starts other programs. Stopping only the first one would leave them running."""
-    if sys.platform == "win32":
-        if process.returncode is None:
-            taskkill = Path(os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32", "taskkill.exe")
-            with suppress(OSError, subprocess.TimeoutExpired):
-                subprocess.run(
-                    [taskkill, "/T", "/F", "/PID", str(process.pid)],
-                    capture_output=True,
-                    check=False,
-                    creationflags=subprocess.CREATE_NO_WINDOW,
-                    timeout=STOP_SECONDS,
-                )
-    else:
-        with suppress(ProcessLookupError, PermissionError):  # It has already ended.
-            os.killpg(process.pid, signal.SIGKILL)
-    with suppress(TimeoutError):  # Closes the pipes.
-        await asyncio.wait_for(process.communicate(), STOP_SECONDS)
-
-
-def _newest_windows_path() -> list[Path]:
-    """A program that is open keeps its old PATH, so ask Windows for the one of today."""
-    if sys.platform != "win32":
-        return []
-    import winreg
-
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
-            saved = winreg.ExpandEnvironmentStrings(str(winreg.QueryValueEx(key, "Path")[0]))
-    except OSError:
-        return []
-    return [Path(part) for part in saved.split(";") if part.strip()]
-
-
-def _usual_folders() -> list[Path]:
-    """Where installers put programs. An app started from Finder gets a very short PATH, and on
-    Windows a program that was installed a moment ago is not on it yet."""
-    home = Path.home()
-    if sys.platform == "win32":
-        programs = os.environ.get("PROGRAMFILES", r"C:\Program Files")
-        npm = home / "AppData" / "Roaming" / "npm"
-        return [*_newest_windows_path(), npm, Path(programs, "nodejs")]
-
-    def version(folder: Path) -> list[int]:
-        return [int(part) for part in re.findall(r"\d+", folder.parent.name)]
-
-    nvm = (home / ".nvm" / "versions" / "node").glob("v*/bin")
-    return [
-        *SYSTEM_FOLDERS,
-        home / ".npm-global" / "bin",
-        home / ".local" / "bin",
-        *sorted(nvm, key=version, reverse=True),
-    ]
-
-
-def _search_path(*first: Path) -> str:
-    known = os.environ.get("PATH", "")
-    parts = [*map(str, first), *known.split(os.pathsep), *map(str, _usual_folders())]
-    return os.pathsep.join(part for part in parts if part)
 
 
 def _find_program() -> Path:
-    found = shutil.which("codex", path=_search_path())
+    found = find("codex")
     if found is None:
         raise EngineError("not_installed", "Codex is not installed.")
-    return Path(found)
+    return found
 
 
 def _environment(program: Path) -> dict[str, str]:
     kept = {name: value for name, value in os.environ.items() if name.upper() not in PAID_KEYS}
     # npm's codex needs Node.js, which is usually in the same folder.
-    return {**kept, "PATH": _search_path(program.parent)}
+    return {**kept, "PATH": search_path(program.parent)}
 
 
 def _read_events(stdout: bytes) -> _Events:
@@ -344,7 +248,7 @@ def _read_answer(path: Path) -> dict[str, Any]:
     return data
 
 
-def _explain(finished: _Finished, events: _Events) -> EngineError:
+def _explain(finished: Finished, events: _Events) -> EngineError:
     """Choose the error code. The text itself is dropped, because it can quote private data."""
     if finished.exit_code in _NOT_FOUND_CODES:
         return EngineError("not_installed", "Codex or Node.js was not found.")

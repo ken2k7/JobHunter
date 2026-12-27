@@ -22,6 +22,7 @@ HelperState = Literal[
     "update_needed",
     "off",
     "needs_help",  # The laptop is on, but a person must fix something there.
+    "resting",  # The AI has no time now. Work goes on by itself.
     "working",
     "ready",
 ]
@@ -46,6 +47,8 @@ class Connection:
         self._clock = clock
         self._own_folder = own_folder  # Never saved, so Dad's real choice stays as it was.
         self._exchange: AppExchange | None = None
+        #: The error code of work that waits. ``Requests`` knows it.
+        self.paused_because: Callable[[], str | None] = lambda: None
 
     @property
     def folder(self) -> Path | None:
@@ -82,7 +85,8 @@ class Connection:
         if beat is None or not exchange.worker_online():
             return "off"
         if beat.state == "paused" or not beat.engine_ready:
-            return "needs_help"
+            reason = self.paused_because()
+            return "resting" if reason in ("usage_exhausted", "rate_limited") else "needs_help"
         return "working" if beat.state == "running" else "ready"
 
     def info(self) -> ConnectionInfo:

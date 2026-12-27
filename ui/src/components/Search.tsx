@@ -7,7 +7,7 @@ import { useNavigate } from "react-router";
 import { api, ApiError, type Schema } from "../api/client";
 import { keys, useSession } from "../app/data";
 import { missingFor, resultText, useMinutes, type Batch } from "../app/search";
-import { helperOf } from "../app/helper";
+import { waitsFor } from "../app/helper";
 import { copy } from "../copy";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./Dialog";
@@ -77,12 +77,9 @@ function CancelSearch({ request }: { request: Request }) {
 export function SearchPanel({ request }: { request: Request }) {
   const session = useSession().data;
   const waiting = request.state === "queued";
-  const offline = waiting && !["ready", "working"].includes(session?.helper_state ?? "");
-  const text = offline
-    ? copy.requests.offline(helperOf(session))
-    : waiting
-      ? copy.search.started
-      : request.message || copy.requests.running;
+  const text = waiting
+    ? (waitsFor(session) ?? copy.search.started)
+    : request.message || copy.requests.running;
   const { stage_number: step, stage_count: steps } = request;
   return (
     <section className="panel stack" aria-labelledby="search-title">

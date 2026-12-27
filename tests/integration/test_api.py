@@ -224,6 +224,7 @@ def test_a_new_app_starts_with_setup_and_large_text(app: AppUnderTest) -> None:
         "helper_state": "not_connected",
         "helper_here": False,
         "can_make_pdf": False,
+        "claude": None,
         "chat_ready": False,
         "has_window": False,
         "space_needed_mb": 0,

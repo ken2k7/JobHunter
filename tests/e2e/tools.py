@@ -16,17 +16,19 @@ from typing import Any
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 
+from jobhelper.shared.engines.claude import INSTEAD
 from jobhelper.worker.verify.browser import installed_channel
 
 ROOT = Path(__file__).parents[2]
 BUILT_UI = ROOT / "ui" / "dist" / "index.html"
 AXE = ROOT / "ui" / "node_modules" / "axe-core" / "axe.min.js"
-# The real password store and the real browser are never touched.
+# The real password store, the real browser and the real Claude Code are never touched.
 ENVIRONMENT = {
     **os.environ,
     "BROWSER": "true",
     "PYTHONUTF8": "1",
     "PYTHON_KEYRING_BACKEND": "keyring.backends.null.Keyring",
+    INSTEAD: json.dumps(["no-claude"]),
 }
 #: The rules of WCAG 2.2 AA (Section 17.9). ``best-practice`` finds more, such as heading order.
 RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
@@ -50,10 +52,11 @@ def until(condition: Callable[[], Any], seconds: float = 20, what: str = "this")
 class Program:
     """``jobhelper --no-window``. It runs on its own, so a restart is a real restart."""
 
-    def __init__(self, data: Path, *options: str) -> None:
+    def __init__(self, data: Path, *options: str, claude: str | None = None) -> None:
         self.files = data / "files"
         self._data = data
         self._options = options
+        self._environment = {**ENVIRONMENT, **({INSTEAD: claude} if claude else {})}
         self._process: subprocess.Popen[str] | None = None
         self._errors = data / "errors.txt"
         self.address = ""
@@ -69,7 +72,7 @@ class Program:
                 stdin=subprocess.DEVNULL,
                 text=True,
                 cwd=ROOT,
-                env=ENVIRONMENT,
+                env=self._environment,
             )
         assert self._process.stdout is not None
         line = self._process.stdout.readline()
@@ -96,8 +99,8 @@ class Program:
 
 
 @contextmanager
-def running(data: Path, *options: str) -> Iterator[Program]:
-    program = Program(data, *options)
+def running(data: Path, *options: str, claude: str | None = None) -> Iterator[Program]:
+    program = Program(data, *options, claude=claude)
     program.start()
     try:
         yield program

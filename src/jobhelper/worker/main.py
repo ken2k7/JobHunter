@@ -44,7 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument(
-        "--engine", choices=["mock", "codex", "gemini"], help="AI engine for this run"
+        "--engine", choices=["mock", "claude", "codex", "gemini"], help="AI engine for this run"
     )
     parser.add_argument("--scenario", choices=SCENARIOS, help="what the mock engine pretends")
     parser.add_argument("--exchange", type=Path, help="shared folder for this run")

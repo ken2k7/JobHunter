@@ -21,6 +21,7 @@ from jobhelper.app.instance import Instance, is_link, job_from_link
 from jobhelper.app.poller import Poller, Repeater
 from jobhelper.app.recovery import StartError, full_disk_text, open_records
 from jobhelper.app.server import LocalServer
+from jobhelper.app.services import claude
 from jobhelper.app.services.cleanup import Wipe
 from jobhelper.app.services.excel import LOOK_SECONDS
 from jobhelper.app.standalone import LocalWorker
@@ -104,6 +105,7 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
     server: LocalServer | None = None
     poller: Poller | None = None
     excel: Repeater | None = None
+    account: Repeater | None = None
     try:
         make_daily_backup(db, utc_now().astimezone().date())
         standalone = options.mode == "standalone"
@@ -120,10 +122,10 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
         if options.look_around:
             fill_tour(state)
         if beside and shared is not None:
-            state.companion = Companion(
-                beside, shared, options.data / "worker" if options.data else None
-            )
-            state.companion.start()
+            companion = Companion(beside, shared, options.data / "worker" if options.data else None)
+            companion.start()
+            account = Repeater("claude", claude.LOOK_SECONDS, state.work_with(companion).look)
+            account.start()
         elif shared is not None:
             worker = LocalWorker(
                 shared, folders.data_root / "worker", sample=sample, scenario=options.scenario
@@ -145,6 +147,9 @@ def run_app(options: argparse.Namespace, folders: AppFolders, instance: Instance
             server.stop()
         if poller is not None:
             poller.stop()
+        if account is not None and state is not None and state.claude is not None:
+            state.claude.close()
+            account.stop()
         if excel is not None:
             excel.stop()
             if state is not None and state.wipe is None:

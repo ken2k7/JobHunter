@@ -3,7 +3,8 @@ import { FolderOpen } from "lucide-react";
 import { useState } from "react";
 
 import { api, type Schema } from "../api/client";
-import { keys } from "../app/data";
+import { keys, useSession } from "../app/data";
+import { needsClaude } from "../app/helper";
 import { HelperState } from "../app/HelperState";
 import { copy, type Helper } from "../copy";
 import { Button } from "./Button";
@@ -14,6 +15,7 @@ import { Banner, ErrorBanner } from "./Messages";
 export function FolderChoice(props: { connection: Schema["ConnectionInfo"]; helper: Helper }) {
   const { connection, helper } = props;
   const client = useQueryClient();
+  const mustConnect = needsClaude(useSession().data);
   const [asking, setAsking] = useState(false);
   const choose = useMutation({
     mutationFn: () => api("post", "/api/settings/exchange-folder"),
@@ -31,7 +33,7 @@ export function FolderChoice(props: { connection: Schema["ConnectionInfo"]; help
     <>
       <HelperState state={connection.state} name={helper} />
       {helper !== null && connection.state === "off" && <p>{copy.settings.offline(helper)}</p>}
-      {helper === null && ["off", "needs_help"].includes(connection.state) && (
+      {helper === null && !mustConnect && ["off", "needs_help"].includes(connection.state) && (
         <p>{copy.settings.checkHere}</p>
       )}
       {connection.can_change ? (

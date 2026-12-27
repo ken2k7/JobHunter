@@ -88,7 +88,7 @@ def save_settings(user_file: Path, changes: dict[str, Any]) -> WorkerConfig:
 
 
 def join_app(user_file: Path, exchange: Path) -> None:
-    """The app on the same laptop brings its own folder, and the first time also Codex.
+    """The app on the same laptop brings its own folder, and the first time also Claude.
 
     Later the AI stays as the Helper chose it. Sample data is the default, so it is not in the file.
     """
@@ -97,7 +97,7 @@ def join_app(user_file: Path, exchange: Path) -> None:
         return
     changes: dict[str, Any] = {"exchange_folder": str(exchange)}
     if "name" not in saved.get("engine", {}):
-        changes["engine"] = {"name": "codex"}
+        changes["engine"] = {"name": "claude"}
     save_settings(user_file, changes)
 
 

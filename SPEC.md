@@ -84,7 +84,7 @@ Do not reopen these without asking the Helper.
 
 | # | Decision | Reason |
 |---|---|---|
-| D1 | Claude is used only to **build** the app. The app never calls Claude, Anthropic APIs or Claude Code at runtime. | Rule of the Helper's organization |
+| D1 | At runtime, the app uses Claude only through **Claude Code**, signed in with **Dad's own Claude plan**. It never uses an Anthropic API key. | Changed by the Helper on 2026-12-27. See `docs/decisions.md` |
 | D2 | Research and resume tailoring run through **Codex CLI**, signed in with the Helper's ChatGPT Edu account, on the **Helper's laptop only**. | No extra cost, live web search. The login stays with its owner |
 | D3 | The per-job chat runs on **Dad's laptop** through the **Gemini API**. | Instant replies even when the Helper's laptop is off |
 | D4 | Gemini is also the backup research engine. Every AI call goes through a swappable interface. | Edu access may end or be blocked |
@@ -118,9 +118,10 @@ SPEC.md is the source of truth. Read the relevant sections before each commit.
 - Do not add features listed in Section 25.
 
 ## Hard limits
-- The app must never call Claude, Anthropic APIs or Claude Code at runtime.
+- At runtime, the app uses Claude only through Claude Code, signed in with Dad's own
+  Claude plan. It must never use an Anthropic API key.
 - Never ask for, read, print or commit passwords, tokens or API keys.
-- Never open .env files, the Codex login folder or Windows Credential Manager.
+- Never open .env files, the Codex or Claude login folder or Windows Credential Manager.
 - Never use a real person's resume. Use fixtures/sample_person only.
 - Do not run the live pipeline, sign in to anything, or call a paid API.
   The Helper does this in Section 23.
@@ -2177,7 +2178,7 @@ Share only sanitized problems with Claude Code. Replace companies, names and wor
 - [ ] The app works with the Helper's laptop off, except for new batches.
 - [ ] A stopped batch resumes without losing work.
 - [ ] Contact details never enter the exchange folder or an automatic AI request.
-- [ ] No Claude service is used at runtime.
+- [ ] Claude is used only through Claude Code with Dad's own plan, and never with an API key.
 - [ ] Both installers work on clean Windows 11 computers.
 - [ ] Dad has completed the main flow without help.
 

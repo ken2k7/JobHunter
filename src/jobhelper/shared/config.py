@@ -21,7 +21,7 @@ class ConfigError(ValueError):
 
 
 class EngineConfig(Contract):
-    name: Literal["mock", "codex", "gemini"] = "mock"
+    name: Literal["mock", "claude", "codex", "gemini"] = "mock"
     scenario: Scenario = "success"
     model: str = ""
     effort: str = ""

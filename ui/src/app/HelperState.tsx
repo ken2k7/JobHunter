@@ -1,6 +1,7 @@
 import {
   CircleAlert,
   CircleCheck,
+  Clock,
   FolderX,
   LoaderCircle,
   PowerOff,
@@ -17,6 +18,7 @@ const ICONS: Record<State, LucideIcon> = {
   working: LoaderCircle,
   off: PowerOff,
   needs_help: CircleAlert,
+  resting: Clock,
   not_connected: FolderX,
   folder_missing: FolderX,
   update_needed: CircleAlert,
@@ -28,6 +30,7 @@ export function helperText(state: State, name: Helper): string {
     working: copy.helper.working,
     off: copy.helper.off(name),
     needs_help: copy.helper.needsHelp(name),
+    resting: copy.helper.resting,
     not_connected: copy.helper.notConnected,
     folder_missing: copy.helper.folderMissing,
     update_needed: copy.helper.updateNeeded,

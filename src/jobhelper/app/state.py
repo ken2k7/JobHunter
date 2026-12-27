@@ -19,6 +19,7 @@ from jobhelper.app.events import EventHub
 from jobhelper.app.services.batches import Batches
 from jobhelper.app.services.chat import Chats
 from jobhelper.app.services.chat_key import ChatKey, KeyStore
+from jobhelper.app.services.claude import ClaudeAccount
 from jobhelper.app.services.cleanup import Cleanup, Wipe
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
@@ -36,6 +37,7 @@ from jobhelper.app.tour import open_tour
 from jobhelper.app.windows import Desktop, open_path, show_in_folder
 from jobhelper.shared.config import GeminiConfig
 from jobhelper.shared.engines.base import ChatEngine
+from jobhelper.shared.engines.claude import ClaudeCode
 from jobhelper.shared.engines.mock import MockChatEngine
 from jobhelper.shared.keys import GeminiKey
 from jobhelper.shared.models import utc_now
@@ -53,6 +55,7 @@ class AppState:
     sample_data: bool = False
     own_exchange: Path | None = None  # This laptop also does the searching.
     companion: Companion | None = None  # The worker beside this app, if there is one.
+    claude: ClaudeAccount | None = field(default=None, init=False)  # Only together with it.
     clock: Callable[[], datetime] = utc_now
     gemini: GeminiConfig = field(default_factory=GeminiConfig)  # Models, prices and limits.
     events: EventHub = field(default_factory=EventHub)
@@ -92,6 +95,7 @@ class AppState:
         self.requests = Requests(
             self.db, self.connection, self.contacts, self.events, self.space_needed_mb, self.clock
         )
+        self.connection.paused_because = self.requests.paused_because
         self.profiles = Profiles(
             self.db,
             self.contacts,
@@ -148,12 +152,30 @@ class AppState:
             self.db, self.folders, self.chats, self.connection, self.events, self.move_to_bin
         )
 
+    def work_with(self, companion: Companion) -> ClaudeAccount:
+        """This laptop also does the searching, so Dad connects his AI account here."""
+        self.companion = companion
+        self.claude = ClaudeAccount(
+            ClaudeCode(self.folders.claude_empty),
+            self.settings,
+            changed=lambda: self.events.publish("session"),
+            connected=companion.use_claude,
+            paused_because=self.requests.paused_because,
+            is_searching=lambda: self.connection.state() == "working",
+            clock=self.clock,
+        )
+        return self.claude
+
     def chat_engine(self) -> ChatEngine | None:
         """Sample data never calls a real AI."""
-        return self._sample_chat if self.sample_data else self.chat_key.engine()
+        if self.sample_data:
+            return self._sample_chat
+        return self.claude.chat() if self.claude else self.chat_key.engine()
 
     def is_chat_connected(self) -> bool:
-        return self.sample_data or self.chat_key.is_saved()
+        if self.sample_data:
+            return True
+        return self.claude.is_connected() if self.claude else self.chat_key.is_saved()
 
     def space_needed_mb(self) -> int:
         """0 while there is enough room for new files."""
