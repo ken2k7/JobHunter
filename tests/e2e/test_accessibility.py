@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -47,9 +48,18 @@ def program() -> Iterator[Program]:
         origin, _, token = started.address.partition("/#token=")
         with httpx.Client(base_url=origin, headers={"Authorization": f"Bearer {token}"}) as api:
             assert api.put("/api/settings", json={"text_size": "extra_large"}).is_success
+            wait_for_the_files(api, 3, 4, 5)
             ask_for_a_change(api, 3)
             ask_for_a_change(api, 0, jobs=[4, 5])
         yield started
+
+
+def wait_for_the_files(api: httpx.Client, *jobs: int) -> None:
+    """They are made after the start, one job after the other."""
+    limit = time.monotonic() + 60
+    while not all(api.get(f"/api/jobs/{job}").json()["resume_path"] for job in jobs):
+        assert time.monotonic() < limit, "the files were not made"
+        time.sleep(0.1)
 
 
 def ask_for_a_change(api: httpx.Client, chat: int, **more: object) -> None:
@@ -57,7 +67,9 @@ def ask_for_a_change(api: httpx.Client, chat: int, **more: object) -> None:
     answer = api.post(f"/api/chats/{chat}/messages", json=question, timeout=60)
     assert answer.is_success, answer.text
     changes = api.get(f"/api/chats/{chat}").json()["messages"][-1]["changes"]
-    assert {change["state"] for change in changes} == {"done"}, changes
+    assert {change["state"] for change in changes} == {"done"}, [
+        (c["state"], c["problem"], c["not_done"]) for c in changes
+    ]
 
 
 def go(page: Page, place: str) -> None:

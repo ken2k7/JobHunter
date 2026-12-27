@@ -1818,7 +1818,7 @@ The app compares the finished Word file line by line with Dad's own file, or wit
 
 It is a list for a person and not a technical comparison: a line is shown once, changes that belong together are one card, and spaces and quotation marks do not count. If the AI gives no reason for a change, show only the facts. Never invent a reason.
 
-A resume from an older version of Job Helper can have fewer lines than Dad's own. Say so, and offer **Put these back**.
+A resume from an older version of Job Helper can have fewer lines than Dad's own. Say so, and offer **Put everything back**.
 
 ### 14.5 Notes file
 

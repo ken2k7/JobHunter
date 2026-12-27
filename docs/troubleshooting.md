@@ -67,7 +67,7 @@ On a Mac: `uv run jobhelper-worker doctor`.
 | "AI chat has reached its monthly limit" | It starts again on the 1st. The limits are in **Settings > AI chat > For Helper** |
 | "New resumes get the look of Job Helper, not of your own file" | **My profile** says why. Correct that in the Word file and add it again with **Use a new resume**. It does not have to be sent again |
 | "Your resume was not changed" | The reason is below it. For example, the new words were not true for his profile, or his Word file has no place for them |
-| "An older version of Job Helper left something out" | Press **Put these back** in **Resume changes**. The file from before stays |
+| "Some lines of your own resume are not in this one." | Press **Put everything back** in **Resume changes**. The file from before stays |
 | A project is in the resume but is never reworded | Add the resume again in **My profile** with **Use a new resume**. Older versions did not read projects |
 | "There is no cover letter for this job yet" | Jobs from older versions have none. Press **Ask for one in the chat** |
 | "Open as PDF" is missing | It needs Microsoft Word on the laptop |
