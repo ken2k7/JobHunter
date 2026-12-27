@@ -569,3 +569,15 @@ one laptop. Codex and Gemini stay as they were for two laptops.
 - The model is `sonnet`. The largest model would use up a Pro plan much faster.
 - Each person who uses the app needs a plan of their own. Anthropic's terms do not allow sharing one,
   and do not allow an app to handle the sign-in for other people.
+
+## 2026-12-27: what was tested before the first real search
+
+These trials used the published version 0.9.0 and Anthropic's own Claude Code. Nobody signed in, and a
+pretend Claude server on the same computer gave the sample answers.
+
+- The public download was installed on Windows Server 2022, which is close to Windows 10. It had no Git
+  and no `winget`. Claude Code was installed and Claude's sign-in page opened in under 30 seconds.
+- Reading a resume, finding companies and a whole search with its resumes went through the real Claude
+  Code on Windows and on a Mac: 31 questions, and every answer had the right form.
+- Not tested: a real sign-in, answers from the real Claude, real job websites, the limits of a Pro plan,
+  and Windows 10 itself. Steps 41 and 42 of SPEC.md Section 22 wait for the first real search.
