@@ -6,7 +6,7 @@ import io
 import json
 import re
 import zipfile
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -21,7 +21,6 @@ from jobhelper.app.documents.resume import (
     make_resume,
     period,
     sentence,
-    shorter,
 )
 from jobhelper.app.services.resume_text import extract_text
 from jobhelper.shared.models import CitedText, ContactDetails, Profile, TailoredResume
@@ -44,7 +43,7 @@ RESUMES = {
     for name, content in load("sample_jobs/result.json").items()
     if name.startswith("jobs/")
 }
-BASE = base_resume(PROFILE, date(2026, 12, 24))
+BASE = base_resume(PROFILE)
 
 
 def lines(data: bytes) -> list[tuple[str, str]]:
@@ -124,7 +123,7 @@ def test_empty_parts_are_left_out() -> None:
         | {"certifications": [], "experience": []}
     )
     data = make_resume(
-        base_resume(nothing, date(2026, 12, 24)),
+        base_resume(nothing),
         nothing,
         ContactDetails(full_name="Sam Rivera"),
         NOW,
@@ -268,17 +267,3 @@ def test_any_text_gives_a_file_that_opens(text: str) -> None:
 
 
 # --- Two pages ---
-
-
-def test_the_oldest_points_go_first_and_every_job_stays() -> None:
-    counts = []
-    resume: TailoredResume | None = BASE
-    while resume is not None:
-        counts.append([len(job.bullets) for job in resume.experience])
-        shortest, resume = resume, shorter(resume)
-    assert counts == [[6, 3, 2], [6, 3, 1], [6, 2, 1], [6, 1, 1]] + [
-        [n, 1, 1] for n in (5, 4, 3, 2, 1)
-    ]
-    assert [job.bullets[0] for job in shortest.experience] == [
-        job.bullets[0] for job in BASE.experience
-    ]

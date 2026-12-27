@@ -1560,6 +1560,10 @@
             ],
             "title": "Applied On"
           },
+          "are_changes_known": {
+            "title": "Are Changes Known",
+            "type": "boolean"
+          },
           "batch_id": {
             "title": "Batch Id",
             "type": "integer"
@@ -1579,6 +1583,28 @@
           "company": {
             "title": "Company",
             "type": "string"
+          },
+          "cover_letter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Letter"
+          },
+          "cover_letter_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Letter Path"
           },
           "events": {
             "items": {
@@ -1623,6 +1649,10 @@
           "found_at": {
             "title": "Found At",
             "type": "string"
+          },
+          "has_left_out_lines": {
+            "title": "Has Left Out Lines",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -1742,8 +1772,12 @@
           "fit",
           "notes",
           "resume_changes",
+          "are_changes_known",
+          "has_left_out_lines",
+          "cover_letter",
           "files_state",
           "resume_path",
+          "cover_letter_path",
           "found_at",
           "events"
         ],
@@ -2061,6 +2095,13 @@
             "title": "Not Found",
             "type": "array"
           },
+          "not_in_profile": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not In Profile",
+            "type": "array"
+          },
           "problems": {
             "items": {
               "$ref": "#/components/schemas/LayoutProblem"
@@ -2072,7 +2113,8 @@
         "required": [
           "is_own",
           "problems",
-          "not_found"
+          "not_found",
+          "not_in_profile"
         ],
         "title": "LayoutInfo",
         "type": "object"
@@ -2273,6 +2315,36 @@
           "on"
         ],
         "title": "OnTop",
+        "type": "object"
+      },
+      "OtherSection": {
+        "additionalProperties": false,
+        "description": "A part of the resume that has no place of its own, such as projects or awards.",
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "items"
+        ],
+        "title": "OtherSection",
         "type": "object"
       },
       "Preferences": {
@@ -2490,6 +2562,14 @@
               "$ref": "#/components/schemas/Language"
             },
             "title": "Languages",
+            "type": "array"
+          },
+          "other_sections": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OtherSection"
+            },
+            "title": "Other Sections",
             "type": "array"
           },
           "schema_version": {
@@ -2811,11 +2891,14 @@
           },
           "kind": {
             "enum": [
-              "moved_up",
+              "moved",
+              "reordered",
               "reworded",
               "shortened",
               "left_out",
-              "highlighted"
+              "added",
+              "look",
+              "gap"
             ],
             "title": "Kind",
             "type": "string"
@@ -2887,6 +2970,7 @@
           "kind": {
             "enum": [
               "resume",
+              "cover_letter",
               "notes",
               "posting",
               "batch_summary"
@@ -3453,6 +3537,7 @@
             "enum": [
               "posting",
               "resume",
+              "cover_letter",
               "notes",
               "folder"
             ],
@@ -3464,6 +3549,23 @@
           "what"
         ],
         "title": "ToOpen",
+        "type": "object"
+      },
+      "ToPrint": {
+        "properties": {
+          "what": {
+            "enum": [
+              "resume",
+              "cover_letter"
+            ],
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what"
+        ],
+        "title": "ToPrint",
         "type": "object"
       },
       "Verification": {
@@ -4802,8 +4904,58 @@
     },
     "/api/jobs/{job_id}/pdf": {
       "post": {
-        "description": "Makes the PDF if there is none of this version of the resume, and opens it.",
+        "description": "Makes the PDF if there is none of this version of the file, and opens it.",
         "operationId": "open_job_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToPrint"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        },
+        "summary": "Open Job Pdf"
+      }
+    },
+    "/api/jobs/{job_id}/put-back": {
+      "post": {
+        "description": "A new version of the resume with every line of Dad's own one.",
+        "operationId": "put_everything_back",
         "parameters": [
           {
             "in": "path",
@@ -4837,7 +4989,7 @@
             "description": "Default Response"
           }
         },
-        "summary": "Open Job Pdf"
+        "summary": "Put Everything Back"
       }
     },
     "/api/look-around": {

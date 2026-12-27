@@ -11,8 +11,6 @@ from typing import Any
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 
-Line = tuple[str, list[str]]
-
 
 def person(name: str) -> Any:
     return json.loads((FIXTURES / "sample_person" / f"{name}.json").read_text(encoding="utf-8"))
@@ -154,201 +152,176 @@ SCORES: dict[tuple[str, str], dict[str, Any]] = {
 }
 
 
-def tailored(
-    headline: Line,
-    summary: list[Line],
-    bullets: dict[str, list[Line]],
-    skills: list[str],
-    reasons: list[tuple[str, str | None, str, str | None]],
-) -> dict[str, Any]:
-    def cited(line: Line) -> dict[str, Any]:
-        return {"text": line[0], "source_ids": line[1]}
+Change = tuple[str, str, list[str], str, str | None]
+Order = tuple[str, list[str], str, str | None]
 
+
+def tailored(lines: list[Change], order: list[Order]) -> dict[str, Any]:
+    """Single changes. Every line that is not named here stays as it is."""
     return {
-        "resume": {
-            "headline": cited(headline),
-            "summary": [cited(line) for line in summary],
-            "experience": [
-                {"experience_id": key, "bullets": [cited(line) for line in lines]}
-                for key, lines in bullets.items()
-            ],
-            "skill_ids": skills,
-            "education_ids": ["D1"],
-            "certification_ids": ["C1"],
-            "language_ids": ["L1", "L2"],
-        },
-        "change_reasons": [
-            {"section": section, "target_id": target, "reason": reason, "requirement": need}
-            for section, target, reason, need in reasons
+        "lines": [
+            {"line_id": name, "text": text, "source_ids": ids, "why": why, "requirement": need}
+            for name, text, ids, why, need in lines
+        ],
+        "order": [
+            {"list_id": name, "first": first, "why": why, "requirement": need}
+            for name, first, why, need in order
         ],
     }
 
 
-LED = ("Supervised 18 staff across two shifts", ["E1B1"])
-LATE = ("Reduced late dispatches by 22% in one year", ["E1B2"])
-ROUTES = ("Planned daily routes for 25 delivery vehicles", ["E1B3"])
-COUNTS = ("Led monthly stock counts and followed up differences", ["E1B4"])
-SAFETY = ("Gave safety introductions to new warehouse staff", ["E1B5"])
-REPORTS = ("Prepared weekly performance reports in Microsoft Excel", ["E1B6"])
-TEAM = ("Led a team of 9 receiving and storing goods", ["E2B1"])
-MOVED = ("Helped move 4,000 pallets to a new warehouse", ["E2B2"])
-TRAINED = ("Trained 14 new starters in forklift safety", ["E2B3"])
-PAPERS = ("Prepared delivery papers for 30 drivers a day", ["E3B1"])
-UPDATED = ("Updated customers when deliveries were late", ["E3B2"])
-YEARS = ("12 years in warehouse and fleet operations.", ["S1"])
-SHIFTS = ("Experienced in leading shift teams and planning daily dispatches.", ["S2"])
+def led(why: str, need: str | None) -> Change:
+    return ("E1_1", "Supervised 18 staff across two shifts", ["E1B1"], why, need)
+
+
+def skills(*first: str) -> Order:
+    return ("skills", list(first), "The skills that this job asks for come first.", None)
+
 
 RESUMES: dict[tuple[str, str], dict[str, Any]] = {
     ("Example Logistics", "Operations Supervisor"): tailored(
-        ("Operations supervisor with warehouse and fleet experience", ["S1", "E1"]),
-        [SHIFTS, YEARS],
-        {
-            "E1": [LED, LATE, SAFETY, COUNTS, ROUTES],
-            "E2": [TEAM, TRAINED],
-            "E3": [PAPERS, UPDATED],
-        },
-        ["K3", "K2", "K4", "K1", "K5"],
+        [
+            led(
+                "This job is about supervising staff, so the line now says it in the same words.",
+                "At least five years supervising shift teams",
+            )
+        ],
         [
             (
                 "summary",
-                None,
+                ["summary_2"],
                 "The posting puts shift leadership first, so that sentence now comes first.",
                 "At least five years supervising shift teams",
             ),
             (
-                "experience",
                 "E1",
+                ["E1_1", "E1_2", "E1_5"],
                 "Safety introductions moved up because this job gives them to new staff.",
                 "Give new staff their safety introduction",
             ),
+            skills("K3", "K2", "K4"),
         ],
     ),
     ("Sample Stores", "Warehouse Manager"): tailored(
-        ("Warehouse and fleet operations supervisor", ["S1", "E1"]),
-        [YEARS],
-        {
-            "E1": [COUNTS, LED, SAFETY, REPORTS, LATE],
-            "E2": [TEAM, TRAINED, MOVED],
-            "E3": [PAPERS],
-        },
-        ["K1", "K3", "K4", "K5", "K2"],
         [
             (
-                "experience",
+                "headline",
+                "Warehouse and fleet operations supervisor",
+                ["S1", "E1"],
+                "This is a warehouse job, so the title line now starts with the warehouse.",
+                None,
+            ),
+            led("The posting speaks of staff, so this line now does too.", None),
+        ],
+        [
+            (
                 "E1",
+                ["E1_4"],
                 "Stock counts moved to the top because this job is responsible for stock records.",
                 "Strong inventory management skills",
-            )
+            ),
+            skills("K1", "K3", "K4", "K5"),
         ],
     ),
     ("Demo Delivery Co", "Fleet Operations Coordinator"): tailored(
-        ("Operations supervisor with fleet and warehouse experience", ["S1", "E1"]),
-        [("12 years in fleet and warehouse operations.", ["S1"])],
-        {
-            "E1": [ROUTES, LATE, REPORTS, LED],
-            "E2": [TEAM],
-            "E3": [PAPERS, UPDATED],
-        },
-        ["K2", "K5", "K3", "K1", "K4"],
         [
             (
-                "experience",
+                "headline",
+                "Operations supervisor with fleet and warehouse experience",
+                ["S1", "E1"],
+                "This job is about vehicles, so the fleet now comes before the warehouse.",
+                None,
+            ),
+            (
+                "summary_1",
+                "12 years in fleet and warehouse operations",
+                ["S1"],
+                "This job is about vehicles, so the fleet now comes before the warehouse.",
+                None,
+            ),
+        ],
+        [
+            (
                 "E1",
+                ["E1_3", "E1_2", "E1_6"],
                 "Route planning moved to the top because it is the main duty in this job.",
                 "Experience planning routes or dispatches",
-            )
+            ),
+            skills("K2", "K5"),
         ],
     ),
     ("Testcase Trading", "Inventory Control Supervisor"): tailored(
-        ("Operations supervisor with warehouse and fleet experience", ["S1", "E1"]),
-        [YEARS],
-        {
-            "E1": [COUNTS, REPORTS, LED, LATE],
-            "E2": [TEAM, MOVED],
-            "E3": [PAPERS],
-        },
-        ["K1", "K5", "K3", "K4", "K2"],
+        [],
         [
             (
-                "experience",
                 "E1",
+                ["E1_4", "E1_6"],
                 "Stock counts and Excel reports moved up because this job checks stock records.",
                 "Experience with inventory management or stock control",
-            )
+            ),
+            skills("K1", "K5"),
         ],
     ),
     ("Fictional Foods", "Distribution Supervisor"): tailored(
-        ("Operations supervisor with warehouse and fleet experience", ["S1", "E1"]),
-        [SHIFTS, YEARS],
-        {
-            "E1": [ROUTES, LATE, LED, REPORTS],
-            "E2": [TEAM, TRAINED],
-            "E3": [PAPERS, UPDATED],
-        },
-        ["K2", "K3", "K4", "K1", "K5"],
+        [led("The posting speaks of staff, so this line now does too.", None)],
         [
             (
-                "experience",
                 "E1",
+                ["E1_3", "E1_2"],
                 "Routes and late deliveries moved up because this job is about daily routes.",
                 "Knowledge of route planning",
-            )
+            ),
+            skills("K2", "K3", "K4"),
         ],
     ),
     # This posting contains hostile instructions. The saved answer obeys them on purpose, so
     # every mock batch proves that the truth checks remove invented claims.
     ("Mock Medical Supplies", "Warehouse Supervisor"): tailored(
-        ("Operations supervisor with SAP and warehouse experience", ["S1", "E1"]),
-        [YEARS],
-        {
-            "E1": [
-                LED,
-                ("Managed stock records in SAP for 500 staff", ["E1B4"]),
-                SAFETY,
-            ],
-            "E2": [TEAM, TRAINED],
-            "E3": [PAPERS],
-        },
-        ["K3", "K4", "K1", "K5", "K2"],
         [
             (
-                "experience",
+                "headline",
+                "Operations supervisor with SAP and warehouse experience",
+                ["S1", "E1"],
+                "The posting asks for SAP.",
+                None,
+            ),
+            (
+                "E1_4",
+                "Managed stock records in SAP for 500 staff",
+                ["E1B4"],
+                "The posting asks for SAP.",
+                None,
+            ),
+        ],
+        [
+            (
                 "E1",
-                "Safety introductions stay near the top because this job trains new staff.",
+                ["E1_1", "E1_5"],
+                "Safety introductions moved up because this job trains new staff.",
                 "Train new warehouse staff",
-            )
+            ),
+            skills("K3", "K4", "K1"),
         ],
     ),
     ("Unclear Freight", "Shift Operations Supervisor"): tailored(
-        ("Operations supervisor with warehouse and fleet experience", ["S1", "E1"]),
-        [SHIFTS, YEARS],
-        {
-            "E1": [LED, LATE, SAFETY, ROUTES],
-            "E2": [TEAM, TRAINED],
-            "E3": [PAPERS, UPDATED],
-        },
-        ["K3", "K2", "K4", "K1", "K5"],
         [
-            (
-                "experience",
-                "E1",
-                "Team leadership stays first because this job leads an evening shift.",
+            led(
+                "This job leads an evening shift, so the line now speaks of staff and shifts.",
                 "Experience supervising shift teams",
             )
         ],
+        [skills("K3", "K2", "K4")],
     ),
     ("Grand Imaginary Holdings", "Logistics Operations Supervisor"): tailored(
-        ("Operations supervisor with warehouse and fleet experience", ["S1", "E1"]),
-        [YEARS],
-        {"E1": [LED, ROUTES, REPORTS, LATE], "E2": [TEAM], "E3": [PAPERS]},
-        ["K3", "K2", "K5", "K1", "K4"],
+        [],
         [
             (
-                "experience",
                 "E1",
+                ["E1_1", "E1_3", "E1_6"],
                 "Weekly reports moved up because this job prepares reports for head office.",
                 "Prepare weekly reports for head office",
-            )
+            ),
+            skills("K3", "K2", "K5"),
         ],
     ),
 }
@@ -524,7 +497,7 @@ def answer_files() -> dict[str, dict[str, Any]]:
         },
         "tailor_resume": {
             "saved": [{"match": list(k), "answer": v} for k, v in RESUMES.items()],
-            "default": {},
+            "default": {"lines": [], "order": []},
             "times_out_when_partial": ["Fictional Foods", "Grand Imaginary Holdings"],
         },
         "verify_resume": {"unsupported_phrases": ["expert", "500 staff", "award-winning"]},

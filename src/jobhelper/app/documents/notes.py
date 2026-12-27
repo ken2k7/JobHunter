@@ -19,8 +19,6 @@ MATCHES: dict[FitLabel, str] = {
     "stretch": "Stretch",
 }
 CHECK_OPEN = "Check that this job is still open before you apply."
-LINES_ON_A_PAGE = 46
-LETTERS_ON_A_LINE = 92
 
 
 @dataclass(frozen=True)
@@ -116,17 +114,17 @@ def things_to_check(fit: Fit, verification: Verification) -> list[str]:
     return [*unsure, *known, *(f"May be missing: {text}" for text in fit.gaps)]
 
 
-def _lines(texts: Iterable[str]) -> int:
-    return sum(1 + len(text) // LETTERS_ON_A_LINE for text in texts)
-
-
 def _change_lines(changes: Sequence[ResumeChange]) -> list[str]:
     lines = []
     for change in changes:
         # Without its own text, "Moved this up" would not say what was moved.
-        text = "" if change.kind == "highlighted" else " ".join([*change.after] or change.before)
-        what = f"{change.what}: {text}" if text else f"{change.what}."
-        lines.append(f"{sentence(what)} {change.why}" if change.why else sentence(what))
+        text = " ".join(change.after or change.before)
+        parts = [sentence(f"{change.what}: {text}" if text else change.what)]
+        if change.before and change.after:
+            parts.append(sentence(f"Before: {' '.join(change.before)}"))
+        if change.why:
+            parts.append(f"Why: {change.why}")
+        lines.append(" ".join(parts))
     return lines
 
 
@@ -136,19 +134,6 @@ def make_notes(facts: NoteFacts, now: datetime) -> bytes:
     reasons = [clean(text) for text in facts.fit.reasons]
     checks = things_to_check(facts.fit, facts.verification)
     changes = _change_lines(facts.changes)
-    sources = list(facts.notes.sources)
-    # One page where possible. Only the changes and the sources get shorter, because the app
-    # shows them too. Six headings with their space take about 13 lines.
-    room = LINES_ON_A_PAGE - 13 - _lines([place, *about, *reasons, *checks]) - 2
-    while len(sources) > 1 and _lines(changes) + len(sources) > room:
-        sources.pop()
-    kept = len(changes)
-    while kept > 2 and _lines(changes[:kept]) + len(sources) > room:
-        kept -= 1
-    if kept < len(changes):
-        left = len(changes) - kept
-        also = "1 more change" if left == 1 else f"{left} more changes"
-        changes = [*changes[:kept], f"You can see {also} in Job Helper."]
 
     page = _Page(facts.title)
     page.line(place)
@@ -161,14 +146,15 @@ def make_notes(facts: NoteFacts, now: datetime) -> bytes:
     page.points(reasons)
     page.heading("Check before applying")
     page.points(checks or ["Nothing special was found. Read the posting once more."])
-    page.heading("What changed in your resume")
-    page.points(changes or ["Nothing. This is your own resume."])
     page.heading("Links")
     page.link("Job posting", facts.posting_url)
     if facts.apply_url and facts.apply_url != facts.posting_url:
         page.link("Application page", facts.apply_url)
-    for source in sources:
+    for source in facts.notes.sources:
         page.link(source.title, source.url)
+    # The list is complete, so it can be long. That is why it comes last.
+    page.heading("What changed in your resume")
+    page.points(changes or ["Nothing. This is your own resume."])
     return page.finished(now)
 
 

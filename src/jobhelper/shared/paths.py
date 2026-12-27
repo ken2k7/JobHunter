@@ -70,6 +70,11 @@ def resume_file_stem(person: str, company: str) -> str:
     return f"Resume - {safe_name(person, 40, 'Resume')} - {company}"
 
 
+def letter_file_stem(person: str, company: str) -> str:
+    company = safe_name(company, COMPANY_LIMIT, "Unknown company")
+    return f"Cover letter - {safe_name(person, 40, 'Letter')} - {company}"
+
+
 def fit_name(folder: Path, stem: str, suffix: str = "", reserve: int = 0) -> str:
     """Shorten ``stem`` until the full path fits.
 

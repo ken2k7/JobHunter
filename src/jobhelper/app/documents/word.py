@@ -1,4 +1,4 @@
-"""Microsoft Word, if this laptop has it: counts pages and makes PDFs (SPEC.md Section 14.3).
+"""Microsoft Word, if this laptop has it: makes PDFs (SPEC.md Section 14.3).
 
 Each task starts a Word of its own without a window and closes it again, so documents that Dad
 has open are never touched. Word can wait for an answer that nobody sees, so every task has a
@@ -22,7 +22,6 @@ SECONDS = 60.0
 _NO_ALERTS = 0  # wdAlertsNone
 _NO_MACROS = 3  # msoAutomationSecurityForceDisable
 _KEEP_FILE = 0  # wdDoNotSaveChanges
-_PAGES = 2  # wdStatisticPages
 _PDF = 17  # wdExportFormatPDF
 
 
@@ -32,8 +31,6 @@ class WordError(RuntimeError):
 
 class WordProgram(Protocol):
     def is_installed(self) -> bool: ...
-
-    def count_pages(self, document: Path) -> int: ...
 
     def save_pdf(self, document: Path, target: Path) -> None: ...
 
@@ -46,9 +43,6 @@ class MicrosoftWord:
 
     def is_installed(self) -> bool:
         return not self._gave_up and _is_registered()
-
-    def count_pages(self, document: Path) -> int:
-        return int(self._with(document, lambda opened: opened.ComputeStatistics(_PAGES)))
 
     def save_pdf(self, document: Path, target: Path) -> None:
         def export(opened: Any) -> None:

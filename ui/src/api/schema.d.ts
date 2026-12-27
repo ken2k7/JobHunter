@@ -453,9 +453,29 @@ export interface paths {
         put?: never;
         /**
          * Open Job Pdf
-         * @description Makes the PDF if there is none of this version of the resume, and opens it.
+         * @description Makes the PDF if there is none of this version of the file, and opens it.
          */
         post: operations["open_job_pdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/put-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put Everything Back
+         * @description A new version of the resume with every line of Dad's own one.
+         */
+        post: operations["put_everything_back"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1427,12 +1447,18 @@ export interface components {
         JobDetails: {
             /** Applied On */
             applied_on: string | null;
+            /** Are Changes Known */
+            are_changes_known: boolean;
             /** Batch Id */
             batch_id: number;
             /** Closes On */
             closes_on: string | null;
             /** Company */
             company: string;
+            /** Cover Letter */
+            cover_letter: string | null;
+            /** Cover Letter Path */
+            cover_letter_path: string | null;
             /** Events */
             events: components["schemas"]["JobEvent"][];
             /**
@@ -1450,6 +1476,8 @@ export interface components {
             follow_up_on: string | null;
             /** Found At */
             found_at: string;
+            /** Has Left Out Lines */
+            has_left_out_lines: boolean;
             /** Id */
             id: number;
             /** Is Verified */
@@ -1581,6 +1609,8 @@ export interface components {
             is_own: boolean;
             /** Not Found */
             not_found: string[];
+            /** Not In Profile */
+            not_in_profile: string[];
             /** Problems */
             problems: components["schemas"]["LayoutProblem"][];
         };
@@ -1679,6 +1709,18 @@ export interface components {
             job_id: number;
             /** On */
             on: boolean;
+        };
+        /**
+         * OtherSection
+         * @description A part of the resume that has no place of its own, such as projects or awards.
+         */
+        OtherSection: {
+            /** Id */
+            id: string;
+            /** Items */
+            items: components["schemas"]["Fact"][];
+            /** Title */
+            title: string;
         };
         /** Preferences */
         Preferences: {
@@ -1780,6 +1822,11 @@ export interface components {
             /** Languages */
             languages: components["schemas"]["Language"][];
             /**
+             * Other Sections
+             * @default []
+             */
+            other_sections?: components["schemas"]["OtherSection"][];
+            /**
              * Schema Version
              * @constant
              */
@@ -1876,7 +1923,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "moved_up" | "reworded" | "shortened" | "left_out" | "highlighted";
+            kind: "moved" | "reordered" | "reworded" | "shortened" | "left_out" | "added" | "look" | "gap";
             /** Requirement */
             requirement?: string | null;
             /** What */
@@ -1901,7 +1948,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "resume" | "notes" | "posting" | "batch_summary";
+            kind: "resume" | "cover_letter" | "notes" | "posting" | "batch_summary";
             /** Name */
             name: string;
         };
@@ -2153,7 +2200,15 @@ export interface components {
              * What
              * @enum {string}
              */
-            what: "posting" | "resume" | "notes" | "folder";
+            what: "posting" | "resume" | "cover_letter" | "notes" | "folder";
+        };
+        /** ToPrint */
+        ToPrint: {
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "resume" | "cover_letter";
         };
         /** Verification */
         Verification: {
@@ -3189,6 +3244,41 @@ export interface operations {
         };
     };
     open_job_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToPrint"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedJob"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    put_everything_back: {
         parameters: {
             query?: never;
             header?: never;

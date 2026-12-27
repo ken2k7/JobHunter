@@ -18,15 +18,11 @@ class PretendDocument:
     def __init__(self, calls: list[Any], problem: Exception | None, wait: threading.Event | None):
         self._calls, self._problem, self._wait = calls, problem, wait
 
-    def ComputeStatistics(self, kind: int) -> int:
+    def ExportAsFixedFormat(self, target: str, kind: int, *options: Any) -> None:
         if self._wait is not None:
             self._wait.wait(10)
         if self._problem is not None:
             raise self._problem
-        self._calls.append(("count", kind))
-        return 2
-
-    def ExportAsFixedFormat(self, target: str, kind: int, *options: Any) -> None:
         self._calls.append(("export", target, kind, options[0]))
 
     def Close(self, save: int) -> None:
@@ -83,31 +79,25 @@ def installed(monkeypatch: pytest.MonkeyPatch) -> Installed:
     return Installed(monkeypatch)
 
 
-def test_pages_are_counted_without_a_window_questions_or_macros(installed: Installed) -> None:
+def test_a_pdf_is_made_without_a_window_questions_or_macros(installed: Installed) -> None:
     file = Path("draft.docx")
-    assert MicrosoftWord().count_pages(file) == 2
+    MicrosoftWord().save_pdf(file, Path("a.pdf"))
     assert installed.calls == [
         "start",
         # Read only, and not in the list of recent files.
         ("open", str(file), (False, True, False), (False, 0, 3)),
-        ("count", 2),
+        ("export", "a.pdf", 17, False),  # Not opened.
         ("close", 0),
         ("quit", 0),
         "stop",
     ]
 
 
-def test_a_pdf_is_saved_and_not_opened(installed: Installed) -> None:
-    MicrosoftWord().save_pdf(Path("a.docx"), Path("a.pdf"))
-    assert ("export", "a.pdf", 17, False) in installed.calls
-    assert installed.calls[-3:] == [("close", 0), ("quit", 0), "stop"]
-
-
 def test_word_is_closed_after_a_problem(installed: Installed) -> None:
     installed.problem = RuntimeError("Sam Rivera")
     program = MicrosoftWord()
     with pytest.raises(WordError, match=r"^RuntimeError$"):  # Without the message.
-        program.count_pages(Path("a.docx"))
+        program.save_pdf(Path("a.docx"), Path("a.pdf"))
     assert installed.calls[-3:] == [("close", 0), ("quit", 0), "stop"]
     assert program.is_installed()
 
@@ -117,17 +107,17 @@ def test_a_word_that_hangs_is_given_up(installed: Installed) -> None:
     program = MicrosoftWord(seconds=0.05)
     try:
         with pytest.raises(WordError, match="no_answer"):
-            program.count_pages(Path("a.docx"))
+            program.save_pdf(Path("a.docx"), Path("a.pdf"))
         assert not program.is_installed()
         with pytest.raises(WordError, match="not_installed"):
-            program.count_pages(Path("a.docx"))
+            program.save_pdf(Path("a.docx"), Path("a.pdf"))
     finally:
         installed.wait.set()
 
 
 def test_a_document_that_dad_opened_in_this_word_stays_open(installed: Installed) -> None:
     installed.others = 1
-    assert MicrosoftWord().count_pages(Path("a.docx")) == 2
+    MicrosoftWord().save_pdf(Path("a.docx"), Path("a.pdf"))
     assert ("quit", 0) not in installed.calls
     assert installed.program is not None
     assert installed.program.Visible

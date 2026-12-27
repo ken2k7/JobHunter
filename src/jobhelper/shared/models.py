@@ -137,6 +137,14 @@ class Language(Contract):
     level: OptionalText
 
 
+class OtherSection(Contract):
+    """A part of the resume that has no place of its own, such as projects or awards."""
+
+    id: Text
+    title: Text
+    items: list[Fact]
+
+
 class Profile(Contract):
     schema_version: Literal[1]
     headline: Text
@@ -146,6 +154,7 @@ class Profile(Contract):
     skills: list[Skill]
     certifications: list[Certification]
     languages: list[Language]
+    other_sections: list[OtherSection] = []
 
     def iter_ids(self) -> Iterator[str]:
         for fact in self.summary_facts:
@@ -158,6 +167,9 @@ class Profile(Contract):
         yield from (item.id for item in self.skills)
         yield from (item.id for item in self.certifications)
         yield from (item.id for item in self.languages)
+        for section in self.other_sections:
+            yield section.id
+            yield from (item.id for item in section.items)
 
     @model_validator(mode="after")
     def _ids_are_unique(self) -> Self:
@@ -406,6 +418,11 @@ class TailoredExperience(Contract):
     bullets: list[CitedText]
 
 
+class TailoredSection(Contract):
+    section_id: Text
+    lines: list[CitedText]
+
+
 class TailoredResume(Contract):
     headline: CitedText
     summary: list[CitedText]
@@ -414,6 +431,17 @@ class TailoredResume(Contract):
     education_ids: list[Text]
     certification_ids: list[Text]
     language_ids: list[Text]
+    other_sections: list[TailoredSection] = []
+
+
+class CoverLetter(Contract):
+    """Only the words between the greeting and "Yours sincerely".
+
+    A sentence cites facts of the profile, or ``JOB`` for what it says about the job itself.
+    """
+
+    greeting: Text
+    paragraphs: Annotated[list[list[CitedText]], Field(min_length=1)]
 
 
 class ChangeReason(Contract):
@@ -425,6 +453,7 @@ class ChangeReason(Contract):
         "education",
         "certifications",
         "languages",
+        "other",
     ]
     target_id: str | None
     reason: Text
@@ -449,6 +478,7 @@ class FinalJob(Contract):
     notes: JobNotes
     resume: TailoredResume
     change_reasons: list[ChangeReason]
+    cover_letter: CoverLetter | None = None
     posting_file: Annotated[str, StringConstraints(pattern=r"^postings/job_\d{2,3}\.txt$")]
 
     @model_validator(mode="after")

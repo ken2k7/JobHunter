@@ -163,5 +163,5 @@ def run_checks(folders: AppFolders) -> list[Check]:
 def _check_word(state: AppState) -> Check:
     if state.word.is_installed():
         return Check("Microsoft Word", "ok", "Installed.")
-    text = "Not found. Job Helper works without it, but cannot count pages or make PDF files."
+    text = "Not found. Job Helper works without it, but cannot make PDF files."
     return Check("Microsoft Word", "note", text)

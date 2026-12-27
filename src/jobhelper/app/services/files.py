@@ -12,18 +12,17 @@ import shutil
 import sqlite3
 import subprocess
 import threading
-from bisect import bisect_left
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from typing import Literal
 
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel
 
 from jobhelper.app.db.store import Database
-from jobhelper.app.documents.changes import ResumeChange, resume_changes
+from jobhelper.app.documents.changes import ResumeChange, letter_changes
 from jobhelper.app.documents.notes import (
     NoteFacts,
     SummaryFacts,
@@ -31,83 +30,62 @@ from jobhelper.app.documents.notes import (
     make_batch_summary,
     make_notes,
 )
-from jobhelper.app.documents.own_layout import LayoutError, OwnLayout
-from jobhelper.app.documents.resume import MOST_PAGES, make_resume, shorter
 from jobhelper.app.documents.word import WordError, WordProgram
 from jobhelper.app.errors import ApiError
 from jobhelper.app.events import EventHub
 from jobhelper.app.services.contact import Contacts
-from jobhelper.app.services.importing import StoredSummary
-from jobhelper.app.services.layout import Layouts
-from jobhelper.shared.logging import log_event
-from jobhelper.shared.models import (
-    ChangeReason,
-    ContactDetails,
-    Fit,
-    JobNotes,
-    Profile,
-    TailoredResume,
-    Verification,
-    utc_now,
-    utc_text,
+from jobhelper.app.services.documents import Documents, MadeResume
+from jobhelper.app.services.records import (
+    BatchRecord,
+    JobRecord,
+    add_warning,
+    read_batch,
+    read_job,
 )
+from jobhelper.app.services.versions import (
+    DocumentKind,
+    MadeBy,
+    ResumeState,
+    newest_version,
+    one_version,
+    save_letter,
+    save_resume,
+)
+from jobhelper.shared.letters import letter_text
+from jobhelper.shared.logging import log_event
+from jobhelper.shared.models import CoverLetter, Fit, Verification, utc_now, utc_text
 from jobhelper.shared.paths import (
     PATH_LIMIT,
     AppFolders,
-    batch_folder_name,
     is_inside,
     job_folder_name,
+    letter_file_stem,
     next_version_path,
     path_length,
     resume_file_stem,
     unique_path,
     write_atomic,
 )
-from jobhelper.shared.truth import recheck_resume
 
-FileKind = Literal["resume", "notes", "posting", "batch_summary"]
+FileKind = Literal["resume", "cover_letter", "notes", "posting", "batch_summary"]
+OpenKind = Literal["resume", "cover_letter", "notes", "folder"]
 TRY_AGAIN_AFTER = timedelta(minutes=1)
 # Letters kept free in a folder's path, so that the names inside it stay readable. In a very
 # deep folder both sides share what is left.
 ROOM_IN_BATCH = 100
 ROOM_IN_JOB = 75
-_REASONS = TypeAdapter(list[ChangeReason])
 
 
 @dataclass(frozen=True)
-class _Batch:
-    id: int
-    name: str
-    folder_path: str | None
-    asked_at: datetime
-    instructions: str
-    summary: StoredSummary
+class NewVersion:
+    """What a change of a resume or a letter did."""
 
-
-@dataclass(frozen=True)
-class _Job:
-    id: int
-    batch: _Batch
-    position: int
-    company: str
-    title: str
-    location: str | None
-    posting_url: str
-    apply_url: str | None
-    description_text: str
-    folder_path: str | None
-    verification: Verification
-    fit: Fit
-    notes: JobNotes
-    resume: TailoredResume
-    reasons: list[ChangeReason]
-    profile: Profile  # The one that was approved when the search started.
-    profile_file: str | None  # Dad's file that this profile was read from.
-
-    @property
-    def asked_on(self) -> date:
-        """The worker counted from a later day. So a check here can't ask for fewer points."""
-        return self.batch.asked_at.date()
+    kind: DocumentKind
+    number: int
+    changes: list[ResumeChange]  # Compared with the version before.
+    file_name: str
+    was_edited: bool  # Dad had changed the file before in Word himself. It is still there.
+    put_back: bool  # Lines that an older version of Job Helper had left out are there again.
 
 
 class SavedFile(BaseModel):
@@ -160,18 +138,12 @@ def newest_file(
     return row
 
 
-def changes_of(connection: sqlite3.Connection, job_id: int) -> list[ResumeChange]:
-    """The same list for the screen and for Notes.docx."""
-    job = _read_job(connection, job_id)
-    return resume_changes(job.resume, job.profile, job.asked_on, job.reasons)
-
-
 class Files:
     def __init__(
         self,
         db: Database,
         contacts: Contacts,
-        layouts: Layouts,
+        documents: Documents,
         events: EventHub,
         folders: AppFolders,
         word: WordProgram,
@@ -182,7 +154,7 @@ class Files:
     ) -> None:
         self._db = db
         self._contacts = contacts
-        self._layouts = layouts
+        self._documents = documents
         self._events = events
         self._folders = folders
         self._word = word
@@ -224,6 +196,7 @@ class Files:
                 self._try(row["id"])
                 self._events.publish("jobs")
             summaries = self._make_summaries()
+            self._remember_older()
         if waiting or summaries:
             self._events.publish("batches")  # A correction adds a message to the search.
 
@@ -244,22 +217,92 @@ class Files:
 
     def _make(self, job_id: int) -> None:
         with self._db.reading() as connection:
-            job = _read_job(connection, job_id)
+            job = read_job(connection, job_id)
         contact = self._contacts.require()
-        resume = self._checked(job, contact)
         folder = self._job_folder(job)
         if self._is_missing(job, "resume"):
-            data = self._resume(job, resume, contact)
+            made = self._documents.resume(job, job.state)
+            if job.resume_version is None:
+                with self._db.writing() as connection:
+                    save_resume(connection, job.id, made.state, made.changes, "search", self._now())
+                    for text in made.warnings:
+                        add_warning(connection, job.batch.id, text)
             stem = resume_file_stem(contact.full_name, job.company)
-            self._write(job, folder, "resume", stem, ".docx", data)
+            self._write(job, folder, "resume", stem, ".docx", made.data)
+        self._make_letter(job, folder, contact.full_name)
         if self._is_missing(job, "notes"):
             self._write(job, folder, "notes", "Notes", ".docx", self._notes(job_id))
         if self._is_missing(job, "posting"):
             self._write(job, folder, "posting", "Posting", ".txt", _posting(job))
 
+    def _make_letter(self, job: JobRecord, folder: Path, name: str) -> None:
+        """The letter that came with the search. It is checked again, like the resume."""
+        letter = job.letter
+        if letter is not None and job.letter_version is None:
+            letter = self._documents.rules(job, job.work_authorization).rechecked(letter)
+            with self._db.writing() as connection:
+                if letter is None:
+                    connection.execute("UPDATE jobs SET letter_json = NULL WHERE id = ?", (job.id,))
+                    add_warning(
+                        connection,
+                        job.batch.id,
+                        f"There is no cover letter for {job.company} yet. "
+                        "Open the job and ask for one.",
+                    )
+                else:
+                    save_letter(connection, job.id, letter, [], "search", self._now())
+        if letter is not None and self._is_missing(job, "cover_letter"):
+            stem = letter_file_stem(name, job.company)
+            data = self._documents.letter(job, letter)
+            self._write(job, folder, "cover_letter", stem, ".docx", data)
+
+    def _remember_older(self) -> None:
+        """Jobs from before there were versions get their list of changes. No file is touched."""
+        if self._contacts.read() is None:
+            return
+        with self._db.reading() as connection:
+            rows = connection.execute(
+                "SELECT id FROM jobs WHERE files_state = 'ready' AND id NOT IN "
+                "(SELECT job_id FROM document_versions WHERE kind = 'resume') ORDER BY id DESC"
+            ).fetchall()
+        for row in rows:
+            changes: list[ResumeChange] = []
+            try:
+                with self._db.reading() as connection:
+                    job = read_job(connection, row["id"])
+                changes = self._documents.older_changes(job, self._current(job.id, "resume"))
+            except Exception as error:  # The resume itself is fine. Only this list is missing.
+                log_event("older_changes_failed", job_id=row["id"], error=error)
+                try:
+                    with self._db.reading() as connection:
+                        job = read_job(connection, row["id"])
+                except ValueError:
+                    continue
+            with self._db.writing() as connection:
+                number = save_resume(connection, job.id, job.state, changes, "older", self._now())
+                connection.execute(
+                    "UPDATE files SET document_version = ? WHERE job_id = ? AND kind = 'resume'",
+                    (number, job.id),
+                )
+        if rows:
+            log_event("older_resumes_read", number=len(rows))
+            self._events.publish("jobs")
+
+    def _current(self, job_id: int, kind: DocumentKind) -> bytes | None:
+        """The newest file as it is on the disk now."""
+        with self._db.reading() as connection:
+            row = newest_file(connection, kind, job_id=job_id)
+        try:
+            return full_path(self.root, row["path"]).read_bytes() if row else None
+        except OSError:  # Moved, or just open in Word.
+            return None
+
+    def _now(self) -> str:
+        return utc_text(self._clock())
+
     def _notes(self, job_id: int) -> bytes:
         with self._db.reading() as connection:
-            job = _read_job(connection, job_id)  # The resume can be shorter now.
+            job = read_job(connection, job_id)
         facts = NoteFacts(
             company=job.company,
             title=job.title,
@@ -269,7 +312,7 @@ class Files:
             verification=job.verification,
             fit=job.fit,
             notes=job.notes,
-            changes=resume_changes(job.resume, job.profile, job.asked_on, job.reasons),
+            changes=job.resume_version.changes if job.resume_version else [],
         )
         return make_notes(facts, self._clock())
 
@@ -296,125 +339,196 @@ class Files:
 
     def _summary(self, batch_id: int) -> bytes:
         with self._db.reading() as connection:
-            facts = _summary_facts(connection, _read_batch(connection, batch_id))
+            facts = _summary_facts(connection, read_batch(connection, batch_id))
         return make_batch_summary(facts, self._clock())
 
     def _make_summary(self, batch_id: int) -> None:
         with self._db.reading() as connection:
-            batch = _read_batch(connection, batch_id)
+            batch = read_batch(connection, batch_id)
         data = self._summary(batch_id)
         self._write(
             batch, self._batch_folder(batch), "batch_summary", "Batch summary", ".docx", data
         )
 
-    def _checked(self, job: _Job, contact: ContactDetails) -> TailoredResume:
-        """The truth checks run here again before anything is written (Section 14.2)."""
-        resume, problems = recheck_resume(job.resume, job.profile, contact, job.asked_on)
-        if resume != job.resume:
-            checks = "+".join(sorted({problem.check for problem in problems}))
-            log_event("resume_corrected_here", job_id=job.id, checks=checks)
-            with self._db.writing() as connection:
-                _save_resume(connection, job.id, resume)
-                _add_warning(
-                    connection,
-                    job.batch.id,
-                    f"This laptop checked the resume for {job.company} again and put your own "
-                    "words back where the new ones said too much.",
-                )
-        return resume
+    # --- New versions ---------------------------------------------------------------------
 
-    def _resume(self, job: _Job, resume: TailoredResume, contact: ContactDetails) -> bytes:
-        """In Dad's own layout if his Word file allows it, else in the one of Job Helper."""
-        made = self._in_own_layout(job, resume) or self._short_enough(
-            job,
-            resume,
-            lambda version: (make_resume(version, job.profile, contact, self._clock()), version),
-        )
-        data, written = made
-        if written != job.resume:
-            # The list of changes and the notes must say what is really in the file.
-            with self._db.writing() as connection:
-                _save_resume(connection, job.id, written)
-        return data
+    def ready_job(self, job_id: int) -> JobRecord:
+        """A job whose files are there, so that it can be changed."""
+        with self._db.reading() as connection:
+            job = read_job(connection, job_id)
+        if job.resume_version is None:
+            raise ApiError(
+                "files_not_ready",
+                "The files for this job have not been made yet.",
+                status=409,
+                retryable=True,
+            )
+        return job
 
-    def _in_own_layout(
-        self, job: _Job, resume: TailoredResume
-    ) -> tuple[bytes, TailoredResume] | None:
-        try:
-            layout = self._layouts.find(job.profile, job.profile_file)
-        except LayoutError as error:
-            if any(problem.kind != "not_word" for problem in error.problems):
-                self._warn(
-                    job,
-                    "New resumes have the look of Job Helper, not of your own file. "
-                    "My profile says why.",
+    def complete_state(self, job: JobRecord) -> ResumeState:
+        """The resume to start a change from. Nothing is missing that Dad did not want out."""
+        return self._documents.checked(job, job.state)[0]
+
+    def change_resume(self, job_id: int, state: ResumeState, made_by: MadeBy) -> NewVersion:
+        with self._lock:
+            job = self.ready_job(job_id)
+            before = self.complete_state(job)
+            made = self._documents.resume(job, state)
+            changes = self._documents.difference(job, before, made)
+            put_back = is_older(job) and before != job.state
+            if is_older(job):  # So that "Undo" goes back to a complete resume.
+                whole = self._documents.resume(job, before)
+                with self._db.writing() as connection:
+                    save_resume(
+                        connection, job.id, whole.state, whole.changes, "asked", self._now()
+                    )
+            return self._add_resume(job, made, made_by, changes, put_back)
+
+    def put_everything_back(self, job_id: int) -> NewVersion:
+        """Every line of Dad's own resume is there again. The better wording stays."""
+        with self._lock:
+            job = self.ready_job(job_id)
+            made = self._documents.resume(job, replace(job.state, left_out=[]))
+            back = [change for change in made.changes if change.kind == "added"]
+            return self._add_resume(job, made, "asked", back, put_back=True)
+
+    def _add_resume(
+        self,
+        job: JobRecord,
+        made: MadeResume,
+        made_by: MadeBy,
+        changes: list[ResumeChange],
+        put_back: bool = False,
+    ) -> NewVersion:
+        def save(connection: sqlite3.Connection) -> int:
+            return save_resume(connection, job.id, made.state, made.changes, made_by, self._now())
+
+        stem = resume_file_stem(self._contacts.require().full_name, job.company)
+        number, path, was_edited = self._write_next(job, "resume", stem, made.data, save)
+        self._refresh_notes(job)
+        self._events.publish("jobs")
+        return NewVersion("resume", number, changes, path.name, was_edited, put_back)
+
+    def change_letter(self, job_id: int, letter: CoverLetter, made_by: MadeBy) -> NewVersion:
+        with self._lock:
+            return self._add_letter(self.ready_job(job_id), letter, made_by)
+
+    def _add_letter(self, job: JobRecord, letter: CoverLetter, made_by: MadeBy) -> NewVersion:
+        old = letter_text(job.letter) if job.letter and job.letter_version else None
+        changes = letter_changes(old, letter_text(letter)) if old is not None else []
+
+        def save(connection: sqlite3.Connection) -> int:
+            return save_letter(connection, job.id, letter, changes, made_by, self._now())
+
+        stem = letter_file_stem(self._contacts.require().full_name, job.company)
+        data = self._documents.letter(job, letter)
+        number, path, was_edited = self._write_next(job, "cover_letter", stem, data, save)
+        self._events.publish("jobs")
+        return NewVersion("cover_letter", number, changes, path.name, was_edited, put_back=False)
+
+    def undo(self, job_id: int, kind: DocumentKind, number: int) -> NewVersion:
+        """Goes back to the version before ``number``, if nothing newer was made since."""
+        with self._lock:
+            job = self.ready_job(job_id)
+            with self._db.reading() as connection:
+                newest = newest_version(connection, job_id, kind)
+                before = one_version(connection, job_id, kind, number - 1)
+            if newest is None or newest.number != number or before is None:
+                raise ApiError(
+                    "changed",
+                    "This was changed again since then. Ask in the chat for what you want.",
+                    status=409,
                 )
-            return None
-        if layout is None:
-            return None
+            if kind == "cover_letter":
+                return self._add_letter(job, before.letter(), "undo")
+            made = self._documents.resume(job, before.resume())
+            changes = self._documents.difference(job, job.state, made)
+            return self._add_resume(job, made, "undo", changes)
+
+    def _write_next(
+        self,
+        job: JobRecord,
+        kind: DocumentKind,
+        stem: str,
+        data: bytes,
+        save: Callable[[sqlite3.Connection], int],
+    ) -> tuple[int, Path, bool]:
+        """A file beside the one before, which stays. Both are saved, or nothing is."""
+        with self._db.reading() as connection:
+            row = newest_file(connection, kind, job_id=job.id)
+        old = full_path(self.root, row["path"]) if row else None
+        is_there = old is not None and old.exists()
+        was_edited = is_there and self._is_edited(job.id, kind)
         try:
-            return self._short_enough(
-                job, resume, lambda version: layout.make(version, self._clock()), layout
+            if old is None or row is None:
+                path, name_number = unique_path(self._job_folder(job), stem, ".docx"), 1
+            elif is_there:
+                path, name_number = next_version_path(old)
+            else:
+                path, name_number = old, row["version"]
+                path.parent.mkdir(parents=True, exist_ok=True)
+            write_atomic(path, data)
+        except OSError as error:
+            log_event("file_not_written", kind=kind, job_id=job.id, error=error)
+            raise _not_saved() from error
+        try:
+            with self._db.writing() as connection:
+                number = save(connection)
+                if row is not None and not is_there:
+                    connection.execute(
+                        "UPDATE files SET sha256 = ?, document_version = ? WHERE id = ?",
+                        (_digest(data), number, row["id"]),
+                    )
+                else:
+                    connection.execute(
+                        "INSERT INTO files (batch_id, job_id, kind, path, sha256, version, "
+                        "document_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            job.batch.id,
+                            job.id,
+                            kind,
+                            self._saved_path(path),
+                            _digest(data),
+                            name_number,
+                            number,
+                            self._now(),
+                        ),
+                    )
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+        return number, path, was_edited
+
+    def _is_edited(self, job_id: int, kind: FileKind) -> bool:
+        with self._db.reading() as connection:
+            row = newest_file(connection, kind, job_id=job_id)
+        try:
+            return row is not None and (
+                _digest(full_path(self.root, row["path"]).read_bytes()) != row["sha256"]
             )
         except OSError:
-            raise  # The disk is full, for example. This is tried again later.
-        except Exception as error:  # Word files can be strange, and Dad still needs a resume.
-            log_event("own_layout_failed", job_id=job.id, error=error)
-            self._warn(
-                job,
-                f"The new words for {job.company} did not fit into your own file. "
-                "So this resume has the look of Job Helper.",
-            )
-            return None
+            return True  # Open in Word just now, so he may be changing it.
 
-    def _warn(self, job: _Job, text: str) -> None:
-        with self._db.writing() as connection:
-            _add_warning(connection, job.batch.id, text)
-
-    def _short_enough(
-        self,
-        job: _Job,
-        resume: TailoredResume,
-        write: Callable[[TailoredResume], tuple[bytes, TailoredResume]],
-        layout: OwnLayout | None = None,
-    ) -> tuple[bytes, TailoredResume]:
-        """Two pages at most, or as many as Dad's own resume has. Older points go first."""
-        whole = write(resume)
-        if not self._word.is_installed():
-            return whole
-        versions = [resume]
-        while (cut := shorter(versions[-1])) is not None:
-            versions.append(cut)
+    def _refresh_notes(self, job: JobRecord) -> None:
+        """The notes list the changes too. Notes that Dad has written in stay as they are."""
+        with self._db.reading() as connection:
+            row = newest_file(connection, "notes", job_id=job.id)
+        if row is None or self._is_edited(job.id, "notes"):
+            return
         try:
-            with TemporaryDirectory(prefix="jobhelper-", ignore_cleanup_errors=True) as folder:
-                most = MOST_PAGES
-                if layout is not None:
-                    if layout.pages is None:
-                        copy = Path(folder) / "own.docx"
-                        shutil.copyfile(layout.file, copy)
-                        layout.pages = self._word.count_pages(copy)
-                    most = max(most, layout.pages)
-
-                def fits(number: int) -> bool:
-                    draft = Path(folder) / f"{number}.docx"
-                    draft.write_bytes(write(versions[number])[0])
-                    return self._word.count_pages(draft) <= most
-
-                if fits(0):
-                    return whole
-                # Each version is shorter than the one before, so a few looks are enough.
-                first = bisect_left(range(len(versions)), True, lo=1, key=fits)
-        except WordError:
-            return whole
-        removed = min(first, len(versions) - 1)
-        if not removed:
-            return whole
-        log_event("resume_shortened", job_id=job.id, points=removed)
-        return write(versions[removed])
+            data = self._notes(job.id)
+            write_atomic(full_path(self.root, row["path"]), data)
+        except OSError as error:  # Open in Word, for example. The app shows the changes as well.
+            log_event("notes_not_refreshed", job_id=job.id, error=error)
+            return
+        with self._db.writing() as connection:
+            connection.execute(
+                "UPDATE files SET sha256 = ? WHERE id = ?", (_digest(data), row["id"])
+            )
 
     # --- Folders and names ----------------------------------------------------------------
 
-    def _batch_folder(self, batch: _Batch) -> Path:
+    def _batch_folder(self, batch: BatchRecord) -> Path:
         return self._folder(
             "batches",
             batch.id,
@@ -422,7 +536,7 @@ class Files:
             lambda: _new_folder(self._folders.jobs, batch.name, ROOM_IN_BATCH),
         )
 
-    def _job_folder(self, job: _Job) -> Path:
+    def _job_folder(self, job: JobRecord) -> Path:
         batch = self._batch_folder(job.batch)
         name = job_folder_name(job.position, job.company, job.title)
         return self._folder(
@@ -451,14 +565,14 @@ class Files:
     def _saved_path(self, path: Path) -> str:
         return path.relative_to(self.root).as_posix()
 
-    def _is_missing(self, job: _Job, kind: FileKind) -> bool:
+    def _is_missing(self, job: JobRecord, kind: FileKind) -> bool:
         with self._db.reading() as connection:
             row = newest_file(connection, kind, job_id=job.id)
         return row is None or not full_path(self.root, row["path"]).exists()
 
     def _write(
         self,
-        owner: _Job | _Batch,
+        owner: JobRecord | BatchRecord,
         folder: Path,
         kind: FileKind,
         stem: str,
@@ -467,26 +581,34 @@ class Files:
     ) -> None:
         """Only for a file that is missing."""
         digest = _digest(data)
-        job_id, batch = (owner.id, owner.batch) if isinstance(owner, _Job) else (None, owner)
+        job_id, batch = (owner.id, owner.batch) if isinstance(owner, JobRecord) else (None, owner)
         with self._db.writing() as connection:
             row = newest_file(connection, kind, job_id=job_id, batch_id=batch.id)
+            shown = None
+            if job_id is not None and kind in ("resume", "cover_letter"):
+                shown = newest_version(connection, job_id, kind)
+            number = shown.number if shown else None
             if row is None:
                 path = unique_path(folder, stem, suffix)
                 connection.execute(
-                    "INSERT INTO files (batch_id, job_id, kind, path, sha256, created_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO files (batch_id, job_id, kind, path, sha256, "
+                    "document_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (
                         batch.id,
                         job_id,
                         kind,
                         self._saved_path(path),
                         digest,
+                        number,
                         utc_text(self._clock()),
                     ),
                 )
             else:
                 path = full_path(self.root, row["path"])
-                connection.execute("UPDATE files SET sha256 = ? WHERE id = ?", (digest, row["id"]))
+                connection.execute(
+                    "UPDATE files SET sha256 = ?, document_version = ? WHERE id = ?",
+                    (digest, number, row["id"]),
+                )
         write_atomic(path, data)
 
     # --- The folder view and files that are gone (Section 17.6) ----------------------------
@@ -498,7 +620,7 @@ class Files:
                 "SELECT id, batch_id, title, company, folder_path FROM jobs ORDER BY position"
             ).fetchall()
             batches = connection.execute("SELECT id FROM batches ORDER BY id DESC").fetchall()
-            known = [_read_batch(connection, row["id"]) for row in batches]
+            known = [read_batch(connection, row["id"]) for row in batches]
 
         def saved(job_id: int | None, batch_id: int) -> list[SavedFile]:
             found = []
@@ -558,62 +680,73 @@ class Files:
                 is_edited = path.exists()
                 if is_edited and _digest(path.read_bytes()) == row["sha256"]:
                     return
-                data = self._data_for(row)
+                data, document_version = self._data_for(row)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 version = row["version"]
                 if is_edited:
                     path, version = next_version_path(path)
+                values = (_digest(data), document_version)
                 with self._db.writing() as connection:
                     if is_edited:
                         connection.execute(
-                            "INSERT INTO files "
-                            "(batch_id, job_id, kind, path, sha256, version, created_at) "
-                            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            "INSERT INTO files (sha256, document_version, batch_id, job_id, "
+                            "kind, path, version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                             (
+                                *values,
                                 row["batch_id"],
                                 row["job_id"],
                                 row["kind"],
                                 self._saved_path(path),
-                                _digest(data),
                                 version,
-                                utc_text(self._clock()),
+                                self._now(),
                             ),
                         )
                     else:
                         connection.execute(
-                            "UPDATE files SET sha256 = ? WHERE id = ?", (_digest(data), file_id)
+                            "UPDATE files SET sha256 = ?, document_version = ? WHERE id = ?",
+                            (*values, file_id),
                         )
                 write_atomic(path, data)
             except OSError as error:
                 log_event("file_not_created_again", kind=row["kind"], error=error)
-                raise ApiError(
-                    "not_saved",
-                    "This file could not be saved. Check that the disk is not full.",
-                    status=500,
-                    retryable=True,
-                ) from error
+                raise _not_saved() from error
         self._events.publish("jobs")
 
-    def _data_for(self, row: sqlite3.Row) -> bytes:
+    def _data_for(self, row: sqlite3.Row) -> tuple[bytes, int | None]:
+        """The words of a file, and the version of the resume or the letter that it shows."""
         if row["kind"] == "batch_summary":
-            return self._summary(row["batch_id"])
+            return self._summary(row["batch_id"]), None
         if row["kind"] == "notes":
-            return self._notes(row["job_id"])
+            return self._notes(row["job_id"]), None
         with self._db.reading() as connection:
-            job = _read_job(connection, row["job_id"])
-        if row["kind"] == "posting":
-            return _posting(job)
-        contact = self._contacts.require()
-        return self._resume(job, self._checked(job, contact), contact)
+            job = read_job(connection, row["job_id"])
+            if row["kind"] == "posting":
+                return _posting(job), None
+            newest = job.resume_version if row["kind"] == "resume" else job.letter_version
+            number = row["document_version"]
+            shown = one_version(connection, job.id, row["kind"], number) if number else newest
+        shown = shown or newest
+        if row["kind"] == "cover_letter":
+            letter = shown.letter() if shown else job.letter
+            if letter is None:
+                raise ApiError("not_found", "There is no cover letter yet.", status=404)
+            return self._documents.letter(job, letter), shown.number if shown else None
+        made = self._documents.resume(job, shown.resume() if shown else job.state)
+        if shown is None or shown.made_by != "older":
+            return made.data, shown.number if shown else None
+        # An older version of Job Helper may have left out lines. The new file has them all.
+        with self._db.writing() as connection:
+            number = save_resume(connection, job.id, made.state, made.changes, "asked", self._now())
+        return made.data, number
 
     # --- Opening --------------------------------------------------------------------------
 
-    def open(self, job_id: int, what: Literal["resume", "notes", "folder"]) -> None:
+    def open(self, job_id: int, what: OpenKind) -> None:
         self.show(self._find(job_id, what))
 
-    def open_pdf(self, job_id: int) -> None:
-        """Makes a PDF beside the resume, unless there is one of the same resume already."""
-        document = self._find(job_id, "resume")
+    def open_pdf(self, job_id: int, what: DocumentKind) -> None:
+        """Makes a PDF beside the file, unless there is one of the same file already."""
+        document = self._find(job_id, what)
         if not self._word.is_installed():
             raise ApiError("no_word", "This needs Microsoft Word on this laptop.", status=409)
         try:
@@ -622,7 +755,7 @@ class Files:
                 pdf = unique_path(document.parent, document.stem, ".pdf")
                 with TemporaryDirectory(prefix="jobhelper-", ignore_cleanup_errors=True) as folder:
                     # A copy, because Dad may have the resume open.
-                    copy, made = Path(folder) / "resume.docx", Path(folder) / "resume.pdf"
+                    copy, made = Path(folder) / "copy.docx", Path(folder) / "copy.pdf"
                     shutil.copyfile(document, copy)
                     self._word.save_pdf(copy, made)
                     write_atomic(pdf, made.read_bytes())
@@ -630,13 +763,13 @@ class Files:
             log_event("pdf_failed", job_id=job_id, error=error)
             raise ApiError(
                 "pdf_failed",
-                "The PDF could not be made. You can open the resume in Word and use Save As.",
+                "The PDF could not be made. You can open the file in Word and use Save As.",
                 status=500,
                 retryable=True,
             ) from error
         self.show(pdf)
 
-    def _find(self, job_id: int, what: Literal["resume", "notes", "folder"]) -> Path:
+    def _find(self, job_id: int, what: OpenKind) -> Path:
         with self._db.reading() as connection:
             job = connection.execute(
                 "SELECT folder_path, files_state FROM jobs WHERE id = ?", (job_id,)
@@ -683,6 +816,20 @@ class Files:
             ) from error
 
 
+def is_older(job: JobRecord) -> bool:
+    """Whether the resume is from a version of Job Helper that left lines out."""
+    return job.resume_version is not None and job.resume_version.made_by == "older"
+
+
+def _not_saved() -> ApiError:
+    return ApiError(
+        "not_saved",
+        "This file could not be saved. Check that the disk is not full.",
+        status=500,
+        retryable=True,
+    )
+
+
 def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -696,47 +843,7 @@ def _new_folder(parent: Path, name: str, room: int) -> Path:
     return unique_path(parent, name, reserve=min(room, left // 2))
 
 
-def _read_batch(connection: sqlite3.Connection, batch_id: int) -> _Batch:
-    row = connection.execute("SELECT * FROM batches WHERE id = ?", (batch_id,)).fetchone()
-    return _Batch(
-        id=row["id"],
-        name=batch_folder_name(date.fromisoformat(row["local_date"]), row["day_number"]),
-        folder_path=row["folder_path"],
-        asked_at=datetime.fromisoformat(row["created_at"]),
-        instructions=row["instructions"],
-        summary=StoredSummary.model_validate_json(row["summary_json"]),
-    )
-
-
-def _read_job(connection: sqlite3.Connection, job_id: int) -> _Job:
-    row = connection.execute(
-        "SELECT jobs.*, profiles.data_json, profiles.source_file FROM jobs "
-        "JOIN batches ON batches.id = jobs.batch_id "
-        "JOIN profiles ON profiles.id = batches.profile_id WHERE jobs.id = ?",
-        (job_id,),
-    ).fetchone()
-    return _Job(
-        id=row["id"],
-        batch=_read_batch(connection, row["batch_id"]),
-        position=row["position"],
-        company=row["company"],
-        title=row["title"],
-        location=row["location"],
-        posting_url=row["posting_url"],
-        apply_url=row["apply_url"],
-        description_text=row["description_text"],
-        folder_path=row["folder_path"],
-        verification=Verification.model_validate_json(row["verification_json"]),
-        fit=Fit.model_validate_json(row["fit_json"]),
-        notes=JobNotes.model_validate_json(row["notes_json"]),
-        resume=TailoredResume.model_validate_json(row["resume_json"]),
-        reasons=_REASONS.validate_json(row["changes_json"]),
-        profile=Profile.model_validate_json(row["data_json"]),
-        profile_file=row["source_file"],
-    )
-
-
-def _summary_facts(connection: sqlite3.Connection, batch: _Batch) -> SummaryFacts:
+def _summary_facts(connection: sqlite3.Connection, batch: BatchRecord) -> SummaryFacts:
     rows = connection.execute(
         "SELECT * FROM jobs WHERE batch_id = ? ORDER BY position", (batch.id,)
     ).fetchall()
@@ -762,26 +869,7 @@ def _summary_facts(connection: sqlite3.Connection, batch: _Batch) -> SummaryFact
     )
 
 
-def _save_resume(connection: sqlite3.Connection, job_id: int, resume: TailoredResume) -> None:
-    connection.execute(
-        "UPDATE jobs SET resume_json = ? WHERE id = ?", (resume.model_dump_json(), job_id)
-    )
-
-
-def _add_warning(connection: sqlite3.Connection, batch_id: int, text: str) -> None:
-    row = connection.execute(
-        "SELECT summary_json FROM batches WHERE id = ?", (batch_id,)
-    ).fetchone()
-    summary = StoredSummary.model_validate_json(row["summary_json"])
-    if text not in summary.warnings:
-        summary.warnings.append(text)
-        connection.execute(
-            "UPDATE batches SET summary_json = ? WHERE id = ?",
-            (summary.model_dump_json(), batch_id),
-        )
-
-
-def _posting(job: _Job) -> bytes:
+def _posting(job: JobRecord) -> bytes:
     """The saved text of the posting, as plain text for Notepad."""
     place = ", ".join(part for part in (job.company, job.location) if part)
     text = "\n".join([job.title, place, job.posting_url, "", job.description_text, ""])

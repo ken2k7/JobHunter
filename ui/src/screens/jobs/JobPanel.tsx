@@ -72,6 +72,14 @@ function JobView({ job }: { job: JobDetails }) {
               {copy.jobs.openPdf}
             </Button>
           )}
+          {job.cover_letter !== null && (
+            <Button onClick={actions.openLetter}>{copy.jobs.openLetter}</Button>
+          )}
+          {job.cover_letter !== null && actions.canMakePdf && (
+            <Button busy={actions.isMakingPdf} onClick={actions.openLetterPdf}>
+              {copy.jobs.openLetterPdf}
+            </Button>
+          )}
           <Button onClick={actions.openNotes}>{copy.jobs.openNotes}</Button>
           <Button onClick={actions.showFolder}>{copy.jobs.showFolder}</Button>
           <Button onClick={actions.ask}>{copy.jobs.ask}</Button>
@@ -92,7 +100,7 @@ function JobView({ job }: { job: JobDetails }) {
         <JobDates job={job} />
       </div>
       <JobNote job={job} ref={note} />
-      <JobTabs job={job} onOpenPosting={actions.openPosting} />
+      <JobTabs job={job} actions={actions} />
       <DeleteJob job={job} />
       <ContactDrawer
         job={job}

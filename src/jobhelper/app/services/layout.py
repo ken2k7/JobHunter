@@ -33,6 +33,7 @@ class LayoutInfo(BaseModel):
     is_own: bool
     problems: list[LayoutProblem]
     not_found: list[str]  # In the profile, but not in the file.
+    not_in_profile: list[str]  # In the file, but not in the profile. These lines always stay.
 
 
 def stored_resume(connection: sqlite3.Connection) -> StoredResume | None:
@@ -54,14 +55,24 @@ class Layouts:
                 resume = stored_resume(connection)
             if resume is None or _is_word(resume.file_name):
                 return None
-            return LayoutInfo(is_own=False, problems=[NOT_WORD], not_found=[])
+            return _not_used([NOT_WORD])
         try:
             layout = self.find(profile)
         except LayoutError as error:
-            return LayoutInfo(is_own=False, problems=error.problems, not_found=[])
+            return _not_used(error.problems)
         if layout is None:
             return None
-        return LayoutInfo(is_own=True, problems=[], not_found=layout.not_found)
+        return LayoutInfo(
+            is_own=True,
+            problems=[],
+            not_found=layout.not_found,
+            not_in_profile=layout.not_in_profile,
+        )
+
+    def has_word_file(self) -> bool:
+        with self._db.reading() as connection:
+            resume = stored_resume(connection)
+        return resume is not None and _is_word(resume.file_name)
 
     def find(self, profile: Profile, older: str | None = None) -> OwnLayout | None:
         """Dad's newest file, or else the one that this profile was read from.
@@ -100,6 +111,10 @@ class Layouts:
                 self._known.clear()
             self._known[key] = layout
         return layout
+
+
+def _not_used(problems: list[LayoutProblem]) -> LayoutInfo:
+    return LayoutInfo(is_own=False, problems=problems, not_found=[], not_in_profile=[])
 
 
 def _is_word(name: str) -> bool:

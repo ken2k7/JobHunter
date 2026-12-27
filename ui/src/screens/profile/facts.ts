@@ -28,6 +28,9 @@ export function withoutEmptyRows(profile: Profile): Profile {
     experience: profile.experience
       .map((job) => ({ ...job, bullets: job.bullets.filter((bullet) => filled(bullet.text)) }))
       .filter((job) => filled(job.employer) || filled(job.title) || job.bullets.length > 0),
+    other_sections: (profile.other_sections ?? [])
+      .map((section) => ({ ...section, items: section.items.filter((item) => filled(item.text)) }))
+      .filter((section) => filled(section.title) || section.items.length > 0),
     education: profile.education.filter(
       (item) => filled(item.institution) || filled(item.qualification),
     ),

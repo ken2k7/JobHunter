@@ -191,10 +191,16 @@ const openEditor = (
   });
 
 test("Dad reads whether new resumes keep the look of his own file", async () => {
-  const layout = { is_own: true, problems: [], not_found: ["Cold storage"] };
+  const layout = {
+    is_own: true,
+    problems: [],
+    not_found: ["Cold storage"],
+    not_in_profile: ["Built a small racing drone"],
+  };
   openEditor({ ...approvedInfo, layout });
   await screen.findByText(copy.layout.own);
   await screen.findByText(copy.layout.notFound(["Cold storage"]));
+  await screen.findByText("Built a small racing drone");
   await expectAccessible();
 });
 
@@ -204,7 +210,10 @@ test("Dad reads what to correct when his own look can't be kept", async () => {
     { kind: "dates", name },
     { kind: "phone", name: "" },
   ];
-  openEditor({ ...approvedInfo, layout: { is_own: false, problems, not_found: [] } });
+  openEditor({
+    ...approvedInfo,
+    layout: { is_own: false, problems, not_found: [], not_in_profile: [] },
+  });
   await screen.findByText(copy.layout.standard);
   await screen.findByText(copy.layout.why.dates(name));
   await screen.findByText(copy.layout.why.phone());
@@ -215,7 +224,7 @@ test("Dad reads what to correct when his own look can't be kept", async () => {
 test("after adding a PDF, Dad hears at once that a Word file is better", async () => {
   const resume = { file_name: "Sam CV.pdf", added_at: "2026-12-25T10:00:00Z" };
   const problems: Schema["LayoutProblem"][] = [{ kind: "not_word", name: "" }];
-  const layout = { is_own: false, problems, not_found: [] };
+  const layout = { is_own: false, problems, not_found: [], not_in_profile: [] };
   const { user } = openApp("/profile/resume", {
     "GET /api/profile": noProfile,
     "POST /api/profile/upload": { ...noProfile, resume, layout },

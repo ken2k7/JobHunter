@@ -4,11 +4,15 @@ import type { ReactNode } from "react";
 import type { Schema } from "../../api/client";
 import { useStatuses } from "../../app/data";
 import { momentAlone, shortDay } from "../../app/dates";
+import type { useJobActions } from "../../app/jobActions";
 import type { JobDetails } from "../../app/jobs";
+import { Button } from "../../components/Button";
 import { Tabs } from "../../components/Tabs";
 import { copy } from "../../copy";
 
 const words = copy.job;
+
+type Actions = ReturnType<typeof useJobActions>;
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -67,14 +71,14 @@ function Wording({ label, kind, lines }: { label?: string; kind: string; lines: 
   return (
     <div className={`wording ${kind}`}>
       {label && <strong className="small">{label}</strong>}
-      {lines.map((line) => (
-        <p key={line}>{line}</p>
+      {lines.map((line, index) => (
+        <p key={`${String(index)} ${line}`}>{line}</p>
       ))}
     </div>
   );
 }
 
-function ChangeCard({ change }: { change: Change }) {
+export function ChangeCard({ change }: { change: Change }) {
   const isRewritten = change.before.length > 0 && change.after.length > 0;
   return (
     <li className="change-card">
@@ -86,7 +90,10 @@ function ChangeCard({ change }: { change: Change }) {
           <Wording label={words.after} kind="after" lines={change.after} />
         </>
       ) : (
-        <Wording kind="same" lines={[...change.after, ...change.before]} />
+        <Wording
+          kind={{ left_out: "before", added: "after" }[change.kind as string] ?? "same"}
+          lines={[...change.after, ...change.before]}
+        />
       )}
       {change.why && (
         <p>
@@ -102,18 +109,52 @@ function ChangeCard({ change }: { change: Change }) {
   );
 }
 
-function Changes({ job }: { job: JobDetails }) {
+function Changes({ job, actions }: { job: JobDetails; actions: Actions }) {
+  if (!job.are_changes_known) {
+    return <p>{words.changesWaiting}</p>;
+  }
   if (!job.resume_changes.length) {
     return <p>{words.noChanges}</p>;
   }
   return (
     <div className="stack">
       <p className="muted">{words.changesExplain}</p>
+      {job.has_left_out_lines && (
+        <div className="row">
+          <p>{words.putBackText}</p>
+          <Button busy={actions.isPuttingBack} onClick={actions.putBack}>
+            {words.putBack}
+          </Button>
+        </div>
+      )}
       <ol className="change-list">
         {job.resume_changes.map((change, index) => (
           <ChangeCard key={`${String(index)} ${change.what}`} change={change} />
         ))}
       </ol>
+    </div>
+  );
+}
+
+function Letter({ job, actions }: { job: JobDetails; actions: Actions }) {
+  if (job.cover_letter === null) {
+    return (
+      <div className="stack">
+        <p>{words.noLetter}</p>
+        <div className="row">
+          <Button onClick={actions.ask}>{words.askInChat}</Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="stack">
+      <p className="muted">{words.letterExplain}</p>
+      <div className="row">
+        <Button onClick={actions.openLetter}>{copy.jobs.openLetter}</Button>
+        <Button onClick={actions.ask}>{words.changeInChat}</Button>
+      </div>
+      <p className="posting-text">{job.cover_letter}</p>
     </div>
   );
 }
@@ -197,17 +238,26 @@ function History({ job }: { job: JobDetails }) {
   );
 }
 
-export function JobTabs({ job, onOpenPosting }: { job: JobDetails; onOpenPosting: () => void }) {
+export function JobTabs({ job, actions }: { job: JobDetails; actions: Actions }) {
   return (
     <Tabs
       label={words.tabs}
       tabs={[
         { id: "overview", label: words.overview, content: () => <Overview job={job} /> },
-        { id: "changes", label: words.changes, content: () => <Changes job={job} /> },
+        {
+          id: "changes",
+          label: words.changes,
+          content: () => <Changes job={job} actions={actions} />,
+        },
+        {
+          id: "letter",
+          label: words.letter,
+          content: () => <Letter job={job} actions={actions} />,
+        },
         {
           id: "posting",
           label: words.posting,
-          content: () => <Posting job={job} onOpen={onOpenPosting} />,
+          content: () => <Posting job={job} onOpen={actions.openPosting} />,
         },
         { id: "history", label: words.history, content: () => <History job={job} /> },
       ]}

@@ -152,9 +152,9 @@ async def test_dad_sees_every_stage_in_plain_words(batch: Batch) -> None:
     batch.send()
     await batch.worker().run_next()
     shown = {(s.stage, s.stage_number, s.message) for s in batch.statuses if s.stage}
-    assert len(shown) == 11
+    assert len(shown) == 12
     assert ("verify_postings", 6, "Checking that jobs are still open") in shown
-    assert {s.stage_count for s in batch.statuses if s.state == "running"} == {11}
+    assert {s.stage_count for s in batch.statuses if s.state == "running"} == {12}
 
 
 async def test_wrong_jobs_never_reach_dad(batch: Batch) -> None:
@@ -238,7 +238,7 @@ async def test_a_partial_batch_keeps_every_job_and_says_what_is_missing(batch: B
     assert package.manifest.state == batch.status(request_id).state == "partial"
     assert [j.company for j in jobs] == [company for company, _, _ in EXPECTED]
     untouched = [j for j in jobs if j.company in {"Fictional Foods", "Grand Imaginary Holdings"}]
-    assert all(j.resume == base_resume(PROFILE, NOW.date()) for j in untouched)
+    assert all(j.resume == base_resume(PROFILE) for j in untouched)
     assert all(j.change_reasons == [] for j in untouched)
     assert "did not finish" in result.summary
     assert [f.source for f in result.failed_sources] == ["Web search"]

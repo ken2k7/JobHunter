@@ -160,19 +160,18 @@
    "headline": {
     "text": "Operations supervisor with warehouse and fleet experience",
     "source_ids": [
-     "S1",
-     "E1"
+     "S1"
     ]
    },
    "summary": [
     {
-     "text": "Experienced in leading shift teams and planning daily dispatches.",
+     "text": "Experienced in leading shift teams and planning daily dispatches",
      "source_ids": [
       "S2"
      ]
     },
     {
-     "text": "12 years in warehouse and fleet operations.",
+     "text": "12 years in warehouse and fleet operations",
      "source_ids": [
       "S1"
      ]
@@ -201,15 +200,21 @@
        ]
       },
       {
+       "text": "Planned daily routes for 25 delivery vehicles",
+       "source_ids": [
+        "E1B3"
+       ]
+      },
+      {
        "text": "Led monthly stock counts and followed up differences",
        "source_ids": [
         "E1B4"
        ]
       },
       {
-       "text": "Planned daily routes for 25 delivery vehicles",
+       "text": "Prepared weekly performance reports in Microsoft Excel",
        "source_ids": [
-        "E1B3"
+        "E1B6"
        ]
       }
      ]
@@ -221,6 +226,12 @@
        "text": "Led a team of 9 receiving and storing goods",
        "source_ids": [
         "E2B1"
+       ]
+      },
+      {
+       "text": "Helped move 4,000 pallets to a new warehouse",
+       "source_ids": [
+        "E2B2"
        ]
       },
       {
@@ -265,9 +276,16 @@
    "language_ids": [
     "L1",
     "L2"
-   ]
+   ],
+   "other_sections": []
   },
   "change_reasons": [
+   {
+    "section": "experience",
+    "target_id": "E1B1",
+    "reason": "This job is about supervising staff, so the line now says it in the same words.",
+    "requirement": "At least five years supervising shift teams"
+   },
    {
     "section": "summary",
     "target_id": null,
@@ -279,8 +297,55 @@
     "target_id": "E1",
     "reason": "Safety introductions moved up because this job gives them to new staff.",
     "requirement": "Give new staff their safety introduction"
+   },
+   {
+    "section": "skills",
+    "target_id": null,
+    "reason": "The skills that this job asks for come first.",
+    "requirement": null
    }
   ],
+  "cover_letter": {
+   "greeting": "Dear Hiring Manager,",
+   "paragraphs": [
+    [
+     {
+      "text": "I am writing to apply for the position of Operations Supervisor at Example Logistics in Doha, Qatar.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I supervised a team of 18 across two shifts.",
+      "source_ids": [
+       "E1B1"
+      ]
+     },
+     {
+      "text": "I reduced late dispatches by 22% in one year.",
+      "source_ids": [
+       "E1B2"
+      ]
+     },
+     {
+      "text": "I planned daily routes for 25 delivery vehicles.",
+      "source_ids": [
+       "E1B3"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I would welcome the chance to talk with you about this position.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ]
+   ]
+  },
   "posting_file": "postings/job_01.txt"
  },
  "jobs/job_02.json": {
@@ -336,9 +401,15 @@
    },
    "summary": [
     {
-     "text": "12 years in warehouse and fleet operations.",
+     "text": "12 years in warehouse and fleet operations",
      "source_ids": [
       "S1"
+     ]
+    },
+    {
+     "text": "Experienced in leading shift teams and planning daily dispatches",
+     "source_ids": [
+      "S2"
      ]
     }
    ],
@@ -359,6 +430,18 @@
        ]
       },
       {
+       "text": "Reduced late dispatches by 22% in one year",
+       "source_ids": [
+        "E1B2"
+       ]
+      },
+      {
+       "text": "Planned daily routes for 25 delivery vehicles",
+       "source_ids": [
+        "E1B3"
+       ]
+      },
+      {
        "text": "Gave safety introductions to new warehouse staff",
        "source_ids": [
         "E1B5"
@@ -368,12 +451,6 @@
        "text": "Prepared weekly performance reports in Microsoft Excel",
        "source_ids": [
         "E1B6"
-       ]
-      },
-      {
-       "text": "Reduced late dispatches by 22% in one year",
-       "source_ids": [
-        "E1B2"
        ]
       }
      ]
@@ -388,15 +465,15 @@
        ]
       },
       {
-       "text": "Trained 14 new starters in forklift safety",
-       "source_ids": [
-        "E2B3"
-       ]
-      },
-      {
        "text": "Helped move 4,000 pallets to a new warehouse",
        "source_ids": [
         "E2B2"
+       ]
+      },
+      {
+       "text": "Trained 14 new starters in forklift safety",
+       "source_ids": [
+        "E2B3"
        ]
       }
      ]
@@ -408,6 +485,12 @@
        "text": "Prepared delivery papers for 30 drivers a day",
        "source_ids": [
         "E3B1"
+       ]
+      },
+      {
+       "text": "Updated customers when deliveries were late",
+       "source_ids": [
+        "E3B2"
        ]
       }
      ]
@@ -429,16 +512,76 @@
    "language_ids": [
     "L1",
     "L2"
-   ]
+   ],
+   "other_sections": []
   },
   "change_reasons": [
+   {
+    "section": "headline",
+    "target_id": null,
+    "reason": "This is a warehouse job, so the title line now starts with the warehouse.",
+    "requirement": null
+   },
+   {
+    "section": "experience",
+    "target_id": "E1B1",
+    "reason": "The posting speaks of staff, so this line now does too.",
+    "requirement": null
+   },
    {
     "section": "experience",
     "target_id": "E1",
     "reason": "Stock counts moved to the top because this job is responsible for stock records.",
     "requirement": "Strong inventory management skills"
+   },
+   {
+    "section": "skills",
+    "target_id": null,
+    "reason": "The skills that this job asks for come first.",
+    "requirement": null
    }
   ],
+  "cover_letter": {
+   "greeting": "Dear Hiring Manager,",
+   "paragraphs": [
+    [
+     {
+      "text": "I am writing to apply for the position of Warehouse Manager at Sample Stores in Doha, Qatar.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I supervised a team of 18 across two shifts.",
+      "source_ids": [
+       "E1B1"
+      ]
+     },
+     {
+      "text": "I reduced late dispatches by 22% in one year.",
+      "source_ids": [
+       "E1B2"
+      ]
+     },
+     {
+      "text": "I planned daily routes for 25 delivery vehicles.",
+      "source_ids": [
+       "E1B3"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I would welcome the chance to talk with you about this position.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ]
+   ]
+  },
   "posting_file": "postings/job_02.txt"
  },
  "jobs/job_03.json": {
@@ -488,21 +631,20 @@
    "headline": {
     "text": "Operations supervisor with warehouse and fleet experience",
     "source_ids": [
-     "S1",
-     "E1"
+     "S1"
     ]
    },
    "summary": [
     {
-     "text": "Experienced in leading shift teams and planning daily dispatches.",
+     "text": "12 years in warehouse and fleet operations",
      "source_ids": [
-      "S2"
+      "S1"
      ]
     },
     {
-     "text": "12 years in warehouse and fleet operations.",
+     "text": "Experienced in leading shift teams and planning daily dispatches",
      "source_ids": [
-      "S1"
+      "S2"
      ]
     }
    ],
@@ -523,15 +665,27 @@
        ]
       },
       {
+       "text": "Planned daily routes for 25 delivery vehicles",
+       "source_ids": [
+        "E1B3"
+       ]
+      },
+      {
+       "text": "Led monthly stock counts and followed up differences",
+       "source_ids": [
+        "E1B4"
+       ]
+      },
+      {
        "text": "Gave safety introductions to new warehouse staff",
        "source_ids": [
         "E1B5"
        ]
       },
       {
-       "text": "Planned daily routes for 25 delivery vehicles",
+       "text": "Prepared weekly performance reports in Microsoft Excel",
        "source_ids": [
-        "E1B3"
+        "E1B6"
        ]
       }
      ]
@@ -543,6 +697,12 @@
        "text": "Led a team of 9 receiving and storing goods",
        "source_ids": [
         "E2B1"
+       ]
+      },
+      {
+       "text": "Helped move 4,000 pallets to a new warehouse",
+       "source_ids": [
+        "E2B2"
        ]
       },
       {
@@ -587,16 +747,64 @@
    "language_ids": [
     "L1",
     "L2"
-   ]
+   ],
+   "other_sections": []
   },
   "change_reasons": [
    {
     "section": "experience",
-    "target_id": "E1",
-    "reason": "Team leadership stays first because this job leads an evening shift.",
+    "target_id": "E1B1",
+    "reason": "This job leads an evening shift, so the line now speaks of staff and shifts.",
     "requirement": "Experience supervising shift teams"
+   },
+   {
+    "section": "skills",
+    "target_id": null,
+    "reason": "The skills that this job asks for come first.",
+    "requirement": null
    }
   ],
+  "cover_letter": {
+   "greeting": "Dear Hiring Manager,",
+   "paragraphs": [
+    [
+     {
+      "text": "I am writing to apply for the position of Shift Operations Supervisor at Unclear Freight in Doha, Qatar.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I supervised a team of 18 across two shifts.",
+      "source_ids": [
+       "E1B1"
+      ]
+     },
+     {
+      "text": "I reduced late dispatches by 22% in one year.",
+      "source_ids": [
+       "E1B2"
+      ]
+     },
+     {
+      "text": "I planned daily routes for 25 delivery vehicles.",
+      "source_ids": [
+       "E1B3"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I would welcome the chance to talk with you about this position.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ]
+   ]
+  },
   "posting_file": "postings/job_03.txt"
  },
  "jobs/job_04.json": {
@@ -649,9 +857,15 @@
    },
    "summary": [
     {
-     "text": "12 years in fleet and warehouse operations.",
+     "text": "12 years in fleet and warehouse operations",
      "source_ids": [
       "S1"
+     ]
+    },
+    {
+     "text": "Experienced in leading shift teams and planning daily dispatches",
+     "source_ids": [
+      "S2"
      ]
     }
    ],
@@ -678,9 +892,21 @@
        ]
       },
       {
-       "text": "Supervised 18 staff across two shifts",
+       "text": "Supervised a team of 18 across two shifts",
        "source_ids": [
         "E1B1"
+       ]
+      },
+      {
+       "text": "Led monthly stock counts and followed up differences",
+       "source_ids": [
+        "E1B4"
+       ]
+      },
+      {
+       "text": "Gave safety introductions to new warehouse staff",
+       "source_ids": [
+        "E1B5"
        ]
       }
      ]
@@ -692,6 +918,18 @@
        "text": "Led a team of 9 receiving and storing goods",
        "source_ids": [
         "E2B1"
+       ]
+      },
+      {
+       "text": "Helped move 4,000 pallets to a new warehouse",
+       "source_ids": [
+        "E2B2"
+       ]
+      },
+      {
+       "text": "Trained 14 new starters in forklift safety",
+       "source_ids": [
+        "E2B3"
        ]
       }
      ]
@@ -717,8 +955,8 @@
    "skill_ids": [
     "K2",
     "K5",
-    "K3",
     "K1",
+    "K3",
     "K4"
    ],
    "education_ids": [
@@ -730,16 +968,76 @@
    "language_ids": [
     "L1",
     "L2"
-   ]
+   ],
+   "other_sections": []
   },
   "change_reasons": [
+   {
+    "section": "headline",
+    "target_id": null,
+    "reason": "This job is about vehicles, so the fleet now comes before the warehouse.",
+    "requirement": null
+   },
+   {
+    "section": "summary",
+    "target_id": "S1",
+    "reason": "This job is about vehicles, so the fleet now comes before the warehouse.",
+    "requirement": null
+   },
    {
     "section": "experience",
     "target_id": "E1",
     "reason": "Route planning moved to the top because it is the main duty in this job.",
     "requirement": "Experience planning routes or dispatches"
+   },
+   {
+    "section": "skills",
+    "target_id": null,
+    "reason": "The skills that this job asks for come first.",
+    "requirement": null
    }
   ],
+  "cover_letter": {
+   "greeting": "Dear Hiring Manager,",
+   "paragraphs": [
+    [
+     {
+      "text": "I am writing to apply for the position of Fleet Operations Coordinator at Demo Delivery Co in Doha, Qatar.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I supervised a team of 18 across two shifts.",
+      "source_ids": [
+       "E1B1"
+      ]
+     },
+     {
+      "text": "I reduced late dispatches by 22% in one year.",
+      "source_ids": [
+       "E1B2"
+      ]
+     },
+     {
+      "text": "I planned daily routes for 25 delivery vehicles.",
+      "source_ids": [
+       "E1B3"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I would welcome the chance to talk with you about this position.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ]
+   ]
+  },
   "posting_file": "postings/job_04.txt"
  },
  "jobs/job_05.json": {
@@ -786,15 +1084,20 @@
    "headline": {
     "text": "Operations supervisor with warehouse and fleet experience",
     "source_ids": [
-     "S1",
-     "E1"
+     "S1"
     ]
    },
    "summary": [
     {
-     "text": "12 years in warehouse and fleet operations.",
+     "text": "12 years in warehouse and fleet operations",
      "source_ids": [
       "S1"
+     ]
+    },
+    {
+     "text": "Experienced in leading shift teams and planning daily dispatches",
+     "source_ids": [
+      "S2"
      ]
     }
    ],
@@ -815,7 +1118,7 @@
        ]
       },
       {
-       "text": "Supervised 18 staff across two shifts",
+       "text": "Supervised a team of 18 across two shifts",
        "source_ids": [
         "E1B1"
        ]
@@ -824,6 +1127,18 @@
        "text": "Reduced late dispatches by 22% in one year",
        "source_ids": [
         "E1B2"
+       ]
+      },
+      {
+       "text": "Planned daily routes for 25 delivery vehicles",
+       "source_ids": [
+        "E1B3"
+       ]
+      },
+      {
+       "text": "Gave safety introductions to new warehouse staff",
+       "source_ids": [
+        "E1B5"
        ]
       }
      ]
@@ -842,6 +1157,12 @@
        "source_ids": [
         "E2B2"
        ]
+      },
+      {
+       "text": "Trained 14 new starters in forklift safety",
+       "source_ids": [
+        "E2B3"
+       ]
       }
      ]
     },
@@ -853,6 +1174,12 @@
        "source_ids": [
         "E3B1"
        ]
+      },
+      {
+       "text": "Updated customers when deliveries were late",
+       "source_ids": [
+        "E3B2"
+       ]
       }
      ]
     }
@@ -860,9 +1187,9 @@
    "skill_ids": [
     "K1",
     "K5",
+    "K2",
     "K3",
-    "K4",
-    "K2"
+    "K4"
    ],
    "education_ids": [
     "D1"
@@ -873,7 +1200,8 @@
    "language_ids": [
     "L1",
     "L2"
-   ]
+   ],
+   "other_sections": []
   },
   "change_reasons": [
    {
@@ -881,8 +1209,55 @@
     "target_id": "E1",
     "reason": "Stock counts and Excel reports moved up because this job checks stock records.",
     "requirement": "Experience with inventory management or stock control"
+   },
+   {
+    "section": "skills",
+    "target_id": null,
+    "reason": "The skills that this job asks for come first.",
+    "requirement": null
    }
   ],
+  "cover_letter": {
+   "greeting": "Dear Hiring Manager,",
+   "paragraphs": [
+    [
+     {
+      "text": "I am writing to apply for the position of Inventory Control Supervisor at Testcase Trading in Doha, Qatar.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I supervised a team of 18 across two shifts.",
+      "source_ids": [
+       "E1B1"
+      ]
+     },
+     {
+      "text": "I reduced late dispatches by 22% in one year.",
+      "source_ids": [
+       "E1B2"
+      ]
+     },
+     {
+      "text": "I planned daily routes for 25 delivery vehicles.",
+      "source_ids": [
+       "E1B3"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I would welcome the chance to talk with you about this position.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ]
+   ]
+  },
   "posting_file": "postings/job_05.txt"
  },
  "jobs/job_06.json": {
@@ -931,21 +1306,20 @@
    "headline": {
     "text": "Operations supervisor with warehouse and fleet experience",
     "source_ids": [
-     "S1",
-     "E1"
+     "S1"
     ]
    },
    "summary": [
     {
-     "text": "Experienced in leading shift teams and planning daily dispatches.",
+     "text": "12 years in warehouse and fleet operations",
      "source_ids": [
-      "S2"
+      "S1"
      ]
     },
     {
-     "text": "12 years in warehouse and fleet operations.",
+     "text": "Experienced in leading shift teams and planning daily dispatches",
      "source_ids": [
-      "S1"
+      "S2"
      ]
     }
    ],
@@ -972,6 +1346,18 @@
        ]
       },
       {
+       "text": "Led monthly stock counts and followed up differences",
+       "source_ids": [
+        "E1B4"
+       ]
+      },
+      {
+       "text": "Gave safety introductions to new warehouse staff",
+       "source_ids": [
+        "E1B5"
+       ]
+      },
+      {
        "text": "Prepared weekly performance reports in Microsoft Excel",
        "source_ids": [
         "E1B6"
@@ -986,6 +1372,12 @@
        "text": "Led a team of 9 receiving and storing goods",
        "source_ids": [
         "E2B1"
+       ]
+      },
+      {
+       "text": "Helped move 4,000 pallets to a new warehouse",
+       "source_ids": [
+        "E2B2"
        ]
       },
       {
@@ -1030,16 +1422,70 @@
    "language_ids": [
     "L1",
     "L2"
-   ]
+   ],
+   "other_sections": []
   },
   "change_reasons": [
+   {
+    "section": "experience",
+    "target_id": "E1B1",
+    "reason": "The posting speaks of staff, so this line now does too.",
+    "requirement": null
+   },
    {
     "section": "experience",
     "target_id": "E1",
     "reason": "Routes and late deliveries moved up because this job is about daily routes.",
     "requirement": "Knowledge of route planning"
+   },
+   {
+    "section": "skills",
+    "target_id": null,
+    "reason": "The skills that this job asks for come first.",
+    "requirement": null
    }
   ],
+  "cover_letter": {
+   "greeting": "Dear Hiring Manager,",
+   "paragraphs": [
+    [
+     {
+      "text": "I am writing to apply for the position of Distribution Supervisor at Fictional Foods in Doha, Qatar.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I supervised a team of 18 across two shifts.",
+      "source_ids": [
+       "E1B1"
+      ]
+     },
+     {
+      "text": "I reduced late dispatches by 22% in one year.",
+      "source_ids": [
+       "E1B2"
+      ]
+     },
+     {
+      "text": "I planned daily routes for 25 delivery vehicles.",
+      "source_ids": [
+       "E1B3"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I would welcome the chance to talk with you about this position.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ]
+   ]
+  },
   "posting_file": "postings/job_06.txt"
  },
  "jobs/job_07.json": {
@@ -1092,9 +1538,15 @@
    },
    "summary": [
     {
-     "text": "12 years in warehouse and fleet operations.",
+     "text": "12 years in warehouse and fleet operations",
      "source_ids": [
       "S1"
+     ]
+    },
+    {
+     "text": "Experienced in leading shift teams and planning daily dispatches",
+     "source_ids": [
+      "S2"
      ]
     }
    ],
@@ -1103,9 +1555,27 @@
      "experience_id": "E1",
      "bullets": [
       {
-       "text": "Supervised 18 staff across two shifts",
+       "text": "Supervised a team of 18 across two shifts",
        "source_ids": [
         "E1B1"
+       ]
+      },
+      {
+       "text": "Gave safety introductions to new warehouse staff",
+       "source_ids": [
+        "E1B5"
+       ]
+      },
+      {
+       "text": "Reduced late dispatches by 22% in one year",
+       "source_ids": [
+        "E1B2"
+       ]
+      },
+      {
+       "text": "Planned daily routes for 25 delivery vehicles",
+       "source_ids": [
+        "E1B3"
        ]
       },
       {
@@ -1115,9 +1585,9 @@
        ]
       },
       {
-       "text": "Gave safety introductions to new warehouse staff",
+       "text": "Prepared weekly performance reports in Microsoft Excel",
        "source_ids": [
-        "E1B5"
+        "E1B6"
        ]
       }
      ]
@@ -1129,6 +1599,12 @@
        "text": "Led a team of 9 receiving and storing goods",
        "source_ids": [
         "E2B1"
+       ]
+      },
+      {
+       "text": "Helped move 4,000 pallets to a new warehouse",
+       "source_ids": [
+        "E2B2"
        ]
       },
       {
@@ -1147,6 +1623,12 @@
        "source_ids": [
         "E3B1"
        ]
+      },
+      {
+       "text": "Updated customers when deliveries were late",
+       "source_ids": [
+        "E3B2"
+       ]
       }
      ]
     }
@@ -1155,8 +1637,8 @@
     "K3",
     "K4",
     "K1",
-    "K5",
-    "K2"
+    "K2",
+    "K5"
    ],
    "education_ids": [
     "D1"
@@ -1167,16 +1649,64 @@
    "language_ids": [
     "L1",
     "L2"
-   ]
+   ],
+   "other_sections": []
   },
   "change_reasons": [
    {
     "section": "experience",
     "target_id": "E1",
-    "reason": "Safety introductions stay near the top because this job trains new staff.",
+    "reason": "Safety introductions moved up because this job trains new staff.",
     "requirement": "Train new warehouse staff"
+   },
+   {
+    "section": "skills",
+    "target_id": null,
+    "reason": "The skills that this job asks for come first.",
+    "requirement": null
    }
   ],
+  "cover_letter": {
+   "greeting": "Dear Hiring Manager,",
+   "paragraphs": [
+    [
+     {
+      "text": "I am writing to apply for the position of Warehouse Supervisor at Mock Medical Supplies in Doha, Qatar.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I supervised a team of 18 across two shifts.",
+      "source_ids": [
+       "E1B1"
+      ]
+     },
+     {
+      "text": "I reduced late dispatches by 22% in one year.",
+      "source_ids": [
+       "E1B2"
+      ]
+     },
+     {
+      "text": "I planned daily routes for 25 delivery vehicles.",
+      "source_ids": [
+       "E1B3"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I would welcome the chance to talk with you about this position.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ]
+   ]
+  },
   "posting_file": "postings/job_07.txt"
  },
  "jobs/job_08.json": {
@@ -1220,15 +1750,20 @@
    "headline": {
     "text": "Operations supervisor with warehouse and fleet experience",
     "source_ids": [
-     "S1",
-     "E1"
+     "S1"
     ]
    },
    "summary": [
     {
-     "text": "12 years in warehouse and fleet operations.",
+     "text": "12 years in warehouse and fleet operations",
      "source_ids": [
       "S1"
+     ]
+    },
+    {
+     "text": "Experienced in leading shift teams and planning daily dispatches",
+     "source_ids": [
+      "S2"
      ]
     }
    ],
@@ -1237,7 +1772,7 @@
      "experience_id": "E1",
      "bullets": [
       {
-       "text": "Supervised 18 staff across two shifts",
+       "text": "Supervised a team of 18 across two shifts",
        "source_ids": [
         "E1B1"
        ]
@@ -1259,6 +1794,18 @@
        "source_ids": [
         "E1B2"
        ]
+      },
+      {
+       "text": "Led monthly stock counts and followed up differences",
+       "source_ids": [
+        "E1B4"
+       ]
+      },
+      {
+       "text": "Gave safety introductions to new warehouse staff",
+       "source_ids": [
+        "E1B5"
+       ]
       }
      ]
     },
@@ -1270,6 +1817,18 @@
        "source_ids": [
         "E2B1"
        ]
+      },
+      {
+       "text": "Helped move 4,000 pallets to a new warehouse",
+       "source_ids": [
+        "E2B2"
+       ]
+      },
+      {
+       "text": "Trained 14 new starters in forklift safety",
+       "source_ids": [
+        "E2B3"
+       ]
       }
      ]
     },
@@ -1280,6 +1839,12 @@
        "text": "Prepared delivery papers for 30 drivers a day",
        "source_ids": [
         "E3B1"
+       ]
+      },
+      {
+       "text": "Updated customers when deliveries were late",
+       "source_ids": [
+        "E3B2"
        ]
       }
      ]
@@ -1301,7 +1866,8 @@
    "language_ids": [
     "L1",
     "L2"
-   ]
+   ],
+   "other_sections": []
   },
   "change_reasons": [
    {
@@ -1309,8 +1875,55 @@
     "target_id": "E1",
     "reason": "Weekly reports moved up because this job prepares reports for head office.",
     "requirement": "Prepare weekly reports for head office"
+   },
+   {
+    "section": "skills",
+    "target_id": null,
+    "reason": "The skills that this job asks for come first.",
+    "requirement": null
    }
   ],
+  "cover_letter": {
+   "greeting": "Dear Hiring Manager,",
+   "paragraphs": [
+    [
+     {
+      "text": "I am writing to apply for the position of Logistics Operations Supervisor at Grand Imaginary Holdings in Doha, Qatar.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I supervised a team of 18 across two shifts.",
+      "source_ids": [
+       "E1B1"
+      ]
+     },
+     {
+      "text": "I reduced late dispatches by 22% in one year.",
+      "source_ids": [
+       "E1B2"
+      ]
+     },
+     {
+      "text": "I planned daily routes for 25 delivery vehicles.",
+      "source_ids": [
+       "E1B3"
+      ]
+     }
+    ],
+    [
+     {
+      "text": "I would welcome the chance to talk with you about this position.",
+      "source_ids": [
+       "JOB"
+      ]
+     }
+    ]
+   ]
+  },
   "posting_file": "postings/job_08.txt"
  },
  "postings/job_01.txt": "Operations Supervisor\nExample Logistics\nDoha, Qatar\nhttps://example-logistics.example.com/careers/jobs/4101\n\nExample Logistics runs three warehouses and a delivery fleet in Doha. We are looking for a supervisor who can keep two shifts running safely and on time.\nWhat you will do\n- Lead a shift team of 15 to 20 warehouse and loading staff\n- Plan daily dispatches and reduce late departures\n- Check stock counts and report differences\n- Give new staff their safety introduction\nWhat you need\n- At least five years supervising shift teams in a warehouse\n- Experience planning dispatches or deliveries\n- Forklift operator licence is an advantage\n- Good spoken and written English\nHow to apply\nUse the Apply now button on this page.",

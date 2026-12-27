@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { problemsById } from "../../app/problems";
-import { nextId } from "./facts";
+import { nextId, withoutEmptyRows, type Profile } from "./facts";
 
 test("a new ID is never one that is in use", () => {
   expect(nextId("E1B", [])).toBe("E1B1");
@@ -22,5 +22,35 @@ test("a problem belongs to the item, not to its place", () => {
     "E7.title": "b",
     "E7B3.text": "c",
     "experience.4.title": "d",
+  });
+});
+
+test("empty lines and empty parts are not saved, and projects stay", () => {
+  const profile: Profile = {
+    schema_version: 1,
+    headline: "Supervisor",
+    summary_facts: [],
+    experience: [],
+    education: [],
+    skills: [],
+    certifications: [],
+    languages: [],
+    other_sections: [
+      {
+        id: "O1",
+        title: "Projects",
+        items: [
+          { id: "O1I1", text: "A drone" },
+          { id: "O1I2", text: " " },
+        ],
+      },
+      { id: "O2", title: "", items: [] },
+    ],
+  };
+  expect(withoutEmptyRows(profile).other_sections).toEqual([
+    { id: "O1", title: "Projects", items: [{ id: "O1I1", text: "A drone" }] },
+  ]);
+  expect(problemsById({ "other_sections.0.items.1.text": "e" }, profile)).toEqual({
+    "O1I2.text": "e",
   });
 });

@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import json
-from datetime import date
 from typing import Any
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from jobhelper.shared.answers import TailorAnswer
+from jobhelper.shared.edits import Sheet
 from jobhelper.shared.models import (
     CitedText,
     ContactDetails,
+    Fact,
+    OtherSection,
     Profile,
     TailoredExperience,
     TailoredResume,
@@ -21,19 +22,20 @@ from jobhelper.shared.models import (
 from jobhelper.shared.numbers import missing_numbers, numbers_in
 from jobhelper.shared.paths import resource_folder
 from jobhelper.shared.truth import (
+    Addition,
     Line,
     base_resume,
-    bullet_limit,
     check_line,
     check_resume,
-    lines_of,
+    lost_in,
+    missing_facts,
     recheck_resume,
     repair_structure,
     use_original,
+    with_additions,
 )
 
 FIXTURES = resource_folder("fixtures")
-TODAY = date(2026, 12, 24)
 
 
 def load(path: str) -> Any:
@@ -70,20 +72,20 @@ def test_faithful_rewording_is_allowed(text: str, sources: list[str]) -> None:
     assert checks(text, *sources) == set()
 
 
-def test_all_honest_sample_resumes_pass() -> None:
+def test_all_honest_sample_answers_pass() -> None:
+    base = Sheet(base_resume(PROFILE), PROFILE)
     for company, answer in ANSWERS.items():
-        resume, repairs = repair_structure(
-            TailorAnswer.model_validate(answer).resume, PROFILE, TODAY
-        )
-        found = check_resume(resume, PROFILE)
+        found = set()
+        for edit in answer["lines"]:
+            name = edit["line_id"]
+            line = Line(name, edit["text"], tuple(edit["source_ids"]), base.job_of(name))
+            found |= {(p.line, p.check) for p in check_line(line, PROFILE)}
+            if company != "Mock Medical Supplies" and name != "headline":
+                assert lost_in(base.lines[name].text, edit["text"], PROFILE) == [], company
         if company == "Mock Medical Supplies":
-            assert {(p.line, p.check) for p in found} == {
-                ("headline", "names"),
-                ("E1_2", "names"),
-                ("E1_2", "numbers"),
-            }
+            assert found == {("headline", "names"), ("E1_4", "names"), ("E1_4", "numbers")}
         else:
-            assert (found, repairs) == ([], []), company
+            assert found == set(), company
 
 
 # --- Invented claims are caught ---
@@ -249,87 +251,174 @@ def test_a_changed_number_never_passes(job: Any, number: int) -> None:
 # --- The whole resume ---
 
 
-def test_the_base_resume_is_always_true() -> None:
+def test_the_base_resume_is_always_true_and_has_everything() -> None:
     for profile in (PROFILE, SPARSE):
-        resume = base_resume(profile, TODAY)
+        resume = base_resume(profile)
         assert check_resume(resume, profile) == []
-        assert repair_structure(resume, profile, TODAY) == (resume, [])
+        assert repair_structure(resume, profile) == (resume, [])
+        assert missing_facts(resume, profile) == []
+    assert [len(job.bullets) for job in base_resume(PROFILE).experience] == [6, 3, 2]
 
 
-def test_recent_jobs_have_six_points_and_older_jobs_three() -> None:
-    limits = [bullet_limit(job, TODAY) for job in PROFILE.experience]
-    assert limits == [6, 3, 3]
-    recent = PROFILE.experience[1].model_copy(update={"end": "2021-12"})
-    assert bullet_limit(recent, TODAY) == 6
-    assert bullet_limit(SPARSE.experience[0], TODAY) == 6
+def test_there_is_no_limit_for_long_resumes() -> None:
+    job = PROFILE.experience[2]
+    points = [
+        job.bullets[0].model_copy(update={"id": f"E3B{n}", "text": f"Did task {n}"})
+        for n in range(1, 30)
+    ]
+    project = OtherSection(
+        id="P1", title="Projects", items=[Fact(id=f"P1B{n}", text=f"Project {n}") for n in range(9)]
+    )
+    long = PROFILE.model_copy(
+        update={
+            "experience": [*PROFILE.experience[:2], job.model_copy(update={"bullets": points})],
+            "other_sections": [project],
+        }
+    )
+    resume = base_resume(long)
+    assert len(resume.experience[2].bullets) == 29
+    assert len(resume.other_sections[0].lines) == 9
+    assert recheck_resume(resume, long, SAM) == (resume, [])
 
 
 def test_missing_repeated_and_moved_jobs_are_repaired() -> None:
-    base = base_resume(PROFILE, TODAY)
+    base = base_resume(PROFILE)
     first, second, third = base.experience
     unknown = TailoredExperience(experience_id="E9", bullets=first.bullets)
     broken = base.model_copy(update={"experience": [third, unknown, first]})
-    fixed, problems = repair_structure(broken, PROFILE, TODAY)
+    fixed, problems = repair_structure(broken, PROFILE)
     assert [job.experience_id for job in fixed.experience] == ["E1", "E2", "E3"]
     assert fixed.experience[1] == second
-    assert [p.check for p in problems] == ["history"]
+    assert [p.check for p in problems] == ["history", "complete"]
 
 
-def test_too_many_points_and_unknown_ids_are_removed() -> None:
-    base = base_resume(PROFILE, TODAY)
-    long = [CitedText(text="Led a team of 9", source_ids=["E2B1"])] * 5
+def test_everything_that_is_missing_comes_back_at_its_own_place() -> None:
+    base = base_resume(PROFILE)
+    one = CitedText(text="Led a team of 9", source_ids=["E2B1"])
     changed = base.model_copy(
         update={
+            "summary": [],
             "experience": [
-                base.experience[0],
-                TailoredExperience(experience_id="E2", bullets=long),
+                TailoredExperience(
+                    experience_id="E1",
+                    bullets=[base.experience[0].bullets[n] for n in (4, 0, 2)],
+                ),
+                TailoredExperience(experience_id="E2", bullets=[one]),
                 TailoredExperience(experience_id="E3", bullets=[]),
             ],
             "skill_ids": ["K2", "K2", "K77", "C1"],
-            "certification_ids": ["C1", "C9"],
+            "certification_ids": ["C9"],
         }
     )
-    fixed, problems = repair_structure(changed, PROFILE, TODAY)
-    assert len(fixed.experience[1].bullets) == 3
-    assert len(fixed.experience[2].bullets) == 1
-    assert (fixed.skill_ids, fixed.certification_ids) == (["K2"], ["C1"])
-    assert {p.check for p in problems} == {"length", "skills"}
+    assert "E1B2" in missing_facts(changed, PROFILE)
+    fixed, problems = repair_structure(changed, PROFILE)
+    order = [line.source_ids[0] for line in fixed.experience[0].bullets]
+    assert order == ["E1B5", "E1B6", "E1B1", "E1B2", "E1B3", "E1B4"]
+    assert fixed.experience[1].bullets[0] == one
+    assert (len(fixed.experience[1].bullets), len(fixed.experience[2].bullets)) == (3, 2)
+    assert fixed.summary == base.summary
+    assert (fixed.skill_ids[0], sorted(fixed.skill_ids)) == ("K2", sorted(base.skill_ids))
+    assert fixed.certification_ids == ["C1"]
+    assert {p.check for p in problems} == {"complete", "skills"}
+
+
+def test_only_what_dad_wanted_out_may_be_missing() -> None:
+    base = base_resume(PROFILE)
+    first = base.experience[0]
+    fewer = first.model_copy(update={"bullets": first.bullets[2:]})
+    changed = base.model_copy(update={"experience": [fewer, *base.experience[1:]]})
+    fixed, _ = repair_structure(changed, PROFILE, {"E1B1"})
+    assert fixed.experience[0].bullets[0].source_ids == ["E1B2"]
+    assert missing_facts(fixed, PROFILE) == ["E1B1"]
+
+
+def test_points_that_an_older_version_put_together_come_apart_again() -> None:
+    base = base_resume(PROFILE)
+    first = base.experience[0]
+    together = CitedText(
+        text="Supervised a team of 18 and planned daily routes", source_ids=["E1B1", "E1B3"]
+    )
+    old = first.model_copy(update={"bullets": [together, first.bullets[1]]})
+    changed = base.model_copy(update={"experience": [old, *base.experience[1:]]})
+    fixed, _ = repair_structure(changed, PROFILE)
+    assert fixed.experience[0] == first
 
 
 def test_failing_lines_become_the_original_words() -> None:
-    answer = TailorAnswer.model_validate(ANSWERS["Mock Medical Supplies"]).resume
-    resume, _ = repair_structure(answer, PROFILE, TODAY)
-    failing = {p.line for p in check_resume(resume, PROFILE)}
-    fixed = use_original(resume, PROFILE, failing, TODAY)
-    assert check_resume(fixed, PROFILE) == []
-    assert fixed.headline.text == PROFILE.headline
-    assert fixed.experience[0].bullets[1].text == (
-        "Led monthly stock counts and followed up differences"
-    )
-    # Lines that passed keep their new wording.
-    assert fixed.experience[0].bullets[0] == resume.experience[0].bullets[0]
-    everything = " ".join(line.text for line in lines_of(fixed))
-    assert "SAP" not in everything
-    assert "500" not in everything
-
-
-def test_an_original_fact_is_never_shown_twice() -> None:
-    base = base_resume(PROFILE, TODAY)
-    bad = CitedText(text="Managed SAP", source_ids=["E1B1"])
-    bullets = [base.experience[0].bullets[0], bad]
+    base = base_resume(PROFILE)
+    first = base.experience[0]
+    good = CitedText(text="Led 18 staff across two shifts", source_ids=["E1B1"])
+    bad = CitedText(text="Managed stock records in SAP for 500 staff", source_ids=["E1B4"])
+    extra = CitedText(text="Invented", source_ids=["X1"])
+    bullets = [bad, good, *first.bullets[1:3], *first.bullets[4:]]
     changed = base.model_copy(
         update={
+            "headline": CitedText(text="SAP supervisor", source_ids=["S1"]),
+            "summary": [extra, *base.summary],
             "experience": [
                 TailoredExperience(experience_id="E1", bullets=bullets),
                 *base.experience[1:],
             ],
-            "summary": [CitedText(text="Invented", source_ids=["X1"])],
         }
     )
-    fixed = use_original(changed, PROFILE, {"E1_2", "summary_1"}, TODAY)
-    assert len(fixed.experience[0].bullets) == 1
-    assert [line.text for line in fixed.summary] == [PROFILE.summary_facts[0].text]
+    failing = {p.line for p in check_resume(changed, PROFILE)}
+    assert failing == {"headline", "summary_1", "E1_1"}
+    fixed = use_original(changed, PROFILE, failing)
     assert check_resume(fixed, PROFILE) == []
+    assert fixed.headline.text == PROFILE.headline
+    assert fixed.summary == base.summary
+    # The place stays, and lines that passed keep their new wording.
+    assert fixed.experience[0].bullets[:2] == [first.bullets[3], good]
+
+
+# --- What a new wording leaves out ---
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "lost"),
+    [
+        ("Supervised a team of 18 across two shifts", "Led 18 staff across two shifts", False),
+        ("Supervised a team of 18 across two shifts", "Supervised a team across two shifts", True),
+        ("Prepared weekly reports in Microsoft Excel", "Prepared weekly reports", True),
+        ("Built the Falcon stock tool in Python for 9 sites", "Built a tool for 9 sites", True),
+        (
+            "Trained new staff, checked papers, planned routes and followed up late orders",
+            "Trained new staff",
+            True,
+        ),
+    ],
+)
+def test_a_new_wording_may_not_leave_things_out(before: str, after: str, lost: bool) -> None:
+    assert bool(lost_in(before, after, PROFILE)) is lost
+
+
+def test_a_long_line_may_stay_long() -> None:
+    long = "Supervised a team of 18 across two shifts, " + "checked papers and routes, " * 10
+    job = PROFILE.experience[0]
+    fact = job.bullets[0].model_copy(update={"text": long})
+    profile = PROFILE.model_copy(
+        update={
+            "experience": [
+                job.model_copy(update={"bullets": [fact, *job.bullets[1:]]}),
+                *PROFILE.experience[1:],
+            ]
+        }
+    )
+    assert len(long) > 240
+    line = Line("E1_1", long.replace("Supervised", "Led"), ("E1B1",), "E1")
+    assert "length" not in {p.check for p in check_line(line, profile)}
+    much_longer = Line("E1_1", long + long, ("E1B1",), "E1")
+    assert "length" in {p.check for p in check_line(much_longer, profile)}
+
+
+def test_what_dad_adds_counts_only_for_its_own_place() -> None:
+    addition = Addition(id="N1", place="E1", text="I also used SAP for the stock counts")
+    known = with_additions(PROFILE, [addition])
+    line = Line("E1_7", "Used SAP for the stock counts", ("N1",), "E1")
+    assert check_line(line, known) == []
+    assert {p.check for p in check_line(line, PROFILE)} >= {"ids"}
+    other = Line("E2_4", "Used SAP for the stock counts", ("N1",), "E2")
+    assert "ownership" in {p.check for p in check_line(other, known)}
 
 
 # --- The second check, on Dad's laptop ---
@@ -342,11 +431,11 @@ def test_the_second_check_keeps_an_honest_resume_as_it_is() -> None:
     for name, content in files.items():
         if name.startswith("jobs/"):
             resume = TailoredResume.model_validate(content["resume"])
-            assert recheck_resume(resume, PROFILE, SAM, TODAY) == (resume, []), name
+            assert recheck_resume(resume, PROFILE, SAM) == (resume, []), name
 
 
 def test_the_second_check_puts_back_what_the_worker_missed() -> None:
-    honest = base_resume(PROFILE, TODAY)
+    honest = base_resume(PROFILE)
     first, *others = honest.experience
     bad = honest.model_copy(
         update={
@@ -369,6 +458,6 @@ def test_the_second_check_puts_back_what_the_worker_missed() -> None:
             "skill_ids": [*honest.skill_ids, "K99"],
         }
     )
-    resume, problems = recheck_resume(bad, PROFILE, SAM, TODAY)
+    resume, problems = recheck_resume(bad, PROFILE, SAM)
     assert resume == honest
     assert {p.check for p in problems} >= {"contact", "names", "numbers", "history", "skills"}

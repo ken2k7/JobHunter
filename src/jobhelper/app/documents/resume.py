@@ -16,13 +16,11 @@ from jobhelper.shared.models import (
     Certification,
     ContactDetails,
     Profile,
-    TailoredExperience,
     TailoredResume,
 )
 from jobhelper.shared.paths import resource_folder
 
 TEMPLATE = "resume_default.docx"
-MOST_PAGES = 2
 LINE_LENGTH = 90  # Letters that fit on one line of contact details.
 DASH = "\u2013"
 MONTHS = (
@@ -122,6 +120,7 @@ def resume_content(
 ) -> dict[str, Any]:
     """The words for each place in the template. Empty parts are left out of the file."""
     points = {part.experience_id: part.bullets for part in resume.experience}
+    others = {part.section_id: part.lines for part in resume.other_sections}
     skills = {item.id: item for item in profile.skills}
     education = {item.id: item for item in profile.education}
     certificates = {item.id: item for item in profile.certifications}
@@ -131,7 +130,7 @@ def resume_content(
         "contact": "\n".join(contact_lines(contact)),
         "headline": clean(resume.headline.text).rstrip("."),
         "summary": " ".join(sentence(line.text) for line in resume.summary),
-        "skills": ", ".join(clean(skills[name].name) for name in resume.skill_ids),
+        "skills": ", ".join(clean(skills[n].name) for n in resume.skill_ids if n in skills),
         "experience": [
             {
                 "title": clean(job.title),
@@ -143,6 +142,11 @@ def resume_content(
                 "points": [sentence(point.text) for point in points.get(job.id, [])],
             }
             for job in profile.experience
+        ],
+        "sections": [
+            {"title": clean(section.title), "points": [sentence(line.text) for line in lines]}
+            for section in profile.other_sections
+            if (lines := others.get(section.id))
         ],
         "education": [
             {
@@ -184,18 +188,3 @@ def make_resume(
     file = io.BytesIO()
     template.save(file)
     return file.getvalue()
-
-
-def shorter(resume: TailoredResume) -> TailoredResume | None:
-    """Without the last point of the oldest job that has more than one.
-
-    The most useful points come first, and every job stays. ``None`` means that nothing is left
-    to remove.
-    """
-    for index in reversed(range(len(resume.experience))):
-        part = resume.experience[index]
-        if len(part.bullets) > 1:
-            cut = TailoredExperience(experience_id=part.experience_id, bullets=part.bullets[:-1])
-            jobs = [*resume.experience[:index], cut, *resume.experience[index + 1 :]]
-            return resume.model_copy(update={"experience": jobs})
-    return None

@@ -31,7 +31,15 @@ export function useJobActions(job: JobRow) {
     onError: toast.error,
   });
   const openPdf = useMutation({
-    mutationFn: () => api("post", "/api/jobs/{job_id}/pdf", { path: { job_id: job.id } }),
+    mutationFn: (what: Schema["ToPrint"]["what"]) =>
+      api("post", "/api/jobs/{job_id}/pdf", { path: { job_id: job.id }, body: { what } }),
+    onSuccess: (saved) => {
+      showSaved(client, saved.job, saved.counts);
+    },
+    onError: toast.error,
+  });
+  const putBack = useMutation({
+    mutationFn: () => api("post", "/api/jobs/{job_id}/put-back", { path: { job_id: job.id } }),
     onSuccess: (saved) => {
       showSaved(client, saved.job, saved.counts);
     },
@@ -74,6 +82,9 @@ export function useJobActions(job: JobRow) {
     openResume: () => {
       open.mutate("resume");
     },
+    openLetter: () => {
+      open.mutate("cover_letter");
+    },
     openNotes: () => {
       open.mutate("notes");
     },
@@ -84,7 +95,15 @@ export function useJobActions(job: JobRow) {
     canMakePdf: session?.can_make_pdf ?? false,
     isMakingPdf: openPdf.isPending,
     openPdf: () => {
-      openPdf.mutate();
+      openPdf.mutate("resume");
+    },
+    openLetterPdf: () => {
+      openPdf.mutate("cover_letter");
+    },
+    isPuttingBack: putBack.isPending,
+    /** Every line of Dad's own resume is there again. */
+    putBack: () => {
+      putBack.mutate();
     },
   };
 }

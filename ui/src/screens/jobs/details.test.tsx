@@ -355,6 +355,10 @@ test("the tabs work with the arrow keys", async () => {
   expect(reworded?.textContent).not.toContain(words.why);
   await expectAccessible();
   await user.keyboard("{ArrowRight}");
+  expect(document.activeElement).toBe(tab(words.letter));
+  expect(panel().getByRole("tabpanel").textContent).toContain("I led a team of 18.");
+  await expectAccessible();
+  await user.keyboard("{ArrowRight}");
   expect(document.activeElement).toBe(tab(words.posting));
   expect(panel().getByRole("tabpanel").textContent).toContain(
     "Lead a shift team.\n\nForklift licence needed.",
@@ -526,4 +530,53 @@ test("reading the posting of an old application asks nothing", async () => {
   });
   leaveAndComeBack();
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("lines that an older version left out can be put back", async () => {
+  const jobs = new PretendJobs();
+  const lost = "Built a small racing drone";
+  jobs.change(1, {
+    has_left_out_lines: true,
+    resume_changes: [
+      {
+        kind: "left_out",
+        what: "Left out a line of your projects",
+        before: [lost],
+        after: [],
+        why: null,
+        requirement: null,
+      },
+    ],
+  });
+  const { user, server } = await openJob(jobs);
+  await user.click(panel().getByRole("tab", { name: words.changes }));
+  expect(panel().getByText(lost)).toBeTruthy();
+  await user.click(press(words.putBack));
+  await panel().findByText(words.noChanges);
+  expect(server.sent("POST /api/jobs/1/put-back")).toHaveLength(1);
+});
+
+test("the list of changes of an older job is not empty by mistake", async () => {
+  const jobs = new PretendJobs();
+  jobs.change(1, { resume_changes: [], are_changes_known: false });
+  const { user } = await openJob(jobs);
+  await user.click(panel().getByRole("tab", { name: words.changes }));
+  expect(panel().getByText(words.changesWaiting)).toBeTruthy();
+});
+
+test("the cover letter opens in Word, and a job without one says what to do", async () => {
+  const jobs = new PretendJobs();
+  jobs.makeFiles(1);
+  const { user, server } = await openJob(jobs);
+  await user.click(await panel().findByRole("button", { name: copy.jobs.openLetter }));
+  await waitFor(() => {
+    expect(server.sent("POST /api/jobs/1/open")).toEqual([{ what: "cover_letter" }]);
+  });
+  jobs.change(1, { cover_letter: null });
+  act(() => {
+    server.publish({ topic: "jobs" });
+  });
+  await user.click(panel().getByRole("tab", { name: words.letter }));
+  await panel().findByText(words.noLetter);
+  expect(panel().queryByRole("button", { name: copy.jobs.openLetter })).toBeNull();
 });

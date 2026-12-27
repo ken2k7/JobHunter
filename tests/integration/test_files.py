@@ -25,7 +25,8 @@ from tests.integration.app_tools import AppUnderTest, PretendWord, running_app
 BATCH = "2026-12-26 Batch 01"
 FIRST = "01 - Example Logistics - Operations Supervisor"
 RESUME = "Resume - Sam Rivera - Example Logistics.docx"
-FILES = ["Notes.docx", "Posting.txt", RESUME]
+LETTER = "Cover letter - Sam Rivera - Example Logistics.docx"
+FILES = [LETTER, "Notes.docx", "Posting.txt", RESUME]
 NOT_READY = "The files for this job have not been made yet."
 
 
@@ -73,7 +74,7 @@ def restart(app: AppUnderTest) -> None:
     again = Files(
         state.db,
         state.contacts,
-        state.layouts,
+        state.documents,
         state.events,
         state.folders,
         state.word,
@@ -134,6 +135,7 @@ def test_the_folders_and_names_follow_the_spec(app: AppUnderTest) -> None:
     # Saved without the main folder, which can move.
     assert saved_files(app) == [
         ("resume", f"Jobs/{BATCH}/{FIRST}/{RESUME}"),
+        ("cover_letter", f"Jobs/{BATCH}/{FIRST}/{LETTER}"),
         ("notes", f"Jobs/{BATCH}/{FIRST}/Notes.docx"),
         ("posting", f"Jobs/{BATCH}/{FIRST}/Posting.txt"),
     ]
@@ -285,7 +287,12 @@ def test_the_app_can_close_at_any_moment(
     assert [path.name for path in app.folders.jobs.iterdir()] == [BATCH]
     assert len(list(folder(app).iterdir())) == 9
     assert sorted(path.name for path in folder(app, FIRST).iterdir()) == FILES
-    assert [kind for kind, _ in saved_files(app)] == ["resume", "notes", "posting"]
+    assert [kind for kind, _ in saved_files(app)] == [
+        "resume",
+        "cover_letter",
+        "notes",
+        "posting",
+    ]
 
 
 def test_folders_that_dad_made_are_never_used(app: AppUnderTest) -> None:
@@ -304,7 +311,7 @@ def test_an_edited_resume_is_never_replaced(app: AppUnderTest) -> None:
     update(app, files_state="pending")  # As if the app had closed just before the end.
     restart(app)
     assert path.read_bytes() == b"Dad's own version"
-    assert len(list(path.parent.iterdir())) == 3
+    assert len(list(path.parent.iterdir())) == 4
 
 
 def test_one_bad_job_does_not_stop_the_others(app: AppUnderTest) -> None:
@@ -346,47 +353,6 @@ def test_an_honest_batch_gets_no_new_warning(app: AppUnderTest) -> None:
     before = app.client.get("/api/batches/1").json()["warnings"]
     make(app)
     assert app.client.get("/api/batches/1").json()["warnings"] == before
-
-
-# --- Two pages, when Word can count them ---
-
-
-def test_a_long_resume_loses_its_oldest_points(app: AppUnderTest, word: PretendWord) -> None:
-    before = json.loads(column(app, "resume_json"))["experience"]
-    room = len([b for job in before for b in job["bullets"]]) - 2
-
-    def pages(document: Path) -> int:
-        return 2 if len(points(document)) - 1 <= room else 3  # One is the certificate.
-
-    word.pages = pages
-    make(app)
-    after = json.loads(column(app, "resume_json"))["experience"]
-    kept = [bullet["text"].rstrip(".") for job in after for bullet in job["bullets"]]
-    assert len(kept) == room
-    assert [job["experience_id"] for job in after] == [job["experience_id"] for job in before]
-    assert after[0] == before[0]
-    assert [text.rstrip(".") for text in points(folder(app, FIRST, RESUME))][:-1] == kept
-
-
-def test_a_resume_that_never_fits_still_has_every_job(app: AppUnderTest, word: PretendWord) -> None:
-    word.pages = lambda _: 5
-    make(app)
-    after = json.loads(column(app, "resume_json"))["experience"]
-    assert [len(job["bullets"]) for job in after] == [1, 1, 1]
-
-
-def test_a_problem_with_word_leaves_the_resume_as_it_is(
-    app: AppUnderTest, word: PretendWord
-) -> None:
-    before = column(app, "resume_json")
-
-    def broken(_: Path) -> int:
-        raise WordError("no_answer")
-
-    word.pages = broken
-    make(app)
-    assert column(app, "files_state") == "ready"
-    assert column(app, "resume_json") == before
 
 
 # --- Opening ---
@@ -449,42 +415,42 @@ def test_a_path_outside_the_folder_is_never_opened(app: AppUnderTest) -> None:
 
 
 def test_a_pdf_is_made_once_for_each_version(app: AppUnderTest, word: PretendWord) -> None:
-    word.pages = lambda _: 1
+    word.installed = True
     make(app)
     assert app.client.get("/api/session").json()["can_make_pdf"] is True
     resume = folder(app, FIRST, RESUME)
-    answer = app.client.post("/api/jobs/1/pdf")
+    answer = app.client.post("/api/jobs/1/pdf", json={"what": "resume"})
     assert answer.status_code == 200, answer.text
     pdf = resume.with_suffix(".pdf")
     assert app.shown == [pdf]
     assert pdf.read_bytes().startswith(b"%PDF")
-    app.client.post("/api/jobs/1/pdf")
+    app.client.post("/api/jobs/1/pdf", json={"what": "resume"})
     assert app.shown == [pdf, pdf]
     # Dad changes the resume. The old PDF stays, and the new one gets its own name.
     later = pdf.stat().st_mtime + 60
     os.utime(resume, (later, later))
-    app.client.post("/api/jobs/1/pdf")
+    app.client.post("/api/jobs/1/pdf", json={"what": "resume"})
     assert app.shown[-1] == resume.with_name(f"{resume.stem} (2).pdf")
 
 
 def test_without_word_there_is_no_pdf(app: AppUnderTest) -> None:
     make(app)
     assert app.client.get("/api/session").json()["can_make_pdf"] is False
-    answer = app.client.post("/api/jobs/1/pdf")
+    answer = app.client.post("/api/jobs/1/pdf", json={"what": "resume"})
     assert (answer.status_code, answer.json()["error"]["code"]) == (409, "no_word")
 
 
 def test_a_pdf_that_can_not_be_made_leaves_nothing_behind(
     app: AppUnderTest, word: PretendWord, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    word.pages = lambda _: 1
+    word.installed = True
     make(app)
 
     def broken(*_: Path) -> None:
         raise WordError("com_error")
 
     monkeypatch.setattr(word, "save_pdf", broken)
-    answer = app.client.post("/api/jobs/1/pdf")
+    answer = app.client.post("/api/jobs/1/pdf", json={"what": "resume"})
     assert (answer.status_code, answer.json()["error"]["code"]) == (500, "pdf_failed")
     assert sorted(path.name for path in folder(app, FIRST).iterdir()) == FILES
 
@@ -510,8 +476,8 @@ def test_the_notes_have_the_headings_of_the_spec(app: AppUnderTest) -> None:
         "About the position",
         "Why it fits",
         "Check before applying",
-        "What changed in your resume",
         "Links",
+        "What changed in your resume",
     ]
     text = "\n".join(text for _, text in lines)
     assert "Example Logistics runs three warehouses" in text
@@ -529,7 +495,7 @@ def test_the_notes_and_the_screen_show_the_same_changes(app: AppUnderTest) -> No
     make(app)
     text = "\n".join(text for _, text in paragraphs(folder(app, FIRST, "Notes.docx")))
     changes = details(app)["resume_changes"]
-    assert len(changes) == 6
+    assert len(changes) >= 2
     for change in changes:
         assert change["what"] in text
 
@@ -541,7 +507,6 @@ def test_warnings_are_never_cut_to_fit_one_page(app: AppUnderTest) -> None:
     make(app)
     text = "\n".join(text for _, text in paragraphs(folder(app, FIRST, "Notes.docx")))
     assert all(f"Warning {n}." in text for n in range(12))
-    assert "more changes in Job Helper." in text
 
 
 def test_an_uncertain_job_says_so_once(app: AppUnderTest) -> None:

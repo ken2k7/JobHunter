@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import zipfile
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -15,42 +16,58 @@ from docx import Document
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
 
-from jobhelper.app.documents.own_layout import LayoutError, OwnLayout
+from jobhelper.app.documents.own_layout import LayoutError, OwnLayout, _with_new_words
 from jobhelper.app.documents.paragraphs import paragraphs_in, text_of
 from jobhelper.app.services.resume_text import extract_text
-from jobhelper.shared.models import ContactDetails, Profile, TailoredResume
-from jobhelper.shared.truth import base_resume
+from jobhelper.shared.models import CitedText, ContactDetails, Profile, TailoredResume
+from jobhelper.shared.truth import Addition, base_resume
 from tests import own_resumes
 from tests.own_resumes import CONTACT, LAYOUTS, PROFILE
 
 NOW = datetime(2026, 12, 27, 9, 0, tzinfo=UTC)
-ANSWERS = Path(__file__).resolve().parents[2] / "fixtures" / "engine" / "tailor_resume.json"
 HEADLINE = "Shift and dispatch supervisor for logistics teams"
+REWORDED = "Supervised 18 staff across two shifts"
 # The order and the words of the tailored resume, for each job.
 POINTS = [
     [
-        "Supervised 18 staff across two shifts",
+        REWORDED,
         "Reduced late dispatches by 22% in one year",
         "Gave safety introductions to new warehouse staff",
         "Led monthly stock counts and followed up differences",
         "Planned daily routes for 25 delivery vehicles",
+        "Prepared weekly performance reports in Microsoft Excel",
     ],
-    ["Led a team of 9 receiving and storing goods", "Trained 14 new starters in forklift safety"],
+    [
+        "Led a team of 9 receiving and storing goods",
+        "Trained 14 new starters in forklift safety",
+        "Helped move 4,000 pallets to a new warehouse",
+    ],
     [
         "Prepared delivery papers for 30 drivers a day",
         "Updated customers when deliveries were late",
     ],
 ]
-LEFT_OUT = [
-    "Prepared weekly performance reports in Microsoft Excel",
-    "Helped move 4,000 pallets to a new warehouse",
-    "Supervised a team of 18 across two shifts",
-]
+OLD = "Supervised a team of 18 across two shifts"
 
 
 def tailored(**changes: Any) -> TailoredResume:
-    answer = json.loads(ANSWERS.read_text(encoding="utf-8"))["saved"][0]["answer"]["resume"]
-    answer["headline"]["text"] = HEADLINE
+    """The headline, one point and the order of three lists are different."""
+    base = base_resume(profile())
+    facts = {fact["text"]: fact["id"] for job in PROFILE["experience"] for fact in job["bullets"]}
+    facts[REWORDED] = facts[OLD]
+    answer = {
+        **base.model_dump(mode="json"),
+        "headline": {"text": HEADLINE, "source_ids": ["S1", "E1"]},
+        "summary": [line.model_dump(mode="json") for line in reversed(base.summary)],
+        "experience": [
+            {
+                "experience_id": job["id"],
+                "bullets": [{"text": text, "source_ids": [facts[text]]} for text in points],
+            }
+            for job, points in zip(PROFILE["experience"], POINTS, strict=True)
+        ],
+        "skill_ids": ["K3", "K2", "K4", "K1", "K5"],
+    }
     return TailoredResume.model_validate({**answer, **changes})
 
 
@@ -103,47 +120,77 @@ def test_only_the_tailored_lines_change(tmp_path: Path, name: str) -> None:
     text = " ".join(bare(line) for line in new)
     for points in POINTS:
         assert all(text.count(point) == 1 for point in points)
-    assert not any(point in text for point in LEFT_OUT)
-    # Whatever is not in the profile stays exactly as Dad wrote it.
-    replaced = {bare(line) for points in POINTS for line in points}
-    facts = [b["text"] for job in PROFILE["experience"] for b in job["bullets"]]
-    facts += [fact["text"] for fact in PROFILE["summary_facts"]] + [PROFILE["headline"]]
-    facts += [skill["name"] for skill in PROFILE["skills"]]
+    assert OLD not in text
+    assert PROFILE["headline"].casefold() not in text.casefold()
+    # Nothing is lost, and there is no gap: every other word is still there.
+    assert len(new) == len("\n".join(old).split("\n"))
+    changed = {PROFILE["headline"].casefold(), OLD.casefold()}
+    changed |= {fact["text"].casefold() for fact in PROFILE["summary_facts"]}
+    changed |= {skill["name"].casefold() for skill in PROFILE["skills"]}
     others = [
-        part
+        bare(part)
         for line in old
-        for part in line.split("\n")
-        if not any(fact.casefold() in part.casefold() for fact in facts)
+        for part in re.split(r"\n|(?<=[.]) ", line)
+        if not any(fact in part.casefold() for fact in changed)
     ]
     assert others
-    assert all(part in "\n".join(new) for part in others)
+    assert all(part in text for part in others)
     assert layout.not_found == []
     # The list of changes for Dad is made from this, so it must say what is in the file.
     assert [sorted(b.text for b in part.bullets) for part in written.experience] == [
         sorted(points) for points in POINTS
     ]
-    order = [bare(line) for line in new if bare(line) in replaced]
+    points = {line for part in POINTS for line in part}
+    order = [bare(line) for line in new if bare(line) in points]
     assert order in ([], [b.text for part in written.experience for b in part.bullets])
 
 
 @pytest.mark.parametrize("name", LAYOUTS)
 def test_an_unchanged_resume_keeps_every_line(tmp_path: Path, name: str) -> None:
     before = LAYOUTS[name]()
-    same = base_resume(profile(), NOW.date())
+    same = base_resume(profile())
     after, written = open_layout(tmp_path, before).make(same, NOW)
     assert "\n".join(lines(after)).split("\n") == "\n".join(lines(before)).split("\n")
     assert written == same
 
 
 @pytest.mark.parametrize("name", LAYOUTS)
-def test_more_points_than_before_look_like_the_others(tmp_path: Path, name: str) -> None:
-    resume = tailored()
-    extra = {"text": "Supervised two shifts", "source_ids": ["E3B1"]}
-    resume.experience[2].bullets += [type(resume.experience[2].bullets[0]).model_validate(extra)]
-    after, _ = open_layout(tmp_path, LAYOUTS[name]()).make(resume, NOW)
+def test_a_line_that_dad_adds_looks_like_the_others(tmp_path: Path, name: str) -> None:
+    said = Addition(id="N1", place="E3", text="Checked two warehouses every night")
+    skill = Addition(id="N2", place="skills", text="Cold storage")
+    resume = base_resume(profile())
+    line = CitedText(text=said.text, source_ids=["N1"])
+    resume.experience[2].bullets.insert(1, line)
+    resume.skill_ids.append("N2")
+    after, written = open_layout(tmp_path, LAYOUTS[name]()).make(resume, NOW, [said, skill])
     text = "\n".join(lines(after))
-    assert text.count("Supervised two shifts") == 1
-    assert text.index("Demo Haulage") < text.index("Supervised two shifts")
+    assert text.count(said.text) == 1
+    assert text.index("Demo Haulage") < text.index(said.text)
+    assert text.index("delivery papers") < text.index(said.text) < text.index("Updated customers")
+    assert written.experience[2].bullets == resume.experience[2].bullets
+    assert text.count("Cold storage") == 1
+    assert "N2" in written.skill_ids
+
+
+@pytest.mark.parametrize("name", LAYOUTS)
+def test_only_what_dad_wants_out_goes(tmp_path: Path, name: str) -> None:
+    before = LAYOUTS[name]()
+    resume = base_resume(profile())
+    first = resume.experience[0]
+    gone = first.bullets.pop(3).text
+    resume.skill_ids.remove("K5")
+    # Without a clear wish, a missing line stays where it is.
+    layout = open_layout(tmp_path, before)
+    same, written = layout.make(resume, NOW)
+    assert "\n".join(lines(same)).split("\n") == "\n".join(lines(before)).split("\n")
+    assert written.experience == base_resume(profile()).experience
+    after, written = layout.make(resume, NOW, (), {"E1B4", "K5"})
+    text = " ".join(lines(after))
+    assert gone not in text
+    assert [line.source_ids[0] for line in written.experience[0].bullets].count("E1B4") == 0
+    assert all(line.text in text for part in resume.experience for line in part.bullets)
+    assert "K5" not in written.skill_ids
+    assert [bare(line) for line in lines(after)].count("Microsoft Excel") == 0
 
 
 # --- The look -----------------------------------------------------------------------------
@@ -155,7 +202,7 @@ def test_points_keep_their_style_and_the_space_below_the_last_one(tmp_path: Path
     assert first.pPr.pStyle.val == "ListBullet"
     assert {look for _, look in looks(first)} == {"color"}
     spaces = [paragraph(after, point).pPr.spacing for point in POINTS[0]]
-    assert [space is not None for space in spaces] == [False, False, False, False, True]
+    assert [space is not None for space in spaces] == [*[False] * 5, True]
     assert "Georgia" in Document(io.BytesIO(after)).styles["Normal"].font.name
 
 
@@ -174,7 +221,7 @@ def test_a_bold_start_capitals_and_the_full_stop_stay(tmp_path: Path) -> None:
     after, _ = open_layout(tmp_path, own_resumes.typed_points()).make(tailored(), NOW)
     assert HEADLINE.upper() in lines(after)
     reworded = [run for run in looks(paragraph(after, "18 staff")) if run[0].strip("\u2022\t ")]
-    assert reworded == [("Supervised", "b"), ("18 staff across two shifts.", "")]
+    assert reworded == [("Supervised", "b"), (" 18 staff across two shifts.", "")]
     assert "Supervised 18 staff across two shifts." in " ".join(lines(after))
     skills = looks(paragraph(after, "Key skills"))
     assert skills[0] == ("Key skills: ", "b")
@@ -187,15 +234,17 @@ def test_points_stay_below_their_own_caption(tmp_path: Path) -> None:
     new = [bare(line) for line in lines(after)]
     caption = new.index("Other duties:")
     assert new[caption - 1] == POINTS[0][4]
-    assert new[caption + 1 : caption + 3] == [POINTS[0][2], POINTS[0][3]]
+    assert new[caption + 1 : caption + 4] == [POINTS[0][2], POINTS[0][3], POINTS[0][5]]
     assert [b.source_ids[0] for b in written.experience[0].bullets] == [
         *("E1B1", "E1B2", "E1B3"),
-        *("E1B5", "E1B4"),
+        *("E1B5", "E1B4", "E1B6"),
     ]
     # Without a point below it, the caption goes too.
     resume = tailored()
-    resume.experience[0].bullets = resume.experience[0].bullets[:2]
-    assert "Other duties:" not in lines(layout.make(resume, NOW)[0])
+    del resume.experience[0].bullets[2:4]
+    del resume.experience[0].bullets[-1]
+    left_out = {"E1B4", "E1B5", "E1B6"}
+    assert "Other duties:" not in lines(layout.make(resume, NOW, (), left_out)[0])
 
 
 def test_the_old_words_are_not_hidden_in_a_text_box(tmp_path: Path) -> None:
@@ -243,28 +292,87 @@ def test_a_file_without_a_headline_or_summary_gets_none(tmp_path: Path) -> None:
     assert HEADLINE not in " ".join(lines(after))
 
 
-@pytest.mark.parametrize("name", LAYOUTS)
-def test_a_job_without_points_keeps_its_title(tmp_path: Path, name: str) -> None:
-    resume = tailored()
-    resume.experience[2].bullets = []
-    after, _ = open_layout(tmp_path, LAYOUTS[name]()).make(resume, NOW)
-    text = "\n".join(lines(after))
-    assert "Dispatch Assistant" in text
-    assert "delivery papers" not in text
-
-
-def test_a_new_fact_gets_a_place_and_a_deleted_one_goes(tmp_path: Path) -> None:
-    """Dad added a point to his first job in Job Helper and deleted two others there."""
+def test_a_new_fact_gets_a_place_and_nothing_else_goes(tmp_path: Path) -> None:
+    """Dad added a point to his first job in Job Helper. Two others are only in his file."""
     jobs = json.loads(json.dumps(PROFILE["experience"]))
     added = {"id": "E1B9", "text": "Managed the night shift in Ramadan"}
     jobs[0]["bullets"] = [*jobs[0]["bullets"][1:-1], added]
     facts = profile(experience=jobs)
-    resume = base_resume(facts, NOW.date())
-    after, _ = open_layout(tmp_path, own_resumes.two_columns(), facts).make(resume, NOW)
+    layout = open_layout(tmp_path, own_resumes.two_columns(), facts)
+    after, _ = layout.make(base_resume(facts), NOW)
     new = [bare(line) for line in lines(after)]
+    missing = [OLD, "Prepared weekly performance reports in Microsoft Excel"]
     assert added["text"] in new
-    assert "Supervised a team of 18 across two shifts" not in new
-    assert "Prepared weekly performance reports in Microsoft Excel" not in new
+    assert all(line in new for line in missing)
+    assert layout.not_in_profile[: len(missing)] == missing
+
+
+def test_a_corrected_point_replaces_the_old_one(tmp_path: Path) -> None:
+    jobs = json.loads(json.dumps(PROFILE["experience"]))
+    jobs[0]["bullets"][0]["text"] = "Supervised a team of 20 in three shifts"
+    facts = profile(experience=jobs)
+    after, _ = open_layout(tmp_path, own_resumes.two_columns(), facts).make(base_resume(facts), NOW)
+    text = " ".join(lines(after))
+    assert "Supervised a team of 20 in three shifts" in text
+    assert OLD not in text
+
+
+def test_projects_with_their_own_headings_stay_in_their_place(tmp_path: Path) -> None:
+    """The points of a project may change places, but never go to another project."""
+    document = Document(io.BytesIO(own_resumes.simple()))
+    projects = {
+        "Falcon stock tool (2023)": ["Built a stock list for 9 sites", "Trained 40 people"],
+        "Night delivery trial (2021)": ["Tested 3 routes at night", "Wrote the final report"],
+    }
+    document.add_paragraph("PROJECTS")
+    for name, points in projects.items():
+        document.add_paragraph(name)
+        for point in points:
+            document.add_paragraph(point, style="List Bullet")
+    items = [point for points in projects.values() for point in points]
+    section = {
+        "id": "P1",
+        "title": "Projects",
+        "items": [{"id": f"P1B{n}", "text": text} for n, text in enumerate(items, start=1)],
+    }
+    facts = profile(other_sections=[section])
+    resume = base_resume(facts)
+    resume.other_sections[0].lines = [resume.other_sections[0].lines[n] for n in (3, 1, 0, 2)]
+    resume.other_sections[0].lines[3] = CitedText(
+        text="Tested three night routes", source_ids=["P1B3"]
+    )
+    layout = open_layout(tmp_path, own_resumes.saved(document), facts)
+    after, written = layout.make(resume, NOW)
+    new = [bare(line) for line in lines(after)]
+    start = new.index("Falcon stock tool (2023)")
+    assert new[start:] == [
+        "Falcon stock tool (2023)",
+        "Trained 40 people",
+        "Built a stock list for 9 sites",
+        "Night delivery trial (2021)",
+        "Wrote the final report",
+        "Tested three night routes",
+    ]
+    assert [line.text for line in written.other_sections[0].lines] == [
+        *new[start + 1 : start + 3],
+        *new[start + 4 :],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("line", "fact", "new", "expected"),
+    [
+        ("Led 9 people.", "Led 9 people", "Led nine people", "Led nine people."),
+        # Words that only the file has may not get lost.
+        ("Led 9 people, also at night", "Led 9 people", "Led nine staff", None),
+        ("Led 9 people. Moved goods.", "Moved goods", "Moved stock", "Led 9 people. Moved stock."),
+        ("With 9 years in fleet work", "9 years in fleet work", "Fleet work: 9 years", None),
+        ("led 9 people", "Led 9 people", "Managed 9 people", "managed 9 people"),
+        ("Led 8 people daily", "Led 9 people daily", "Led 9 people daily", "Led 9 people daily"),
+    ],
+)
+def test_new_words_inside_a_line(line: str, fact: str, new: str, expected: str | None) -> None:
+    assert _with_new_words(line, fact, new) == expected
 
 
 def test_the_same_words_in_two_jobs_are_kept_apart(tmp_path: Path) -> None:
@@ -278,7 +386,7 @@ def test_the_same_words_in_two_jobs_are_kept_apart(tmp_path: Path) -> None:
                 " a team of 9 receiving and storing goods.",
             )
     facts = profile(experience=jobs)
-    resume = base_resume(facts, NOW.date())
+    resume = base_resume(facts)
     resume.experience[1].bullets[0].text = "Led 9 people receiving and storing goods"
     after, _ = open_layout(tmp_path, own_resumes.saved(document), facts).make(resume, NOW)
     new = [bare(line) for line in lines(after)]

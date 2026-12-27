@@ -23,6 +23,7 @@ from jobhelper.app.services.claude import ClaudeAccount
 from jobhelper.app.services.cleanup import Cleanup, Wipe
 from jobhelper.app.services.connection import Connection
 from jobhelper.app.services.contact import Contacts
+from jobhelper.app.services.documents import Documents
 from jobhelper.app.services.employers import Employers
 from jobhelper.app.services.excel import Tracker
 from jobhelper.app.services.files import Files
@@ -80,6 +81,7 @@ class AppState:
     preferences: PreferenceStore = field(init=False)
     employers: Employers = field(init=False)
     layouts: Layouts = field(init=False)
+    documents: Documents = field(init=False)
     files: Files = field(init=False)
     batches: Batches = field(init=False)
     jobs: Jobs = field(init=False)
@@ -118,10 +120,11 @@ class AppState:
             self.events,
             self.clock,
         )
+        self.documents = Documents(self.contacts, self.layouts, self.clock)
         self.files = Files(
             self.db,
             self.contacts,
-            self.layouts,
+            self.documents,
             self.events,
             self.folders,
             self.word,

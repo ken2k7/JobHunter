@@ -24,7 +24,13 @@ from tests.own_resumes import CONTACT, PROFILE
 
 NOW = datetime(2026, 12, 26, 9, 0, tzinfo=UTC)
 STANDARD = "New resumes have the look of Job Helper, not of your own file. My profile says why."
-OWN = {"is_own": True, "problems": [], "not_found": []}
+OWN = {"is_own": True, "problems": [], "not_found": [], "not_in_profile": []}
+
+
+def not_used(*problems: Any) -> dict[str, Any]:
+    return {"is_own": False, "problems": [*problems], "not_found": [], "not_in_profile": []}
+
+
 NOT_WORD = {"kind": "not_word", "name": ""}
 
 
@@ -128,7 +134,7 @@ def test_a_pdf_gets_the_look_of_job_helper(app: AppUnderTest) -> None:
             "UPDATE settings SET value_json = json_set(value_json, '$.file_name', 'CV.pdf') "
             "WHERE key = 'resume'"
         )
-    assert layout(app) == {"is_own": False, "problems": [NOT_WORD], "not_found": []}
+    assert layout(app) == not_used(NOT_WORD)
     assert not any(is_own(file) for file in make(app))
     assert warnings(app) == before  # Dad knows this since he added the file.
 
@@ -142,7 +148,7 @@ def test_a_date_that_dad_corrected_is_not_wrong_in_new_resumes(app: AppUnderTest
         )
     name = "Operations Supervisor, Example Freight Co"
     problems = [{"kind": "dates", "name": name}]
-    assert layout(app) == {"is_own": False, "problems": problems, "not_found": []}
+    assert layout(app) == not_used(*problems)
     assert not any(is_own(file) for file in make(app))
     assert warnings(app) == [*before, STANDARD]
     # He corrects the file too and adds it again.
@@ -164,23 +170,6 @@ def test_jobs_from_before_a_new_resume_use_the_older_file(app: AppUnderTest) -> 
         other.add_paragraph(f"In {year} I baked bread for a small shop in Doha, every single day.")
     assert upload(app, own_resumes.saved(other), "New.docx")["is_own"] is False
     assert all(is_own(file) for file in make(app))
-
-
-def test_a_resume_may_be_as_long_as_dads_own(app: AppUnderTest, word: PretendWord) -> None:
-    upload(app, own_resumes.two_columns())
-    before = number_of_points(app)
-    word.pages = lambda _: 4
-    make(app)
-    assert number_of_points(app) == before
-    assert before[0] > 1
-
-
-def test_a_long_resume_gets_shorter_in_the_own_look(app: AppUnderTest, word: PretendWord) -> None:
-    upload(app, own_resumes.two_columns())
-    word.pages = lambda document: 1 if document.name == "own.docx" else 3
-    files = make(app)
-    assert all(is_own(file) for file in files)
-    assert number_of_points(app) == [1, 1, 1]
 
 
 def test_dad_gets_a_resume_even_if_his_file_cannot_be_filled(

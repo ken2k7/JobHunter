@@ -316,6 +316,7 @@ def test_deleting_a_job_shows_and_removes_exactly_its_files(app: AppUnderTest) -
     plan = app.client.get("/api/jobs/1/deletion").json()
     assert plan["folder"] == str(folder)
     assert plan["files"] == [
+        "Cover letter - Sam Rivera - Example Logistics.docx",
         "Notes.docx",
         "Posting.txt",
         "Resume - Sam Rivera - Example Logistics.docx",
@@ -332,7 +333,7 @@ def test_deleting_a_job_shows_and_removes_exactly_its_files(app: AppUnderTest) -
     app.state.files.look()
     assert not folder.exists(), "it is not made again"
     with app.state.db.reading() as connection:
-        for table in ("files", "job_events", "chats", "excel_snapshot"):
+        for table in ("files", "job_events", "chats", "excel_snapshot", "document_versions"):
             query = f"SELECT COUNT(*) FROM {table} WHERE job_id = 1"
             assert connection.execute(query).fetchone()[0] == 0, table
 

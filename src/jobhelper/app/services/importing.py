@@ -81,14 +81,22 @@ def _insert_job(
         "INSERT INTO jobs (batch_id, position, fingerprint, company, title, location, "
         "posting_url, apply_url, canonical_url, source, posted_on, closes_on, salary_text, "
         "description_text, verification_json, fit_score, fit_label, fit_json, notes_json, "
-        "resume_json, changes_json, created_at, updated_at) "
+        "resume_json, changes_json, letter_json, created_at, updated_at) "
         "VALUES (:batch_id, :position, :fingerprint, :company, :title, :location, "
         ":posting_url, :apply_url, :canonical_url, :source, :posted_on, :closes_on, "
         ":salary_text, :description, :verification, :score, :label, :fit, :notes, :resume, "
-        ":changes, :now, :now)",
+        ":changes, :letter, :now, :now)",
         {
             **job.model_dump(
-                mode="json", exclude={"verification", "fit", "notes", "resume", "change_reasons"}
+                mode="json",
+                exclude={
+                    "verification",
+                    "fit",
+                    "notes",
+                    "resume",
+                    "change_reasons",
+                    "cover_letter",
+                },
             ),
             "batch_id": batch_id,
             "position": position,
@@ -103,6 +111,7 @@ def _insert_job(
                 [reason.model_dump(mode="json") for reason in job.change_reasons],
                 ensure_ascii=False,
             ),
+            "letter": job.cover_letter.model_dump_json() if job.cover_letter else None,
             "now": now,
         },
     ).lastrowid

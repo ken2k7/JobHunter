@@ -74,6 +74,10 @@ class MockEngine:
             "score_jobs": self._score_jobs,
             "tailor_resume": self._tailor_resume,
             "verify_resume": self._verify_resume,
+            "verify_letter": self._verify_resume,
+            "write_letter": self._write_letter,
+            "change_letter": self._change_letter,
+            "change_resume": self._change_resume,
             "fix_lines": self._fix_lines,
         }
 
@@ -145,33 +149,100 @@ class MockEngine:
         return {"scores": scores}
 
     def _tailor_resume(self, prompt: str) -> dict[str, Any]:
+        """Saved changes fit only Sam's resume. Everybody else keeps theirs as it is."""
         posting = read_json_tag(prompt, "posting")
         answer = self._saved("tailor_resume", f"{posting['company']} {posting['title']}")
-        return answer or self._unchanged_resume(read_json_tag(prompt, "profile"))
+        names = {
+            line.get("line_id", line.get("skill_id"))
+            for part in read_json_tag(prompt, "resume")
+            for line in part["lines"]
+        }
+        named = {line["line_id"] for line in answer["lines"]}
+        named |= {name for order in answer["order"] for name in order["first"]}
+        return answer if named <= names else {"lines": [], "order": []}
 
     @staticmethod
-    def _unchanged_resume(profile: dict[str, Any]) -> dict[str, Any]:
-        def cited(facts: list[dict[str, str]], limit: int) -> list[dict[str, Any]]:
-            return [{"text": f["text"], "source_ids": [f["id"]]} for f in facts[:limit]]
+    def _write_letter(prompt: str) -> dict[str, Any]:
+        """A letter from the first facts of the profile, so it works for everybody."""
+        profile, posting = read_json_tag(prompt, "profile"), read_json_tag(prompt, "posting")
 
-        first_id = next(
-            (item["id"] for key in ("summary_facts", "experience") for item in profile[key]), "S1"
-        )
+        def said(fact: dict[str, str]) -> dict[str, Any]:
+            text = fact["text"].rstrip(".")
+            return {"text": f"I {text[0].lower()}{text[1:]}.", "source_ids": [fact["id"]]}
+
+        points = [point for job in profile["experience"] for point in job["bullets"]]
+        middle = [said(fact) for fact in points[:3]]
+        opening = f"I am writing to apply for the position of {posting['job']}."
+        closing = "I would welcome the chance to talk with you about this position."
         return {
-            "resume": {
-                "headline": {"text": profile["headline"], "source_ids": [first_id]},
-                "summary": cited(profile["summary_facts"], 3),
-                "experience": [
-                    {"experience_id": job["id"], "bullets": cited(job["bullets"], 3)}
-                    for job in profile["experience"]
+            "letter": {
+                "greeting": "Dear Hiring Manager,",
+                "paragraphs": [
+                    [{"text": opening, "source_ids": ["JOB"]}],
+                    middle,
+                    [{"text": closing, "source_ids": ["JOB"]}],
                 ],
-                "skill_ids": [s["id"] for s in profile["skills"]],
-                "education_ids": [e["id"] for e in profile["education"]],
-                "certification_ids": [c["id"] for c in profile["certifications"]],
-                "language_ids": [item["id"] for item in profile["languages"]],
-            },
-            "change_reasons": [],
+            }
         }
+
+    @staticmethod
+    def _change_letter(prompt: str) -> dict[str, Any]:
+        """Adds one polite sentence, or a sentence with what Dad has said about himself."""
+        letter = read_json_tag(prompt, "letter")
+        wish = html.unescape(read_tag(prompt, "wish"))
+        told = re.search(r"\bthat (I (?:can|speak|have|am)\b[^.!?]*)", wish)
+        if told:
+            new = {"text": f"{told[1][0].upper()}{told[1][1:]}.", "source_ids": ["HIM"]}
+        else:
+            new = {"text": "Thank you for reading my application.", "source_ids": ["JOB"]}
+        letter["paragraphs"][-1].insert(0, new)
+        return {"letter": letter, "not_done": ""}
+
+    @staticmethod
+    def _change_resume(prompt: str) -> dict[str, Any]:
+        """Understands a few plain wishes, enough to try everything with the sample jobs."""
+        parts = read_json_tag(prompt, "resume")
+        wish = html.unescape(read_tag(prompt, "wish"))
+        answer: dict[str, Any] = {
+            "lines": [], "order": [], "added": [], "removed": [], "not_done": "",
+        }  # fmt: skip
+        words = set(_fold(wish).split())
+        lines = [
+            (part["list_id"], line)
+            for part in parts
+            if part["list_id"] not in ("headline", "skills")
+            for line in part["lines"]
+        ]
+        best = max(
+            lines, key=lambda item: len(words & set(_fold(item[1]["text"]).split())), default=None
+        )
+        added = re.search(r"\badd that (I [^.!?]*)", wish)
+        if added:
+            place = next((p["list_id"] for p in parts if p["list_id"][0] == "E"), "summary")
+            text = re.sub(r"^I (?:also )?", "", added[1])
+            answer["added"] = [
+                {
+                    "place": place,
+                    "text": f"{text[0].upper()}{text[1:]}",
+                    "source_ids": ["HIS_WORDS"],
+                    "why": "You asked to add this.",
+                    "his_words": added[1],
+                }
+            ]
+        elif best and words & {"remove", "delete"}:
+            answer["removed"] = [{"line_id": best[1]["line_id"], "his_words": wish}]
+        elif best and words & {"first", "top", "up"}:
+            answer["order"] = [
+                {
+                    "list_id": best[0],
+                    "first": [best[1]["line_id"]],
+                    "why": "You asked for this line to come first.",
+                    "requirement": None,
+                }
+            ]
+        else:
+            answer["not_done"] = "This is a sample, so it understands only a few wishes."
+        return answer
 
     def _verify_resume(self, prompt: str) -> dict[str, Any]:
         doubtful = [_fold(p) for p in self._load("verify_resume")["unsupported_phrases"]]

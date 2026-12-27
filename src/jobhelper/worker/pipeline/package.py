@@ -1,4 +1,4 @@
-"""Stage 11: turn the saved work into result files (SPEC.md Sections 8.5, 9.7 and 11.10)."""
+"""Stage 12: turn the saved work into result files (SPEC.md Sections 8.5, 9.7 and 11.10)."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from jobhelper.worker.pipeline.search_boards import SourceResults, search_boards
 from jobhelper.worker.pipeline.tailor_resumes import CheckedResumes, check_truth, tailor_resumes
 from jobhelper.worker.pipeline.verify_postings import VerifiedResults, verify_postings
 from jobhelper.worker.pipeline.web_research import web_research
+from jobhelper.worker.pipeline.write_letters import WrittenLetters, write_letters
 from jobhelper.worker.runner import NothingFinishedError, Plan, Stage
 
 
@@ -80,8 +81,9 @@ def _final_jobs(context: Context) -> tuple[list[FinalJob], list[str]]:
     notes = load("research_companies", ResearchResults).notes
     resumes = load("check_truth", CheckedResumes).resumes
     jobs, postings = [], []
-    for number, (found, note, checked) in enumerate(
-        zip(scored, notes, resumes, strict=True), start=1
+    letters = load("write_letters", WrittenLetters).letters
+    for number, (found, note, checked, letter) in enumerate(
+        zip(scored, notes, resumes, letters, strict=True), start=1
     ):
         item, job = found.item, found.item.job
         key = f"job_{number:02d}"
@@ -107,6 +109,7 @@ def _final_jobs(context: Context) -> tuple[list[FinalJob], list[str]]:
                 notes=note,
                 resume=checked.resume,
                 change_reasons=checked.change_reasons,
+                cover_letter=letter,
                 posting_file=f"postings/{key}.txt",
             )
         )
@@ -187,6 +190,7 @@ BATCH_PLAN = Plan(
         Stage("research_companies", "Learning about each company", research_companies),
         Stage("tailor_resumes", "Tailoring your resume", tailor_resumes),
         Stage("check_truth", "Checking every resume line", check_truth),
+        Stage("write_letters", "Writing your cover letters", write_letters),
         Stage("package", "Finishing up", package),
     ],
     collect=_collect,

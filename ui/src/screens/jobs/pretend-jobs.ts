@@ -44,7 +44,7 @@ export class PretendJobs {
         },
         resume_changes: [
           {
-            kind: "moved_up",
+            kind: "moved",
             what: "Moved this to the top of your summary",
             before: [],
             after: ["Experienced in leading shift teams."],
@@ -60,8 +60,12 @@ export class PretendJobs {
             requirement: null,
           },
         ],
+        are_changes_known: true,
+        has_left_out_lines: false,
+        cover_letter: "Dear Hiring Manager,\n\nI led a team of 18.",
         files_state: "pending",
         resume_path: null,
+        cover_letter_path: null,
         found_at: "2026-12-26T08:00:00Z",
         events: [this.event("created", null, "to_apply")],
       });
@@ -170,7 +174,10 @@ export class PretendJobs {
         }
         return this.opened(id, what);
       };
-      answers[`POST ${address}/pdf`] = () => this.opened(id, "resume");
+      answers[`POST ${address}/pdf`] = ({ body }: Call) =>
+        this.opened(id, (body as { what: string }).what);
+      answers[`POST ${address}/put-back`] = () =>
+        this.change(id, { resume_changes: [], has_left_out_lines: false });
     }
     return answers;
   }

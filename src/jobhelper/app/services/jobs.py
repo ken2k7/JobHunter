@@ -16,10 +16,20 @@ from pydantic import BaseModel, StringConstraints
 from jobhelper.app.db.store import Database
 from jobhelper.app.documents.changes import ResumeChange
 from jobhelper.app.errors import ApiError
-from jobhelper.app.services.files import changes_of, full_path, newest_file
+from jobhelper.app.services.files import FileKind, full_path, newest_file
 from jobhelper.app.services.statuses import read_statuses
+from jobhelper.app.services.versions import newest_version
+from jobhelper.shared.letters import letter_text
 from jobhelper.shared.logging import log_event
-from jobhelper.shared.models import Fit, FitLabel, JobNotes, Verification, utc_now, utc_text
+from jobhelper.shared.models import (
+    CoverLetter,
+    Fit,
+    FitLabel,
+    JobNotes,
+    Verification,
+    utc_now,
+    utc_text,
+)
 
 PAGE = 50
 PAGES_FROM = 200  # A shorter list is sent as one piece.
@@ -82,9 +92,13 @@ class JobDetails(JobRow):
     verification: Verification
     fit: Fit
     notes: JobNotes
-    resume_changes: list[ResumeChange]
+    resume_changes: list[ResumeChange]  # Everything that is not as in Dad's own resume.
+    are_changes_known: bool  # Not for a moment after an update, for jobs from before.
+    has_left_out_lines: bool  # They can be put back.
+    cover_letter: str | None  # The text between the address and the name. Empty without a letter.
     files_state: Literal["pending", "ready", "failed"]
     resume_path: str | None  # Where the file is now. Empty if it is not there.
+    cover_letter_path: str | None
     found_at: str
     events: list[JobEvent]  # The newest first.
 
@@ -151,8 +165,9 @@ class Jobs:
         events = connection.execute(
             "SELECT * FROM job_events WHERE job_id = ? ORDER BY id DESC", (row["id"],)
         )
-        file = newest_file(connection, "resume", job_id=row["id"])
-        resume = full_path(self._files_root, file["path"]) if file else None
+        version = newest_version(connection, row["id"], "resume")
+        changes = version.changes if version else []
+        letter = row["letter_json"]
         return JobDetails.model_validate(
             _row(row)
             | {
@@ -160,12 +175,23 @@ class Jobs:
                 "verification": json.loads(row["verification_json"]),
                 "fit": json.loads(row["fit_json"]),
                 "notes": json.loads(row["notes_json"]),
-                "resume_changes": changes_of(connection, row["id"]),
-                "resume_path": str(resume) if resume and resume.exists() else None,
+                "resume_changes": changes,
+                "are_changes_known": version is not None or row["files_state"] != "ready",
+                "has_left_out_lines": any(change.kind == "left_out" for change in changes),
+                "cover_letter": letter_text(CoverLetter.model_validate_json(letter))
+                if letter
+                else None,
+                "resume_path": self._path(connection, "resume", row["id"]),
+                "cover_letter_path": self._path(connection, "cover_letter", row["id"]),
                 "found_at": row["created_at"],
                 "events": [dict(event) for event in events],
             }
         )
+
+    def _path(self, connection: sqlite3.Connection, kind: FileKind, job_id: int) -> str | None:
+        file = newest_file(connection, kind, job_id=job_id)
+        path = full_path(self._files_root, file["path"]) if file else None
+        return str(path) if path and path.exists() else None
 
     # --- Changing -------------------------------------------------------------------------
 

@@ -12,6 +12,17 @@ export function LayoutNote({ layout }: { layout: Schema["LayoutInfo"] | null }) 
       <>
         <Banner>{copy.layout.own}</Banner>
         {layout.not_found.length > 0 && <p>{copy.layout.notFound(layout.not_found)}</p>}
+        {layout.not_in_profile.length > 0 && (
+          <details>
+            <summary>{copy.layout.showLines(layout.not_in_profile.length)}</summary>
+            <p>{copy.layout.notInProfile}</p>
+            <ul className="points">
+              {layout.not_in_profile.map((line, index) => (
+                <li key={`${String(index)} ${line}`}>{line}</li>
+              ))}
+            </ul>
+          </details>
+        )}
       </>
     );
   }

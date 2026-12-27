@@ -273,6 +273,64 @@ function ExperiencePart({ profile, problems, onChange, onRemove }: Part) {
   );
 }
 
+/** Projects, awards and everything else that has a heading of its own in Dad's resume. */
+function OtherPart({ profile, problems, onChange, onRemove }: Part) {
+  const sections = profile.other_sections ?? [];
+  return (
+    <Section title={words.otherSections}>
+      {sections.map((section) => {
+        const withLines = (items: Fact[]) => ({
+          ...profile,
+          other_sections: replaceItem(sections, { ...section, items }),
+        });
+        return (
+          <Item
+            key={section.id}
+            title={section.title || words.newSection}
+            onRemove={() => {
+              const others = sections.filter((other) => other.id !== section.id);
+              onRemove({ ...profile, other_sections: others });
+            }}
+          >
+            <Text
+              label={words.sectionTitle}
+              value={section.title}
+              error={problems[`${section.id}.title`]}
+              onChange={(title) => {
+                onChange({
+                  ...profile,
+                  other_sections: replaceItem(sections, { ...section, title }),
+                });
+              }}
+            />
+            <p className="field-label">{words.sectionLines}</p>
+            <FactList
+              facts={section.items}
+              prefix={`${section.id}I`}
+              what={words.sectionLine}
+              add={words.addSectionLine}
+              problems={problems}
+              onChange={(items) => {
+                onChange(withLines(items));
+              }}
+              onRemove={(items) => {
+                onRemove(withLines(items));
+              }}
+            />
+          </Item>
+        );
+      })}
+      <AddButton
+        label={words.addSection}
+        onClick={() => {
+          const added = { id: nextId("O", sections), title: "", items: [] };
+          onChange({ ...profile, other_sections: [...sections, added] });
+        }}
+      />
+    </Section>
+  );
+}
+
 function EducationPart({ profile, problems, onChange, onRemove }: Part) {
   const items = profile.education;
   type Education = (typeof items)[number];
@@ -547,6 +605,7 @@ export function ProfileEditor(part: Part) {
         />
       </Section>
       <ExperiencePart {...part} />
+      <OtherPart {...part} />
       <EducationPart {...part} />
       <SkillsPart {...part} />
       <CertificatesPart {...part} />

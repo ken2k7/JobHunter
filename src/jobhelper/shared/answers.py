@@ -10,11 +10,10 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from jobhelper.shared.models import (
-    ChangeReason,
     Contract,
+    CoverLetter,
     Profile,
     SourceLink,
-    TailoredResume,
     Text,
     WorkType,
 )
@@ -112,9 +111,66 @@ class CompanyBriefAnswer(Contract):
     sources: list[SourceLink]
 
 
+class NewWords(Contract):
+    """New words for one line of the resume. Lines that are not named stay as they are."""
+
+    line_id: Text
+    text: Text
+    source_ids: Annotated[list[Text], Field(min_length=1)]
+    why: Text
+    requirement: str | None
+
+
+class NewOrder(Contract):
+    """What comes first in one list. The rest keeps its order, and nothing is removed."""
+
+    list_id: Text  # "summary", "skills", or the ID of a job or another section.
+    first: list[Text]
+    why: Text
+    requirement: str | None
+
+
 class TailorAnswer(Contract):
-    resume: TailoredResume
-    change_reasons: list[ChangeReason]
+    """Single changes, never a whole resume. So nothing can get lost on the way."""
+
+    lines: list[NewWords]
+    order: list[NewOrder]
+
+
+class AskedWords(NewWords):
+    his_words: str  # An exact quote, when he gave a new fact or asked to make this shorter.
+
+
+class AskedLine(Contract):
+    """One more line. Its facts come from the profile or from Dad's own message."""
+
+    place: Text
+    text: Text
+    source_ids: list[Text]
+    why: Text
+    his_words: str
+
+
+class AskedRemoval(Contract):
+    line_id: Text
+    his_words: Text  # An exact quote of where he asks for it.
+
+
+class ChangeResumeAnswer(Contract):
+    lines: list[AskedWords]
+    order: list[NewOrder]
+    added: list[AskedLine]
+    removed: list[AskedRemoval]
+    not_done: str
+
+
+class LetterAnswer(Contract):
+    letter: CoverLetter
+
+
+class ChangeLetterAnswer(Contract):
+    letter: CoverLetter
+    not_done: str
 
 
 class SentenceCheck(Contract):

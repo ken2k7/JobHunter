@@ -11,6 +11,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from jobhelper.shared import answers
+from jobhelper.shared.edits import Sheet
 from jobhelper.shared.engines.base import (
     AIResult,
     AITask,
@@ -31,6 +32,7 @@ from jobhelper.shared.engines.mock import (
 )
 from jobhelper.shared.engines.prompts import load_prompt, render
 from jobhelper.shared.models import Profile
+from jobhelper.shared.truth import base_resume
 
 ROOT = Path(__file__).resolve().parents[2]
 PERSON = ROOT / "fixtures" / "sample_person"
@@ -46,6 +48,10 @@ PROMPTS = {
     "verify_resume",
     "fix_lines",
     "chat",
+    "change_resume",
+    "write_letter",
+    "change_letter",
+    "verify_letter",
 }
 
 
@@ -55,6 +61,24 @@ def load(name: str) -> Any:
 
 def posting(company: str = "Example Logistics", title: str = "Operations Supervisor") -> Any:
     return {"candidate_id": "cand_0001", "company": company, "title": title, "text": "Lead a team"}
+
+
+def load_profile(name: str = "profile") -> Profile:
+    return Profile.model_validate(load(name))
+
+
+def sheet(profile: Profile) -> Any:
+    return Sheet(base_resume(profile), profile).shown()
+
+
+SHEET = sheet(load_profile())
+LETTER_DATA: dict[str, Any] = {
+    "profile": load("profile"),
+    "resume": [],
+    "posting": {"job": "Operations Supervisor at Example Logistics", "text": "Lead a shift"},
+    "work_authorization": "Not stated",
+    "company_notes": "",
+}
 
 
 def prompt_for(task: str) -> str:
@@ -79,7 +103,30 @@ def prompt_for(task: str) -> str:
             "instructions": "",
         },
         "company_brief": {"posting": posting()},
-        "tailor_resume": {"profile": profile, "posting": posting(), "fit": {}},
+        "tailor_resume": {
+            "resume": SHEET,
+            "profile": profile,
+            "posting": posting(),
+            "fit": {},
+        },
+        "write_letter": LETTER_DATA,
+        "change_letter": {
+            **LETTER_DATA,
+            "letter": {
+                "greeting": "Dear Hiring Manager,",
+                "paragraphs": [[{"text": "Hello", "source_ids": ["JOB"]}]],
+            },
+            "conversation": "",
+            "wish": "Add that I can start in January",
+        },
+        "change_resume": {
+            "resume": SHEET,
+            "profile": profile,
+            "posting": posting(),
+            "conversation": "",
+            "wish": "Remove the stock counts",
+        },
+        "verify_letter": {"cited_facts": {}, "sentences": sentences},
         "verify_resume": {"cited_facts": {}, "sentences": sentences},
         "fix_lines": {"cited_facts": {}, "failing_sentences": sentences},
     }
@@ -95,6 +142,10 @@ ANSWERS: dict[str, Any] = {
     "score_jobs": answers.ScoreAnswer,
     "company_brief": answers.CompanyBriefAnswer,
     "tailor_resume": answers.TailorAnswer,
+    "change_resume": answers.ChangeResumeAnswer,
+    "write_letter": answers.LetterAnswer,
+    "change_letter": answers.ChangeLetterAnswer,
+    "verify_letter": answers.VerifyAnswer,
     "verify_resume": answers.VerifyAnswer,
     "fix_lines": answers.FixLinesAnswer,
 }
@@ -146,23 +197,27 @@ async def test_scores_are_returned_for_each_candidate() -> None:
 
 
 async def test_unknown_jobs_and_people_still_get_an_answer() -> None:
+    profile = load_profile("profile_sparse")
     sparse = render(
-        "tailor_resume", profile=load("profile_sparse"), posting=posting("New", "Job"), fit={}
+        "tailor_resume",
+        resume=sheet(profile),
+        profile=profile,
+        posting=posting("New", "Job"),
+        fit={},
     )
     request = AITask(name="tailor_resume", prompt=sparse, output_schema={})
     answer = await run_validated(MockEngine(), request, answers.TailorAnswer, CancelToken())
-    assert answer.resume.experience[0].experience_id == "E1"
+    assert (answer.lines, answer.order) == ([], [])
 
 
-def test_saved_resumes_cite_only_real_facts_except_the_hostile_one() -> None:
-    known = set(Profile.model_validate(load("profile")).iter_ids())
+def test_saved_changes_cite_only_real_facts_except_the_hostile_one() -> None:
+    known = set(load_profile().iter_ids())
     saved = json.loads((ROOT / "fixtures" / "engine" / "tailor_resume.json").read_text("utf-8"))
     assert len(saved["saved"]) == 8
     for item in saved["saved"]:
         answer = answers.TailorAnswer.model_validate(item["answer"])
-        lines = [answer.resume.headline, *answer.resume.summary]
-        lines += [b for job in answer.resume.experience for b in job.bullets]
-        assert all(set(line.source_ids) <= known for line in lines)
+        assert all(set(line.source_ids) <= known for line in answer.lines)
+        assert all(change.why for change in [*answer.lines, *answer.order])
         assert ("SAP" in str(item["answer"])) == ("Mock Medical Supplies" in item["match"])
 
 

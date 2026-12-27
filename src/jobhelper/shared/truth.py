@@ -8,31 +8,40 @@ used instead, so a strict rule costs style and never truth.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date
 from typing import Literal
 
 from jobhelper.shared.models import (
     CitedText,
     ContactDetails,
-    Experience,
+    Contract,
+    Fact,
     Profile,
+    Skill,
     TailoredExperience,
     TailoredResume,
+    TailoredSection,
+    Text,
 )
 from jobhelper.shared.numbers import missing_numbers, numbers_in
 from jobhelper.shared.privacy import find_contact_details
 
-RECENT_BULLETS = 6
-OLDER_BULLETS = 3
-RECENT_YEARS = 5
-SUMMARY_LINES = 4
 LONGEST_HEADLINE = 120
 LONGEST_LINE = 240
+LONGER = 1.25  # A line that is long already may stay as long as it is, or get a little longer.
 
 CheckName = Literal[
-    "ids", "ownership", "numbers", "skills", "names", "strength", "history", "contact", "length"
+    "ids",
+    "ownership",
+    "numbers",
+    "skills",
+    "names",
+    "strength",
+    "history",
+    "contact",
+    "length",
+    "complete",
 ]
 
 
@@ -48,7 +57,45 @@ class Line:
     id: str
     text: str
     source_ids: tuple[str, ...]
-    job_id: str | None = None
+    job_id: str | None = None  # The job, or the other section, that this line belongs to.
+
+
+class Addition(Contract):
+    """A fact that Dad gave for one resume, in his own words. It is not in his profile."""
+
+    id: Text
+    place: Text  # "summary", "skills", or the ID of a job or another section.
+    text: Text
+
+
+def with_additions(profile: Profile, additions: Sequence[Addition]) -> Profile:
+    """The profile as it counts for one resume."""
+    if not additions:
+        return profile
+    more: dict[str, list[Addition]] = {}
+    for item in additions:
+        more.setdefault(item.place, []).append(item)
+
+    def facts(place: str, known: list[Fact]) -> list[Fact]:
+        return [*known, *(Fact(id=a.id, text=a.text) for a in more.get(place, []))]
+
+    return profile.model_copy(
+        update={
+            "summary_facts": facts("summary", profile.summary_facts),
+            "experience": [
+                job.model_copy(update={"bullets": facts(job.id, job.bullets)})
+                for job in profile.experience
+            ],
+            "skills": [
+                *profile.skills,
+                *(Skill(id=a.id, name=a.text, aliases=[]) for a in more.get("skills", [])),
+            ],
+            "other_sections": [
+                section.model_copy(update={"items": facts(section.id, section.items)})
+                for section in profile.other_sections
+            ],
+        }
+    )
 
 
 # --- Facts --------------------------------------------------------------------------------
@@ -77,6 +124,9 @@ def fact_texts(profile: Profile) -> dict[str, str]:
         facts[certificate.id] = joined(certificate.name, certificate.issuer, certificate.year)
     for language in profile.languages:
         facts[language.id] = " ".join(part for part in (language.name, language.level) if part)
+    for section in profile.other_sections:
+        facts[section.id] = section.title
+        facts.update({item.id: item.text for item in section.items})
     return facts
 
 
@@ -91,6 +141,11 @@ def lines_of(resume: TailoredResume) -> list[Line]:
             line(f"{job.experience_id}_{n}", cited, job.experience_id)
             for job in resume.experience
             for n, cited in enumerate(job.bullets, start=1)
+        ),
+        *(
+            line(f"{section.section_id}_{n}", cited, section.section_id)
+            for section in resume.other_sections
+            for n, cited in enumerate(section.lines, start=1)
         ),
     ]
 
@@ -258,7 +313,7 @@ def is_original(line: Line, profile: Profile, facts: dict[str, str] | None = Non
     text = _plain(line.text)
     if line.id == "headline":
         return text == _plain(profile.headline) and all(s in facts for s in line.source_ids)
-    allowed = _allowed_sources(line, profile)
+    allowed = _allowed_sources(line, profile, facts)
     return any(text == _plain(facts[s]) for s in line.source_ids if s in allowed)
 
 
@@ -266,12 +321,19 @@ def _plain(text: str) -> str:
     return " ".join(text.split()).rstrip(".").casefold()
 
 
-def _allowed_sources(line: Line, profile: Profile) -> set[str]:
+def _allowed_sources(line: Line, profile: Profile, known: Collection[str]) -> set[str]:
     """Bullets may use only facts from their own job."""
     if line.job_id is None:
-        return set(profile.iter_ids())
-    job = next((job for job in profile.experience if job.id == line.job_id), None)
-    return {job.id, *(bullet.id for bullet in job.bullets)} if job else set()
+        return set(known)
+    facts = parts_of(profile).get(line.job_id)
+    return set() if facts is None else {line.job_id, *(fact.id for fact in facts)}
+
+
+def parts_of(profile: Profile) -> dict[str, list[Fact]]:
+    """The jobs and the other sections, with their points."""
+    return {job.id: job.bullets for job in profile.experience} | {
+        section.id: section.items for section in profile.other_sections
+    }
 
 
 def check_line(
@@ -292,16 +354,17 @@ def check_line(
     if unknown or not line.source_ids:
         add("ids", f"These sources do not exist: {', '.join(unknown) or 'none given'}")
     known = [source for source in line.source_ids if source in facts]
-    allowed = _allowed_sources(line, profile)
+    allowed = _allowed_sources(line, profile, facts)
     foreign = [source for source in known if source not in allowed]
     if foreign:
         add("ownership", f"These facts belong to another part of the resume: {', '.join(foreign)}")
     if is_original(line, profile, facts):
         return problems
 
-    if len(line.text) > (LONGEST_HEADLINE if line.id == "headline" else LONGEST_LINE):
-        add("length", "It is too long")
     cited = ". ".join(facts[source] for source in known if source in allowed)
+    longest = max(LONGEST_LINE, round(len(cited) * LONGER))
+    if len(line.text) > (LONGEST_HEADLINE if line.id == "headline" else longest):
+        add("length", "It is too long")
     if missing := missing_numbers(line.text, cited):
         add("numbers", f"Not in the facts: {', '.join(missing)}")
     if swapped := _swapped_numbers(line.text, cited):
@@ -399,18 +462,32 @@ def _stronger(text: str, cited: str, supported: set[str]) -> list[str]:
     return found
 
 
+# --- What a new wording leaves out --------------------------------------------------------
+
+KEPT_WORDS = 0.75  # A new wording may be a little shorter, but it may not become a summary.
+_SMALL_WORDS = _PLAIN | {"that", "this", "these", "their", "its", "it", "is", "was", "were", "be"}
+
+
+def _full_words(text: str) -> list[str]:
+    return [word for word in _WORD.findall(text) if word.lower() not in _SMALL_WORDS]
+
+
+def lost_in(before: str, after: str, profile: Profile) -> list[str]:
+    """What Dad's line says and the new one does not: numbers, names, or simply too much."""
+    lost = missing_numbers(before, after)
+    kept = _supported_words(after, profile)
+    names = dict.fromkeys([*_names_in(before), *_TOOLS.findall(before)])
+    lost += [name for name in names if not _covered(name, kept)]
+    if not lost and len(_full_words(after)) < KEPT_WORDS * len(_full_words(before)):
+        lost = ["details"]
+    return lost
+
+
 # --- Checking and repairing the whole resume ----------------------------------------------
 
 
-def bullet_limit(job: Experience, today: date) -> int:
-    """Six for the present job and jobs from the last five years, three for older ones."""
-    if job.end is None or job.end == "unknown":
-        return RECENT_BULLETS
-    return RECENT_BULLETS if today.year - int(job.end[:4]) <= RECENT_YEARS else OLDER_BULLETS
-
-
-def _original_bullets(job: Experience, limit: int) -> list[CitedText]:
-    return [CitedText(text=b.text, source_ids=[b.id]) for b in job.bullets[:limit]]
+def _original(facts: Iterable[Fact]) -> list[CitedText]:
+    return [CitedText(text=fact.text, source_ids=[fact.id]) for fact in facts]
 
 
 def _original_headline(profile: Profile) -> CitedText:
@@ -422,68 +499,133 @@ def _original_headline(profile: Profile) -> CitedText:
     return CitedText(text=profile.headline, source_ids=ids[:1] or ["headline"])
 
 
-def base_resume(profile: Profile, today: date) -> TailoredResume:
-    """The approved profile as a resume, without any change of wording or order."""
+def base_resume(profile: Profile) -> TailoredResume:
+    """The whole approved profile as a resume, without any change of wording or order."""
     return TailoredResume(
         headline=_original_headline(profile),
-        summary=[
-            CitedText(text=fact.text, source_ids=[fact.id])
-            for fact in profile.summary_facts[:SUMMARY_LINES]
-        ],
+        summary=_original(profile.summary_facts),
         experience=[
-            TailoredExperience(
-                experience_id=job.id, bullets=_original_bullets(job, bullet_limit(job, today))
-            )
+            TailoredExperience(experience_id=job.id, bullets=_original(job.bullets))
             for job in profile.experience
         ],
         skill_ids=[item.id for item in profile.skills],
         education_ids=[item.id for item in profile.education],
         certification_ids=[item.id for item in profile.certifications],
         language_ids=[item.id for item in profile.languages],
+        other_sections=[
+            TailoredSection(section_id=section.id, lines=_original(section.items))
+            for section in profile.other_sections
+        ],
     )
 
 
-def _known(ids: Iterable[str], allowed: Collection[str]) -> list[str]:
-    return [name for name in dict.fromkeys(ids) if name in allowed]
+def _lines_with_place(resume: TailoredResume) -> list[tuple[str, list[CitedText]]]:
+    return [
+        ("summary", resume.summary),
+        *((part.experience_id, part.bullets) for part in resume.experience),
+        *((part.section_id, part.lines) for part in resume.other_sections),
+    ]
+
+
+def missing_facts(resume: TailoredResume, profile: Profile) -> list[str]:
+    """IDs of everything in the profile that has no line of its own here, in Dad's order.
+
+    The first ID of a line says which fact it stands for. The others only support it.
+    """
+    there = {
+        line.source_ids[0] for _, lines in _lines_with_place(resume) for line in lines
+    }  # fmt: skip
+    there |= {*resume.skill_ids, *resume.education_ids}
+    there |= {*resume.certification_ids, *resume.language_ids}
+    wanted = [fact.id for fact in profile.summary_facts]
+    wanted += [fact.id for facts in parts_of(profile).values() for fact in facts]
+    wanted += [item.id for item in profile.skills]
+    wanted += [item.id for item in profile.education]
+    wanted += [item.id for item in profile.certifications]
+    wanted += [item.id for item in profile.languages]
+    return [name for name in wanted if name not in there]
+
+
+def complete(
+    lines: Sequence[CitedText], facts: list[Fact], left_out: Collection[str]
+) -> list[CitedText]:
+    """One line for each fact: nothing missing, nothing put together and nothing twice.
+
+    A missing point goes after the one that stands before it in Dad's own resume.
+    """
+    own = {fact.id: fact for fact in facts}
+    mains = [line.source_ids[0] for line in lines]
+    result: list[CitedText] = []
+    done: set[str] = set()
+    for line, main in zip(lines, mains, strict=True):
+        if main in own and main in done:
+            continue
+        done.add(main)
+        # Older versions of Job Helper put points together. Then Dad's own words come back.
+        hides = any(s in own and s not in mains and s not in left_out for s in line.source_ids)
+        if main in own and (hides or mains.count(main) > 1):
+            line = CitedText(text=own[main].text, source_ids=[main])
+        result.append(line)
+    before: str | None = None
+    for fact in facts:
+        if fact.id not in done:
+            if fact.id in left_out:
+                continue
+            spots = [n for n, line in enumerate(result, 1) if line.source_ids[0] == before]
+            result.insert(spots[0] if spots else 0, CitedText(text=fact.text, source_ids=[fact.id]))
+            done.add(fact.id)
+        before = fact.id
+    return result
 
 
 def repair_structure(
-    resume: TailoredResume, profile: Profile, today: date
+    resume: TailoredResume, profile: Profile, left_out: Collection[str] = ()
 ) -> tuple[TailoredResume, list[Problem]]:
-    """Fix what code can fix without words: job order, limits and lists of IDs."""
+    """Fix what code can fix without words: the order of the jobs, and everything that is missing.
+
+    Only what Dad himself wanted out may be missing. Its IDs are in ``left_out``.
+    """
     problems: list[Problem] = []
     written: dict[str, list[CitedText]] = {}
-    for part in resume.experience:
-        written.setdefault(part.experience_id, []).extend(part.bullets)
-    order = [job.id for job in profile.experience]
-    if [part.experience_id for part in resume.experience] != order:
+    for place, lines in _lines_with_place(resume):
+        written.setdefault(place, []).extend(lines)
+    if [part.experience_id for part in resume.experience] != [job.id for job in profile.experience]:
         problems.append(Problem("experience", "history", "Jobs were missing or in another order"))
-    experience = []
-    for job in profile.experience:
-        limit = bullet_limit(job, today)
-        bullets = written.get(job.id, [])
-        if len(bullets) > limit:
-            problems.append(Problem(job.id, "length", f"More than {limit} points"))
-        if not bullets:
-            bullets = _original_bullets(job, 1 if job.id in written else limit)
-        experience.append(TailoredExperience(experience_id=job.id, bullets=bullets[:limit]))
+
+    def whole(place: str, facts: list[Fact]) -> list[CitedText]:
+        given = written.get(place, [])
+        lines = complete(given, facts, left_out)
+        if lines != given:
+            problems.append(Problem(place, "complete", "Something was missing"))
+        return lines
+
+    changes: dict[str, object] = {
+        "summary": whole("summary", profile.summary_facts),
+        "experience": [
+            TailoredExperience(experience_id=job.id, bullets=whole(job.id, job.bullets))
+            for job in profile.experience
+        ],
+        "other_sections": [
+            TailoredSection(section_id=section.id, lines=whole(section.id, section.items))
+            for section in profile.other_sections
+        ],
+    }
     lists = {
         "skill_ids": [item.id for item in profile.skills],
         "education_ids": [item.id for item in profile.education],
         "certification_ids": [item.id for item in profile.certifications],
         "language_ids": [item.id for item in profile.languages],
     }
-    changes: dict[str, object] = {"experience": experience, "summary": resume.summary}
     for name, allowed in lists.items():
         given = getattr(resume, name)
-        changes[name] = _known(given, allowed)
+        kept = [item for item in dict.fromkeys(given) if item in allowed]
+        missing = [item for item in allowed if item not in kept and item not in left_out]
+        changes[name] = [*kept, *missing]
         if set(given) - set(allowed):
-            problems.append(
-                Problem(name, "skills", "It listed something that is not in the profile")
-            )
-    if len(resume.summary) > SUMMARY_LINES:
-        problems.append(Problem("summary", "length", f"More than {SUMMARY_LINES} sentences"))
-        changes["summary"] = resume.summary[:SUMMARY_LINES]
+            detail = "It listed something that is not in the profile"
+            problems.append(Problem(name, "skills", detail))
+        if missing:
+            problems.append(Problem(name, "complete", "Something was missing"))
     return resume.model_copy(update=changes), problems
 
 
@@ -495,57 +637,58 @@ def check_resume(
 
 
 def use_original(
-    resume: TailoredResume, profile: Profile, lines: Collection[str], today: date
+    resume: TailoredResume, profile: Profile, lines: Collection[str]
 ) -> TailoredResume:
-    """Replace each failing line with the profile's own text for the fact that it cited."""
+    """Replace each failing line with the profile's own text for the fact that it stands for."""
     if not lines:
         return resume
-    facts = fact_texts(profile)
-    sentences = {fact.id for fact in profile.summary_facts} | {
-        bullet.id for job in profile.experience for bullet in job.bullets
-    }
 
-    def replaced(cited: list[CitedText], prefix: str, allowed: set[str]) -> list[CitedText]:
-        failing = [f"{prefix}_{n}" in lines for n in range(1, len(cited) + 1)]
-        used = {s for c, bad in zip(cited, failing, strict=True) if not bad for s in c.source_ids}
-        result = []
-        for item, bad in zip(cited, failing, strict=True):
-            if not bad:
-                result.append(item)
-                continue
-            # Skip facts that another line already states, so nothing appears twice.
-            source = next((s for s in item.source_ids if s in allowed and s not in used), None)
-            if source is not None:
-                used.add(source)
-                result.append(CitedText(text=facts[source], source_ids=[source]))
-        return result
+    def replaced(place: str, cited: list[CitedText], facts: list[Fact]) -> list[CitedText]:
+        own = {fact.id: CitedText(text=fact.text, source_ids=[fact.id]) for fact in facts}
+        return [
+            own.get(line.source_ids[0], line) if f"{place}_{number}" in lines else line
+            for number, line in enumerate(cited, start=1)
+            # A line that stands for no fact of this place has nothing to go back to.
+            if f"{place}_{number}" not in lines or line.source_ids[0] in own
+        ]
 
-    summary = replaced(resume.summary, "summary", sentences)
-    if resume.summary and not summary:
-        summary = [CitedText(text=f.text, source_ids=[f.id]) for f in profile.summary_facts[:1]]
-    experience = []
-    for part, job in zip(resume.experience, profile.experience, strict=True):
-        own = {bullet.id for bullet in job.bullets}
-        bullets = replaced(part.bullets, part.experience_id, own)
-        if not bullets:
-            bullets = _original_bullets(job, bullet_limit(job, today))
-        experience.append(TailoredExperience(experience_id=job.id, bullets=bullets))
-    headline = _original_headline(profile) if "headline" in lines else resume.headline
+    parts = parts_of(profile)
     return resume.model_copy(
-        update={"headline": headline, "summary": summary, "experience": experience}
+        update={
+            "headline": _original_headline(profile) if "headline" in lines else resume.headline,
+            "summary": replaced("summary", resume.summary, profile.summary_facts),
+            "experience": [
+                TailoredExperience(
+                    experience_id=part.experience_id,
+                    bullets=replaced(part.experience_id, part.bullets, parts[part.experience_id]),
+                )
+                for part in resume.experience
+            ],
+            "other_sections": [
+                TailoredSection(
+                    section_id=part.section_id,
+                    lines=replaced(part.section_id, part.lines, parts[part.section_id]),
+                )
+                for part in resume.other_sections
+            ],
+        }
     )
 
 
 def recheck_resume(
-    resume: TailoredResume, profile: Profile, contact: ContactDetails, today: date
+    resume: TailoredResume,
+    profile: Profile,
+    contact: ContactDetails,
+    left_out: Collection[str] = (),
 ) -> tuple[TailoredResume, list[Problem]]:
     """The second check, on Dad's laptop. What the worker missed becomes Dad's own text.
 
     Only here can the contact details be compared, because the worker never gets them.
     """
-    resume, problems = repair_structure(resume, profile, today)
+    resume, problems = repair_structure(resume, profile, left_out)
     problems += check_resume(resume, profile, contact)
-    resume = use_original(resume, profile, {problem.line for problem in problems}, today)
+    resume = use_original(resume, profile, {problem.line for problem in problems})
+    resume, _ = repair_structure(resume, profile, left_out)
     if check_resume(resume, profile):
-        resume = base_resume(profile, today)
+        resume = base_resume(profile)
     return resume, problems

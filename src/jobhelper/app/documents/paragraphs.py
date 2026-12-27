@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from copy import deepcopy
+from difflib import SequenceMatcher
 from typing import Any
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -17,6 +18,8 @@ _DELETED = (f"{W}del", f"{W}moveFrom")
 _NO_TEXT = (f"{W}p", f"{W}pPr", f"{W}rPr", *_DELETED)
 _PICTURES = (f"{W}drawing", f"{W}pict", f"{W}object", f"{MC}AlternateContent")
 _HOLDERS = {f"{W}{name}" for name in ("hyperlink", "ins", "sdt", "smartTag", "customXml")}
+_TOKENS = re.compile(r"\s+|\w+|[^\w\s]")
+SHORT = 3  # Letters between two changes that are too few to stand alone.
 # A bullet that was typed by hand. A letter "o" is one only before a tab.
 _TYPED_MARK = re.compile(
     r"\s*(?:[\u2022\u25cf\u25aa\u25a0\u25e6\u2023\u25cb\u00b7\u2713\u2714\u27a2\u27a4\uf0a7\uf0b7"
@@ -61,6 +64,22 @@ def is_list_item(paragraph: Any) -> bool:
     return named or properties.find(f"{W}numPr") is not None
 
 
+def list_look(paragraph: Any) -> tuple[str, ...]:
+    """The style, the level and the indent. Points of one list have the same."""
+    properties = paragraph.find(f"{W}pPr")
+    if properties is None:
+        return ("", "", "")
+    found = []
+    for path, name in (("pStyle", "val"), ("numPr/{W}ilvl", "val"), ("ind", "left")):
+        element = properties.find(f"{W}{path}".replace("{W}", W))
+        found.append("" if element is None else str(element.get(f"{W}{name}", "")))
+    return tuple(found)
+
+
+def is_empty(paragraph: Any) -> bool:
+    return not text_of(paragraph).strip() and not _has_picture(paragraph)
+
+
 def typed_mark(text: str) -> int:
     """How many letters at the start are only a bullet that was typed by hand."""
     match = _TYPED_MARK.match(text)
@@ -83,28 +102,6 @@ def _has_picture(element: Any) -> bool:
     return any(True for _ in element.iter(*_PICTURES))
 
 
-def _cut(run: Any, start: int) -> tuple[int, int]:
-    """Keeps the first ``start`` letters. Says how many there were and how many are gone."""
-    seen = gone = 0
-    for child in list(run):
-        if child.tag == f"{W}t":
-            text = child.text or ""
-            kept = text[: max(start - seen, 0)]
-            seen += len(text)
-            gone += len(text) - len(kept)
-            if kept:
-                child.text = kept
-                child.set(SPACE, "preserve")
-            else:
-                run.remove(child)
-        elif child.tag in BREAKS:
-            seen += 1
-            if seen > start:
-                run.remove(child)
-                gone += 1
-    return seen, gone
-
-
 def _outermost(run: Any, paragraph: Any) -> Any:
     """The child of the paragraph that holds this run."""
     while run.getparent() is not paragraph:
@@ -114,6 +111,9 @@ def _outermost(run: Any, paragraph: Any) -> Any:
 
 def _tidy(paragraph: Any) -> None:
     for run in _runs(paragraph):
+        for child in run.findall(f"{W}t"):
+            if not child.text:
+                run.remove(child)
         if all(child.tag == f"{W}rPr" for child in run):
             run.getparent().remove(run)
     for deleted in list(paragraph.iter(f"{W}del", f"{W}moveFrom")):
@@ -134,33 +134,77 @@ def new_run(paragraph: Any, look: Any | None, text: str) -> Any:
     return run
 
 
-def replace_text(paragraph: Any, start: int, text: str) -> None:
-    """Keeps the first ``start`` letters. The new text looks like most of the old text did."""
+def replace_range(paragraph: Any, start: int, end: int, text: str) -> None:
+    """New text for these letters. It looks like most of the old letters did."""
+    touched: list[tuple[Any, Any, int, int]] = []  # run, piece, first and last letter in it
+    beside: tuple[Any, int] | None = None  # Where new words go when no old ones are replaced.
     position = 0
-    place: tuple[Any, bool] | None = None  # A child of the paragraph, and whether to go before it.
-    looks: list[tuple[bool, int, Any]] = []
     for run in _runs(paragraph):
-        length, gone = _cut(run, start - position)
-        position += length
-        if not gone:
+        for child in run:
+            if child.tag != f"{W}t" and child.tag not in BREAKS:
+                continue
+            size = len(child.text or "") if child.tag == f"{W}t" else 1
+            first, last = max(start - position, 0), min(end - position, size)
+            if last > first:
+                touched.append((run, child, first, last))
+            elif child.tag == f"{W}t" and (
+                position < start <= position + size or (position == end and beside is None)
+            ):
+                beside = child, start - position
+            position += size
+    letters: dict[Any, int] = {}
+    for run, child, first, last in touched:
+        if child.tag == f"{W}t":
+            letters[run] = letters.get(run, 0) + last - first
+    # Letters of a link are blue, so they count only when there is nothing else.
+    best = max(
+        letters, key=lambda run: (_outermost(run, paragraph) is run, letters[run]), default=None
+    )
+    is_placed = not text
+    for run, child, first, last in touched:
+        if child.tag != f"{W}t":
+            run.remove(child)
             continue
-        outer = _outermost(run, paragraph)
-        if place is None:
-            place = (outer, length == gone)
-        # Letters of a link are blue, so they count only when there is nothing else.
-        looks.append((outer is run, gone, run.find(f"{W}rPr")))
-    if not text:
-        _tidy(paragraph)
-        return
-    look = max(looks, key=lambda item: item[:2])[2] if looks else None
-    run = new_run(paragraph, look, text)
-    if place is None:
-        paragraph.append(run)
-    elif place[1]:
-        place[0].addprevious(run)
-    else:
-        place[0].addnext(run)
+        old = child.text or ""
+        new = "" if is_placed or run is not best else text
+        is_placed = is_placed or run is best
+        child.text = old[:first] + new + old[last:]
+        child.set(SPACE, "preserve")
+    if not is_placed and beside is not None:
+        child, at = beside
+        old = child.text or ""
+        child.text = old[:at] + text + old[at:]
+        child.set(SPACE, "preserve")
+    elif not is_placed:
+        runs = _runs(paragraph)
+        paragraph.append(new_run(paragraph, runs[-1].find(f"{W}rPr") if runs else None, text))
     _tidy(paragraph)
+
+
+def replace_text(paragraph: Any, start: int, text: str) -> None:
+    """Keeps the first ``start`` letters."""
+    replace_range(paragraph, start, max(len(text_of(paragraph)), start), text)
+
+
+def change_words(paragraph: Any, start: int, text: str) -> None:
+    """Changes only the words that are different, so bold or coloured words stay as they are."""
+    old = _TOKENS.findall(text_of(paragraph)[start:])
+    new = _TOKENS.findall(text)
+    matcher = SequenceMatcher(None, old, new, autojunk=False)
+    changes: list[list[int]] = []
+    for tag, a, b, c, d in matcher.get_opcodes():
+        if tag == "equal":
+            continue
+        # Single words between two changes belong to them. Otherwise the looks get mixed up.
+        if changes and len("".join(old[changes[-1][1] : a]).strip()) <= SHORT:
+            changes[-1][1], changes[-1][3] = b, d
+        else:
+            changes.append([a, b, c, d])
+    places = [start]
+    for token in old:
+        places.append(places[-1] + len(token))
+    for a, b, c, d in reversed(changes):
+        replace_range(paragraph, places[a], places[b], "".join(new[c:d]))
 
 
 # --- Moving what is inside a paragraph ----------------------------------------------------
@@ -180,9 +224,9 @@ def put_content(paragraph: Any, content: list[Any]) -> None:
     paragraph.extend(content)
 
 
-def copy_after(paragraph: Any) -> Any:
-    """One more paragraph with the same settings, right after this one."""
-    copy = deepcopy(paragraph)
+def copy_after(paragraph: Any, pattern: Any | None = None) -> Any:
+    """One more paragraph right after this one, with the settings of this one or of a pattern."""
+    copy = deepcopy(paragraph if pattern is None else pattern)
     for child in list(copy):
         if _has_picture(child):
             copy.remove(child)

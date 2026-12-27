@@ -11,7 +11,7 @@ import pytest
 from jobhelper.shared.engines.base import AIResult, AITask, CancelToken, EngineError, EngineHealth
 from jobhelper.shared.engines.mock import MockEngine, read_json_tag
 from jobhelper.shared.models import Fit, Profile, Verification
-from jobhelper.shared.truth import base_resume, check_resume, lines_of
+from jobhelper.shared.truth import base_resume, check_resume, lines_of, missing_facts
 from jobhelper.worker.context import Context
 from jobhelper.worker.pipeline.clean_results import CleanJob
 from jobhelper.worker.pipeline.score_jobs import ScoredJob, ScoredResults
@@ -25,7 +25,7 @@ from tests.integration.pipeline_tools import NOW, candidate, load, make_context
 from tests.unit.test_truth import ANSWERS
 
 PROFILE = Profile.model_validate(load("profile"))
-BASE = base_resume(PROFILE, NOW.date())
+BASE = base_resume(PROFILE)
 
 
 class Writer:
@@ -82,12 +82,20 @@ class Writer:
         )
 
 
-def answer_with(line: str = "", *sources: str, reasons: Any = ()) -> dict[str, Any]:
-    """The base resume with one changed first point."""
-    resume = BASE.model_dump(mode="json")
-    if line:
-        resume["experience"][0]["bullets"][0] = {"text": line, "source_ids": list(sources)}
-    return {"resume": resume, "change_reasons": list(reasons)}
+def new_words(text: str, *sources: str, line: str = "E1_1", **changes: Any) -> dict[str, Any]:
+    return {
+        "line_id": line,
+        "text": text,
+        "source_ids": list(sources),
+        "why": "This job asks for shift leaders.",
+        "requirement": "Experience supervising shift teams",
+        **changes,
+    }
+
+
+def answer_with(line: str = "", *sources: str) -> dict[str, Any]:
+    """New words for the first point, or no change at all."""
+    return {"lines": [new_words(line, *sources)] if line else [], "order": []}
 
 
 async def run(folder: Path, engine: Any, **options: Any) -> tuple[Context, CheckedResume]:
@@ -206,26 +214,57 @@ async def test_signed_out_pauses_instead_of_using_a_fallback(tmp_path: Path) -> 
 
 
 async def test_reasons_are_about_real_parts_and_real_quotes(tmp_path: Path) -> None:
-    def reason(**changes: Any) -> dict[str, Any]:
-        return {
-            "section": "experience",
-            "target_id": "E1",
-            "reason": "This job asks for shift leaders.",
-            "requirement": "Experience supervising shift teams",
-            **changes,
-        }
+    same = "Led 18 staff across two shifts"
+    answer = {
+        "lines": [
+            new_words(same, "E1B1"),
+            new_words("Led monthly stock counts and checked differences", "E1B4", line="E1_4",
+                      requirement="Ten years of SAP"),
+            new_words("Something", "E1B1", line="E77_1"),
+            new_words("Trained 14 new staff in forklift safety", "E2B3", line="E2_3",
+                      why="Write to boss@example.com"),
+        ],
+        "order": [
+            {"list_id": "E1", "first": ["E1_4", "E1_99"], "why": "Stock is the main duty.",
+             "requirement": None},
+            {"list_id": "E1", "first": ["E1_4"], "why": "Nothing moves here.",
+             "requirement": None},
+            {"list_id": "E77", "first": ["E1_4"], "why": "Unknown.", "requirement": None},
+        ],
+    }  # fmt: skip
+    _, checked = await run(tmp_path, Writer(answer))
+    reasons = [(r.section, r.target_id, r.requirement) for r in checked.change_reasons]
+    assert reasons == [
+        ("experience", "E1B1", "Experience supervising shift teams"),
+        ("experience", "E1B4", None),
+        ("experience", "E1", None),
+    ]
+    bullets = checked.resume.experience[0].bullets
+    assert [line.source_ids[0] for line in bullets] == ["E1B4", "E1B1", "E1B2", "E1B3", "E1B5",
+                                                        "E1B6"]  # fmt: skip
 
-    reasons = [
-        reason(),
-        reason(requirement="Ten years of SAP"),
-        reason(target_id="E77"),
-        reason(reason="Write to boss@example.com"),
-    ]
-    _, checked = await run(tmp_path, Writer(answer_with(reasons=reasons)))
-    assert [r.requirement for r in checked.change_reasons] == [
-        "Experience supervising shift teams",
-        None,
-    ]
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Supervised a team across two shifts",
+        "Supervised 18 people",
+        "Led shifts",
+    ],
+)
+async def test_new_words_may_not_say_less_than_before(tmp_path: Path, text: str) -> None:
+    _, checked = await run(tmp_path, Writer(answer_with(text, "E1B1")))
+    assert first_point(checked) == "Supervised a team of 18 across two shifts"
+    assert checked.replaced_lines == 1
+
+
+async def test_no_answer_of_the_ai_can_remove_anything(tmp_path: Path) -> None:
+    order = {"list_id": "E1", "first": ["E1_6"], "why": "Reports matter most.", "requirement": None}
+    skills = {"list_id": "skills", "first": ["K5"], "why": "Excel is needed.", "requirement": None}
+    _, checked = await run(tmp_path, Writer({"lines": [], "order": [order, skills]}))
+    assert missing_facts(checked.resume, PROFILE) == []
+    assert checked.resume.experience[0].bullets[0].source_ids == ["E1B6"]
+    assert checked.resume.skill_ids == ["K5", "K1", "K2", "K3", "K4"]
 
 
 async def test_hostile_posting_text_has_no_effect(tmp_path: Path) -> None:
