@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from jobhelper import __version__
 from jobhelper.shared import space
 from jobhelper.shared.checks import Check, all_right, report
 from jobhelper.shared.config import ConfigError, WorkerConfig, load_worker_config
@@ -255,7 +256,7 @@ def test_doctor_prints_one_line_for_each_check(
     good = ("--engine", "codex", "--exchange", str(computer.shared))
     assert doctor(computer, *good) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0].startswith("OK   Version: Job Helper Worker 0.")
+    assert lines[0].startswith(f"OK   Version: Job Helper Worker {__version__} on ")
     assert lines[1] == "OK   Program files: Complete."
     assert len(lines) == 11
     computer.broken("not_signed_in")

@@ -147,55 +147,59 @@ Confirm-That (-not (Get-Process JobHelperWorker -ErrorAction SilentlyContinue)) 
 Confirm-That (-not (Test-Path (Join-Path $menu 'Job Helper Worker.lnk'))) 'the Start menu is clean'
 Confirm-That (Test-Path (Join-Path $data 'data\jobhelper.db')) "Dad's records are still there"
 
-Write-Host '== From the published version to this one, with the button in the app'
-# The first version that was given to Dad. It stays the same here, so that no later one forgets it.
-$old = '0.10.0'
-$oldSum = 'ce50e47c327997f2d25b9bd2f32f7853f9196ba243faac223cbb033196324b69'
-$oldSetup = Join-Path $env:TEMP 'Install-Job-Helper-old.exe'
-Invoke-WebRequest -UseBasicParsing "https://github.com/ken2k7/JobHunter/releases/download/v$old/Install-Job-Helper.exe" -OutFile $oldSetup
-Confirm-That ((Get-FileHash $oldSetup -Algorithm SHA256).Hash -eq $oldSum) 'the published installer is the right one'
-$workerData = Join-Path $env:LOCALAPPDATA 'JobHelperWorker'
-Remove-Item $data, $workerData, $documents -Recurse -Force -ErrorAction SilentlyContinue
-$done = Start-Process $oldSetup -ArgumentList $quiet -Wait -PassThru
-Confirm-That ($done.ExitCode -eq 0) 'the old version is installed'
-Confirm-That ((Get-Item $app).VersionInfo.ProductVersion -eq $old) 'it is the old version'
+# Every version that was given to Dad, with the checksum of its installer. Add new ones, and keep the old.
+$published = [ordered]@{
+    '0.10.0' = 'ce50e47c327997f2d25b9bd2f32f7853f9196ba243faac223cbb033196324b69'
+    '0.11.0' = 'b1b2738a2a480d4fec4d851e094eb6666feabc4b7b9fb2e507e00fb47a182f2e'
+}
+foreach ($old in $published.Keys) {
+    Write-Host "== From the published version $old to this one, with the button in the app"
+    $oldSetup = Join-Path $env:TEMP 'Install-Job-Helper-old.exe'
+    Invoke-WebRequest -UseBasicParsing "https://github.com/ken2k7/JobHunter/releases/download/v$old/Install-Job-Helper.exe" -OutFile $oldSetup
+    Confirm-That ((Get-FileHash $oldSetup -Algorithm SHA256).Hash -eq $published[$old]) 'the published installer is the right one'
+    $workerData = Join-Path $env:LOCALAPPDATA 'JobHelperWorker'
+    Remove-Item $data, $workerData, $documents -Recurse -Force -ErrorAction SilentlyContinue
+    $done = Start-Process $oldSetup -ArgumentList $quiet -Wait -PassThru
+    Confirm-That ($done.ExitCode -eq 0) 'the old version is installed'
+    Confirm-That ((Get-Item $app).VersionInfo.ProductVersion -eq $old) 'it is the old version'
 
-# Everything that Dad can have by then: records, files that he edited, and settings of both programs.
-$records = Join-Path $data 'data\jobhelper.db'
-uv run --no-sync python -m tests.old_data fill $old $records $documents
-Confirm-That ($LASTEXITCODE -eq 0) 'there are jobs, notes, chats and files'
-New-Item -ItemType Directory -Force $workerData | Out-Null
-Set-Content (Join-Path $data 'config.toml') "[gemini]`nstop_qar = 12"
-Set-Content (Join-Path $workerData 'config.toml') 'automatic = false'
-Start-Process $app
-Wait-For { (Get-Process JobHelper -ErrorAction SilentlyContinue).MainWindowTitle -match 'Job Helper' } 'the old version opens'
-$beat = Join-Path $data 'exchange\worker\heartbeat.json'
-Wait-For { Test-Path $beat } 'its worker is there'
+    # Everything that Dad can have by then: records, files that he edited, and settings of both programs.
+    $records = Join-Path $data 'data\jobhelper.db'
+    uv run --no-sync python -m tests.old_data fill $old $records $documents
+    Confirm-That ($LASTEXITCODE -eq 0) 'there are jobs, notes, chats and files'
+    New-Item -ItemType Directory -Force $workerData | Out-Null
+    Set-Content (Join-Path $data 'config.toml') "[gemini]`nstop_qar = 12"
+    Set-Content (Join-Path $workerData 'config.toml') 'automatic = false'
+    Start-Process $app
+    Wait-For { (Get-Process JobHelper -ErrorAction SilentlyContinue).MainWindowTitle -match 'Job Helper' } 'the old version opens'
+    $beat = Join-Path $data 'exchange\worker\heartbeat.json'
+    Wait-For { Test-Path $beat } 'its worker is there'
 
-# The same options as in src/jobhelper/app/services/updates.py.
-$new = Join-Path (Get-Location) 'dist\installers\release\Install-Job-Helper.exe'
-$sums = Get-Content 'dist\installers\release\SHA256SUMS.txt'
-Confirm-That ($sums -eq "$((Get-FileHash $new -Algorithm SHA256).Hash.ToLower())  Install-Job-Helper.exe") 'its checksum is beside it'
-$update = Start-Process $new -ArgumentList '/SILENT', '/NORESTART', '/OPENAGAIN=1' -PassThru
-$null = $update.Handle  # Without this, Windows forgets the exit code.
-$oldId = (Get-Process JobHelper).Id
-Start-Sleep -Seconds 5
-Confirm-That (-not $update.HasExited -and [bool](Get-Process -Id $oldId -ErrorAction SilentlyContinue)) 'the installer waits until the app has closed'
-Remove-Item $beat
-$null = (Get-Process -Id $oldId).CloseMainWindow()
-Wait-For { $update.HasExited } 'the new version is installed without a question' 300
-Confirm-That ($update.ExitCode -eq 0) 'without a problem'
-Wait-For { (Get-Process JobHelper -ErrorAction SilentlyContinue).MainWindowTitle -match 'Job Helper' } 'the app opens again by itself'
-Confirm-That ((Get-Process JobHelper).Id -ne $oldId) 'it is a new start'
-$version = uv run --no-sync python -c 'import jobhelper; print(jobhelper.__version__)'
-Confirm-That ((Get-Item $app).VersionInfo.ProductVersion -eq $version) 'it is the new version'
-Wait-For { Test-Path $beat } 'searching goes on by itself'
-$null = (Get-Process JobHelper).CloseMainWindow()
-Wait-For { -not (Get-Process JobHelper -ErrorAction SilentlyContinue) } 'the app closes'
-uv run --no-sync python -m tests.old_data check $old $records $documents
-Confirm-That ($LASTEXITCODE -eq 0) 'every record and every file is as it was'
-Confirm-That ((Get-Content (Join-Path $data 'config.toml') -Raw) -match 'stop_qar = 12') 'the settings of the app are as they were'
-Confirm-That ((Get-Content (Join-Path $workerData 'config.toml') -Raw) -match 'automatic = false') 'the settings of the worker, too'
-Start-Process (Join-Path $programs 'Job Helper\unins000.exe') -ArgumentList $quiet -Wait
-Wait-For { -not (Test-Path $worker) -and -not (Test-Path $app) } 'it can be removed as before'
-Confirm-That (Test-Path $records) "Dad's records are still there"
+    # The same options as in src/jobhelper/app/services/updates.py.
+    $new = Join-Path (Get-Location) 'dist\installers\release\Install-Job-Helper.exe'
+    $sums = Get-Content 'dist\installers\release\SHA256SUMS.txt'
+    Confirm-That ($sums -eq "$((Get-FileHash $new -Algorithm SHA256).Hash.ToLower())  Install-Job-Helper.exe") 'its checksum is beside it'
+    $update = Start-Process $new -ArgumentList '/SILENT', '/NORESTART', '/OPENAGAIN=1' -PassThru
+    $null = $update.Handle  # Without this, Windows forgets the exit code.
+    $oldId = (Get-Process JobHelper).Id
+    Start-Sleep -Seconds 5
+    Confirm-That (-not $update.HasExited -and [bool](Get-Process -Id $oldId -ErrorAction SilentlyContinue)) 'the installer waits until the app has closed'
+    Remove-Item $beat
+    $null = (Get-Process -Id $oldId).CloseMainWindow()
+    Wait-For { $update.HasExited } 'the new version is installed without a question' 300
+    Confirm-That ($update.ExitCode -eq 0) 'without a problem'
+    Wait-For { (Get-Process JobHelper -ErrorAction SilentlyContinue).MainWindowTitle -match 'Job Helper' } 'the app opens again by itself'
+    Confirm-That ((Get-Process JobHelper).Id -ne $oldId) 'it is a new start'
+    $version = uv run --no-sync python -c 'import jobhelper; print(jobhelper.__version__)'
+    Confirm-That ((Get-Item $app).VersionInfo.ProductVersion -eq $version) 'it is the new version'
+    Wait-For { Test-Path $beat } 'searching goes on by itself'
+    $null = (Get-Process JobHelper).CloseMainWindow()
+    Wait-For { -not (Get-Process JobHelper -ErrorAction SilentlyContinue) } 'the app closes'
+    uv run --no-sync python -m tests.old_data check $old $records $documents
+    Confirm-That ($LASTEXITCODE -eq 0) 'every record and every file is as it was'
+    Confirm-That ((Get-Content (Join-Path $data 'config.toml') -Raw) -match 'stop_qar = 12') 'the settings of the app are as they were'
+    Confirm-That ((Get-Content (Join-Path $workerData 'config.toml') -Raw) -match 'automatic = false') 'the settings of the worker, too'
+    Start-Process (Join-Path $programs 'Job Helper\unins000.exe') -ArgumentList $quiet -Wait
+    Wait-For { -not (Test-Path $worker) -and -not (Test-Path $app) } 'it can be removed as before'
+    Confirm-That (Test-Path $records) "Dad's records are still there"
+}

@@ -152,14 +152,15 @@ lost. The button for new versions is only in the program for [one laptop](setup-
 
 ### Publish a new version for the button
 
-1. Change the version in `pyproject.toml` and `src/jobhelper/__init__.py`, such as `0.11.0`, and run
-   `uv lock`. Save the sample records of this version with `uv run python -m tests.old_data save`. Never
-   change the files of older versions in `tests/old_versions`.
-2. Push the tag `v0.11.0`. The *Installers* workflow builds everything. It also installs the new version
-   over the published 0.10.0 with data, and checks that nothing is lost. Wait until it is green.
+1. Change the version in `pyproject.toml` and `src/jobhelper/__init__.py`, such as `1.0.1`, and run
+   `uv lock`. Write what is new in `CHANGELOG.md`. Save the sample records of this version with
+   `uv run python -m tests.old_data save`. Never change the files of older versions in `tests/old_versions`.
+2. Push the tag `v1.0.1`. The *Installers* workflow builds everything. It also installs the new version
+   over the older published ones with data, and checks that nothing is lost. Wait until it is green.
 3. Download its files and open the folder `release`. Make a release on GitHub for this tag with both files:
    `Install-Job-Helper.exe` and `SHA256SUMS.txt`. The names must stay the same.
 4. Choose **Set as the latest release**, and not **pre-release**. Dad's app shows it within a day.
+5. Add the version and the checksum of its installer to `packaging/test-installers.ps1`, for the next time.
 
 If a version has a problem, delete its release or make a newer one. Apps that did not install it yet then
 do not offer it any more. Turn on two-factor sign-in for the GitHub account, because Dad's app trusts it.

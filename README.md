@@ -74,8 +74,8 @@ has both of them. There is no server.
 
 ### Status
 
-Everything in SPEC.md Section 22 up to step 40 is built and tested with fictional sample data. The
-live tests with real accounts (Section 23) come next, and then version 1.0.0.
+Everything in SPEC.md Section 22 is built. The automatic tests use fictional sample data only.
+[CHANGELOG.md](CHANGELOG.md) says what is new in each version.
 
 ### Try it with sample data
 

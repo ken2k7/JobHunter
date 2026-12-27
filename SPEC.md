@@ -275,6 +275,7 @@ job-helper/
 ├── SPEC.md
 ├── CLAUDE.md
 ├── README.md
+├── CHANGELOG.md
 ├── pyproject.toml
 ├── uv.lock
 ├── .gitignore
